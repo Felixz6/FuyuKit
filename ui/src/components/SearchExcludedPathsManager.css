@@ -11,6 +11,11 @@
   box-sizing: border-box;
 }
 
+.excluded-paths-mgr:not(.excluded-paths-mgr--compact) {
+  padding-top: 12px;
+  padding-bottom: 4px;
+}
+
 .excluded-paths-mgr--compact {
   margin-top: 8px;
   padding-top: 10px;
@@ -96,8 +101,9 @@
   margin: 0;
   font-size: 0.84rem;
   font-weight: 500;
-  line-height: 1.5;
+  line-height: 1.55;
   color: var(--text-secondary);
+  text-wrap: pretty;
 }
 
 .excluded-paths-mgr--compact .excluded-paths-mgr__desc {
