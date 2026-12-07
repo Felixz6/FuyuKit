@@ -1,0 +1,455 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// ui/file_locksmith.slint — Tools3000 文件占用解锁 (FileLocksmith) 液态玻璃原生界面
+// ─────────────────────────────────────────────────────────────────────────────
+
+import { ListView } from "std-widgets.slint";
+import { ThemeTokens, LocksmithI18n } from "tokens.slint";
+import { VectorIcon, LucideIcons } from "icons.slint";
+import { GlassIconButton } from "components.slint";
+
+export struct LockProcessRowView {
+    pid: int,
+    name: string,
+    exe-path: string,
+    risk: string, // "normal" | "explorer" | "critical"
+    locked-count: int,
+}
+
+export component FileLocksmithPopupWindow inherits Window {
+    title: "File Locksmith - Tools3000";
+    no-frame: true;
+    resize-border-width: 0px;
+    background: ThemeTokens.bg-base;
+    default-font-family: ThemeTokens.font-family;
+    preferred-width: 680px;
+    preferred-height: 500px;
+
+    in-out property <string> target-path: "";
+    in-out property <bool> is-scanning: false;
+    in-out property <bool> is-elevated: false;
+    in-out property <string> status-text: "";
+    in-out property <string> status-kind: "info"; // "info" | "ok" | "warn"
+    in-out property <[LockProcessRowView]> processes: [];
+    in-out property <int> process-count: 0;
+
+    callback rescan();
+    callback rescan-as-admin();
+    callback end-process(int);
+    callback restart-explorer();
+    callback locate-process(string);
+    callback close-window();
+    callback begin-drag-move();
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: ThemeTokens.glass-canvas;
+        border-radius: 14px;
+        border-width: 1px;
+        border-color: ThemeTokens.border-outer;
+        clip: true;
+
+        FocusScope {
+            width: 100%;
+            height: 100%;
+            key-pressed(ev) => {
+                if (ev.text == Key.Escape) {
+                    root.close-window();
+                    return accept;
+                }
+                if (ev.text == Key.F5) {
+                    root.rescan();
+                    return accept;
+                }
+                reject
+            }
+
+            VerticalLayout {
+                width: 100%;
+                height: 100%;
+                spacing: 0px;
+
+                // ── 1. 顶部液态玻璃标题栏 ──
+                Rectangle {
+                    height: 68px;
+                    background: ThemeTokens.glass-header-fill;
+
+                    TouchArea {
+                        property <length> px;
+                        property <length> py;
+                        property <bool> dragged: false;
+                        pointer-event(ev) => {
+                            if (ev.kind == PointerEventKind.down && ev.button == PointerEventButton.left) {
+                                self.px = self.mouse-x;
+                                self.py = self.mouse-y;
+                                self.dragged = false;
+                            }
+                        }
+                        moved => {
+                            if (self.pressed && !self.dragged && (abs(self.mouse-x - self.px) > 4px || abs(self.mouse-y - self.py) > 4px)) {
+                                self.dragged = true;
+                                root.begin-drag-move();
+                            }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        padding-left: 18px;
+                        padding-right: 14px;
+                        spacing: 12px;
+
+                        Rectangle {
+                            y: (parent.height - self.height) / 2;
+                            width: 36px;
+                            height: 36px;
+                            border-radius: 10px;
+                            background: ThemeTokens.accent-pill-bg;
+                            border-width: 1px;
+                            border-color: ThemeTokens.accent-subtle-border;
+                            VectorIcon {
+                                x: (parent.width - self.width) / 2;
+                                y: (parent.height - self.height) / 2;
+                                icon-source: LucideIcons.lock-open;
+                                icon-size: 18px;
+                                icon-color: ThemeTokens.accent;
+                            }
+                        }
+
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            spacing: 3px;
+
+                            Text {
+                                text: LocksmithI18n.title;
+                                font-size: 15px;
+                                font-weight: 700;
+                                color: ThemeTokens.text-primary;
+                            }
+
+                            Text {
+                                text: root.target-path;
+                                font-family: ThemeTokens.mono-font-family;
+                                font-size: 12px;
+                                font-weight: 500;
+                                color: ThemeTokens.text-secondary;
+                                overflow: elide;
+                            }
+                        }
+
+                        GlassIconButton {
+                            y: (parent.height - self.height) / 2;
+                            icon-source: LucideIcons.close;
+                            danger: true;
+                            clicked => { root.close-window(); }
+                        }
+                    }
+
+                    Rectangle {
+                        y: parent.height - 1px;
+                        width: 100%;
+                        height: 1px;
+                        background: ThemeTokens.border-subtle;
+                    }
+                }
+
+                // ── 2. 进程占用列表区 ──
+                Rectangle {
+                    vertical-stretch: 1;
+                    background: transparent;
+                    clip: true;
+
+                    if root.is-scanning : VerticalLayout {
+                        alignment: center;
+                        spacing: 10px;
+                        Rectangle {
+                            x: (parent.width - self.width) / 2;
+                            width: 44px;
+                            height: 44px;
+                            border-radius: 12px;
+                            background: ThemeTokens.glass-card-fill;
+                            border-width: 1px;
+                            border-color: ThemeTokens.glass-rim;
+                            VectorIcon {
+                                x: (parent.width - self.width) / 2;
+                                y: (parent.height - self.height) / 2;
+                                icon-source: LucideIcons.refresh-cw;
+                                icon-size: 20px;
+                                icon-color: ThemeTokens.accent;
+                            }
+                        }
+                        Text {
+                            text: LocksmithI18n.scanning;
+                            font-size: 14px;
+                            font-weight: 600;
+                            color: ThemeTokens.text-primary;
+                            horizontal-alignment: center;
+                        }
+                    }
+
+                    if !root.is-scanning && root.process-count == 0 : VerticalLayout {
+                        alignment: center;
+                        spacing: 10px;
+                        Rectangle {
+                            x: (parent.width - self.width) / 2;
+                            width: 48px;
+                            height: 48px;
+                            border-radius: 14px;
+                            background: ThemeTokens.success-soft-bg;
+                            border-width: 1px;
+                            border-color: ThemeTokens.success;
+                            VectorIcon {
+                                x: (parent.width - self.width) / 2;
+                                y: (parent.height - self.height) / 2;
+                                icon-source: LucideIcons.circle-check;
+                                icon-size: 24px;
+                                icon-color: ThemeTokens.success;
+                            }
+                        }
+                        Text {
+                            text: LocksmithI18n.no-locks-title;
+                            font-size: 14.5px;
+                            font-weight: 650;
+                            color: ThemeTokens.text-primary;
+                            horizontal-alignment: center;
+                        }
+                        Text {
+                            text: LocksmithI18n.no-locks-desc;
+                            font-size: 12px;
+                            font-weight: 500;
+                            color: ThemeTokens.text-muted;
+                            horizontal-alignment: center;
+                        }
+                    }
+
+                    if !root.is-scanning && root.process-count > 0 : ListView {
+                        width: 100%;
+                        height: 100%;
+
+                        for proc in root.processes : Rectangle {
+                            height: 74px;
+                            background: transparent;
+
+                            Rectangle {
+                                x: 14px;
+                                y: 5px;
+                                width: parent.width - 28px;
+                                height: parent.height - 10px;
+                                border-radius: 11px;
+                                background: ThemeTokens.glass-card-fill;
+                                border-width: 1px;
+                                border-color: ThemeTokens.glass-rim;
+
+                                HorizontalLayout {
+                                    padding-left: 14px;
+                                    padding-right: 12px;
+                                    spacing: 10px;
+
+                                    VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        alignment: center;
+                                        spacing: 4px;
+
+                                        HorizontalLayout {
+                                            spacing: 8px;
+                                            alignment: start;
+
+                                            Text {
+                                                text: proc.name;
+                                                font-size: 13.5px;
+                                                font-weight: 650;
+                                                color: ThemeTokens.text-primary;
+                                                vertical-alignment: center;
+                                            }
+
+                                            Rectangle {
+                                                y: (parent.height - self.height) / 2;
+                                                height: 20px;
+                                                border-radius: 5px;
+                                                background: ThemeTokens.badge-bg;
+                                                border-width: 1px;
+                                                border-color: ThemeTokens.border-subtle;
+                                                HorizontalLayout {
+                                                    padding-left: 6px;
+                                                    padding-right: 6px;
+                                                    Text {
+                                                        text: "PID " + proc.pid;
+                                                        font-family: ThemeTokens.mono-font-family;
+                                                        font-size: 11.8px;
+                                                        font-weight: 600;
+                                                        color: ThemeTokens.text-secondary;
+                                                        vertical-alignment: center;
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        Text {
+                                            text: proc.exe-path != "" ? proc.exe-path : LocksmithI18n.path-unknown;
+                                            font-family: ThemeTokens.mono-font-family;
+                                            font-size: 12px;
+                                            font-weight: 500;
+                                            color: ThemeTokens.text-muted;
+                                            overflow: elide;
+                                        }
+                                    }
+
+                                    // 定位可执行文件按钮
+                                    if proc.exe-path != "" : GlassIconButton {
+                                        y: (parent.height - self.height) / 2;
+                                        icon-source: LucideIcons.folder-open;
+                                        btn-size: 32px;
+                                        icon-size: 15px;
+                                        clicked => { root.locate-process(proc.exe-path); }
+                                    }
+
+                                    // 动作按钮（普通结束 / 重启资源管理器 / 受保护）
+                                    Rectangle {
+                                        y: (parent.height - self.height) / 2;
+                                        height: 32px;
+                                        min-width: 96px;
+                                        border-radius: 8px;
+                                        background: proc.risk == "critical"
+                                            ? ThemeTokens.pill-bg
+                                            : (proc.risk == "explorer"
+                                                ? ThemeTokens.warning-soft-bg
+                                                : ThemeTokens.danger-soft-bg);
+                                        border-width: 1px;
+                                        border-color: proc.risk == "critical"
+                                            ? ThemeTokens.border-subtle
+                                            : (proc.risk == "explorer"
+                                                ? ThemeTokens.warning
+                                                : ThemeTokens.danger-border);
+
+                                        HorizontalLayout {
+                                            padding-left: 12px;
+                                            padding-right: 12px;
+                                            alignment: center;
+                                            Text {
+                                                text: proc.risk == "critical"
+                                                    ? LocksmithI18n.btn-protected
+                                                    : (proc.risk == "explorer"
+                                                        ? LocksmithI18n.btn-restart-explorer
+                                                        : LocksmithI18n.btn-end-task);
+                                                font-size: 12px;
+                                                font-weight: 650;
+                                                color: proc.risk == "critical"
+                                                    ? ThemeTokens.text-muted
+                                                    : (proc.risk == "explorer"
+                                                        ? ThemeTokens.warning
+                                                        : ThemeTokens.danger);
+                                                vertical-alignment: center;
+                                            }
+                                        }
+
+                                        if proc.risk != "critical" : TouchArea {
+                                            mouse-cursor: pointer;
+                                            clicked => {
+                                                if (proc.risk == "explorer") {
+                                                    root.restart-explorer();
+                                                } else {
+                                                    root.end-process(proc.pid);
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ── 3. 底栏状态与操作区 ──
+                Rectangle {
+                    height: 54px;
+                    background: ThemeTokens.glass-header-fill;
+
+                    Rectangle {
+                        y: 0px;
+                        width: 100%;
+                        height: 1px;
+                        background: ThemeTokens.border-subtle;
+                    }
+
+                    HorizontalLayout {
+                        padding-left: 16px;
+                        padding-right: 14px;
+                        spacing: 8px;
+
+                        Text {
+                            horizontal-stretch: 1;
+                            text: root.status-text;
+                            font-size: 12px;
+                            font-weight: 550;
+                            color: root.status-kind == "ok"
+                                ? ThemeTokens.success
+                                : (root.status-kind == "warn" ? ThemeTokens.warning : ThemeTokens.text-secondary);
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+
+                        if !root.is-elevated : Rectangle {
+                            y: (parent.height - self.height) / 2;
+                            height: 32px;
+                            border-radius: 8px;
+                            background: ThemeTokens.accent-pill-fill;
+                            HorizontalLayout {
+                                padding-left: 12px;
+                                padding-right: 12px;
+                                spacing: 6px;
+                                VectorIcon {
+                                    y: (parent.height - self.height) / 2;
+                                    icon-source: LucideIcons.shield;
+                                    icon-size: 13px;
+                                    icon-color: #ffffff;
+                                }
+                                Text {
+                                    text: LocksmithI18n.btn-rescan-admin;
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    color: #ffffff;
+                                    vertical-alignment: center;
+                                }
+                            }
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.rescan-as-admin(); }
+                            }
+                        }
+
+                        Rectangle {
+                            y: (parent.height - self.height) / 2;
+                            height: 32px;
+                            border-radius: 8px;
+                            background: rescan-ta.has-hover ? ThemeTokens.glass-pill-hover-fill : ThemeTokens.glass-pill-fill;
+                            border-width: 1px;
+                            border-color: ThemeTokens.glass-rim;
+                            HorizontalLayout {
+                                padding-left: 12px;
+                                padding-right: 12px;
+                                spacing: 6px;
+                                VectorIcon {
+                                    y: (parent.height - self.height) / 2;
+                                    icon-source: LucideIcons.refresh-cw;
+                                    icon-size: 13px;
+                                    icon-color: ThemeTokens.text-primary;
+                                }
+                                Text {
+                                    text: LocksmithI18n.btn-rescan;
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    color: ThemeTokens.text-primary;
+                                    vertical-alignment: center;
+                                }
+                            }
+                            rescan-ta := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.rescan(); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

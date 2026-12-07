@@ -8,7 +8,7 @@
   width: 100vw;
   height: 100vh;
   overflow: hidden;
-  background: var(--bg-surface);
+  background: transparent;
   color: var(--text-primary);
   box-sizing: border-box;
 }
@@ -22,29 +22,19 @@
   padding-inline-end: 0;
 }
 
-/* ── 主内容区 (Linear / Cursor 级内嵌温润工作画布 + 极轻顶部微光漫射) ────── */
+/* ── 主内容区 (Apple Liquid Glass 透明折射画布) ───────────────────────────── */
 .app__main {
   position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
   min-width: 0;  /* 防止 flex 子元素溢出 */
-  background-color: var(--bg-base);
-  background-image: var(--surface-sheen);
-  background-repeat: no-repeat;
-  border-top: 1px solid var(--card-border);
-  border-inline-start: 1px solid var(--card-border);
-  border-start-start-radius: 12px;
+  background: transparent;
+  border-top: none;
+  border-inline-start: none;
+  border-start-start-radius: 0;
   overflow: hidden;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
-}
-
-[data-theme="light"] .app__main {
-  box-shadow: -1px 0 14px -8px rgba(24, 24, 27, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-}
-
-[data-theme="light"][dir="rtl"] .app__main {
-  box-shadow: 1px 0 14px -8px rgba(24, 24, 27, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  box-shadow: none;
 }
 
 /* ── 顶部更新微晶玻璃通知条 (App Update Strip) ─────────────────────────────── */
@@ -200,15 +190,15 @@
   cursor: default;
 }
 
-/* ── 滚动内容流 (流体自适应双阶画布 + @container 感知，彻底解放宽工作台) ─── */
+/* ── 滚动内容流 (Apple macOS 紧凑阅读列宽 + @container 感知) ─────────────── */
 .app__content {
   container-type: inline-size;
   container-name: app-canvas;
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 26px clamp(20px, 3vw, 36px) 40px;
-  animation: fadeIn 0.16s var(--ease-smooth);
+  padding: 16px clamp(20px, 3vw, 32px) 36px;
+  animation: fadeIn 0.14s var(--ease-smooth);
   box-sizing: border-box;
 }
 
@@ -224,42 +214,22 @@
   max-width: var(--content-max-width-workspace);
 }
 
-/* ── 编辑部精工页头 (无厚重吸顶条、无彩虹大色块、单色微刻图标底座) ────────── */
+/* ── Apple macOS 纯净页头 (无装饰图标方框 · 无生硬底部分割线) ─────────────── */
 .app__header {
-  padding: 0 0 20px;
-  margin-bottom: 22px;
-  border-bottom: 1px solid var(--hairline);
+  padding: 2px 4px 0;
+  margin-bottom: 20px;
+  border-bottom: none;
 }
 
 .app__header-inner {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 0;
   width: 100%;
 }
 
 .app__header-badge {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--primary);
-  background: var(--icon-tile-bg);
-  border: 1px solid var(--icon-tile-border);
-  box-shadow: var(--icon-tile-shadow);
-  position: relative;
-}
-
-.app__header-badge::after {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--primary) 14%, transparent), transparent 72%);
-  pointer-events: none;
+  display: none;
 }
 
 .app__header-text {
@@ -268,11 +238,11 @@
 }
 
 .app__header-title {
-  font-size: 1.38rem;
+  font-size: 1.48rem;
   font-weight: 700;
   color: var(--text-primary);
-  letter-spacing: -0.028em;
-  line-height: 1.24;
+  letter-spacing: -0.026em;
+  line-height: 1.25;
   outline: none;
 }
 
@@ -281,7 +251,7 @@
   font-weight: 500;
   color: var(--text-muted);
   margin-top: 3px;
-  line-height: 1.46;
+  line-height: 1.45;
 }
 
 .app__deep-highlight {

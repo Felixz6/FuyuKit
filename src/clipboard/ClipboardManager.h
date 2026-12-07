@@ -58,8 +58,8 @@ struct ClipboardSettings {
     bool singleClickPaste = false;
     /// 窗口位置模式: "follow_mouse" (跟随光标所在显示器居中) | "remember_last" (记住上次位置与大小) | "fixed" (固定位置与大小)
     std::string windowPositionMode = "follow_mouse";
-    int windowWidthDip = 760;
-    int windowHeightDip = 560;
+    int windowWidthDip = 400;
+    int windowHeightDip = 600;
     bool hasFixedAnchor = false;
     int fixedX = 0;
     int fixedY = 0;

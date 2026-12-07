@@ -86,7 +86,7 @@ const EMOJI_RE = /[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u;
 
 // 允许在非英文包中保留的合法技术专有名词/缩写/按键/格式/品牌白名单
 const ALLOWED_TECH_TOKENS = new Set([
-  'windows', 'tools3000', 'tools3000', 'tools', 'microsoft', 'chrome', 'edge', 'firefox', 'wechat', 'feishu', 'dingtalk',
+  'windows', 'tools3000', 'fuyukit', 'tools', 'microsoft', 'chrome', 'edge', 'firefox', 'wechat', 'feishu', 'dingtalk',
   'dpi', 'ocr', 'ntfs', 'mft', 'usn', 'sqlite', 'direct2d', 'webview2', 'sta', 'ipc', 'api', 'url', 'uri',
   'ctrl', 'alt', 'shift', 'win', 'enter', 'esc', 'tab', 'backspace', 'delete', 'space',
   'f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8', 'f9', 'f10', 'f11', 'f12',

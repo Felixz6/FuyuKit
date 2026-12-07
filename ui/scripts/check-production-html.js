@@ -16,8 +16,8 @@ function inspectHtml(filePath, label) {
   if (rootCount !== 1) {
     failures.push(`${label} must contain exactly one #root mount point (found ${rootCount})`);
   }
-  if (!/<title>Tools3000<\/title>/i.test(html)) {
-    failures.push(`${label} must use the production Tools3000 title`);
+  if (!/<title>(?:Tools3000|FuyuKit)<\/title>/i.test(html)) {
+    failures.push(`${label} must use the production FuyuKit/Tools3000 title`);
   }
   if (/WEBVIEW2\s+IS\s+VISIBLE/i.test(html)) {
     failures.push(`${label} contains the WebView2 diagnostic overlay`);

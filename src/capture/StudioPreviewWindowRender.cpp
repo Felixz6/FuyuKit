@@ -240,7 +240,7 @@ void StudioPreviewWindow::render() {
         m_renderTarget->FillEllipse(D2D1::Ellipse({logoBadge.right - 4.8f, logoBadge.top + 4.8f}, 1.9f, 1.9f), brush.Get());
     }
 
-    const std::wstring headerTitle = tools3000::core::trWCstrFor(isZh, L"Tools3000 录屏演播室", L"Tools3000 Studio");
+    const std::wstring headerTitle = tools3000::core::trWCstrFor(isZh, L"FuyuKit 录屏演播室", L"FuyuKit Studio");
     const float titleRight = isZh ? 236.0f : 196.0f;
     drawTextAligned(headerTitle, m_titleFmt.Get(), D2D1::RectF(46.0f, 0.0f, titleRight, headerH), colPrimary);
 

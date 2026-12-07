@@ -173,7 +173,7 @@ target_include_directories(Tools3000Core PUBLIC
 target_link_libraries(Tools3000Core PUBLIC
     spdlog::spdlog nlohmann_json::nlohmann_json sol2::sol2 ${LUA_LIBRARIES} fmt::fmt ZLIB::ZLIB
     user32 shell32 advapi32 dbghelp psapi shlwapi winhttp crypt32 bcrypt uiautomationcore oleaut32 ole32 dwmapi gdiplus imm32 shcore propsys windowsapp
-    d2d1 dwrite d3d11 dxgi dcomp wbemuuid
+    d2d1 dwrite d3d11 dxgi dcomp wbemuuid iphlpapi ws2_32 powrprof
 )
 
 # ── OBJECT 库定义 (消除 43 个核心源文件在单测中的二次编译) ───────────────────
@@ -403,6 +403,7 @@ set(UI_OBJECT_SOURCES
     src/ui/SpotlightOverlayInputController.cpp
     src/ui/SpotlightOverlayRenderer.cpp
     src/ui/QuickLookPreviewHost.cpp
+    src/ui/NativeUiHost.cpp
     src/tray/TrayIcon.cpp
 )
 add_library(ui_objects OBJECT ${UI_OBJECT_SOURCES})
@@ -585,6 +586,7 @@ set(HOST_OTHER_SOURCES
     src/ui/QuickLookWindow.cpp
     src/ui/SearchWindow.cpp
     src/ui/SettingsWindow.cpp
+    src/ui/TaskManagerWindow.cpp
     src/ui/ToastOverlay.cpp
     src/ui/TrayWindow.cpp
     src/Tools3000.rc
@@ -834,6 +836,7 @@ if(BUILD_TESTING)
         SOURCES
             tests/unit/test_core_suite.cpp
             tests/unit/test_industry_preview_suite.cpp
+            tests/unit/test_task_manager_engine.cpp
         OBJECT_LIBS ui_objects gesture_objects service_objects dialog_objects
         CMAKE_DEPS tools3000_content_rs_target tools3000_clipboard_rs_target tools3000_kbd_remap_rs_target
         LINK_LIBS

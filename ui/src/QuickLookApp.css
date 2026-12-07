@@ -3,40 +3,40 @@
    ───────────────────────────────────────────────────────────────────────────── */
 
 :root {
-  --ql-bg: rgba(17, 18, 22, 0.96);
-  --ql-header-bg: rgba(23, 25, 31, 0.85);
-  --ql-border: rgba(255, 255, 255, 0.082);
-  --ql-text-main: #f4f4f6;
-  --ql-text-sub: #a8acb8;
-  --ql-text-muted: #787d8c;
-  --ql-surface-btn: rgba(255, 255, 255, 0.05);
-  --ql-surface-btn-border: rgba(255, 255, 255, 0.095);
-  --ql-surface-btn-hover: rgba(255, 255, 255, 0.095);
-  --ql-footer-bg: rgba(12, 13, 16, 0.94);
-  --ql-code-bg: rgba(12, 13, 17, 0.78);
+  --ql-bg: var(--bg-base);
+  --ql-header-bg: var(--card-bg);
+  --ql-border: var(--card-border);
+  --ql-text-main: var(--text-primary);
+  --ql-text-sub: var(--text-secondary);
+  --ql-text-muted: var(--text-muted);
+  --ql-surface-btn: var(--well-bg);
+  --ql-surface-btn-border: var(--well-border);
+  --ql-surface-btn-hover: var(--ghost-hover-bg);
+  --ql-footer-bg: var(--card-bg);
+  --ql-code-bg: var(--well-bg);
   --ql-code-line-height: 21px;
   --ql-gutter-width: 48px;
-  --ql-scrollbar-silent: rgba(161, 161, 170, 0.28);
-  --ql-scrollbar-thumb: rgba(161, 161, 170, 0.48);
-  --ql-scrollbar-hover: rgba(228, 228, 231, 0.78);
+  --ql-scrollbar-silent: var(--scrollbar-thumb);
+  --ql-scrollbar-thumb: var(--scrollbar-thumb);
+  --ql-scrollbar-hover: var(--scrollbar-hover);
   --ql-scrollbar-active: var(--primary);
 }
 
 [data-theme="light"] {
-  --ql-bg: #fafafa;
-  --ql-header-bg: #f4f4f6;
-  --ql-border: rgba(24, 24, 27, 0.082);
-  --ql-text-main: #18181b;
-  --ql-text-sub: #52525b;
-  --ql-text-muted: #71717a;
-  --ql-surface-btn: rgba(24, 24, 27, 0.042);
-  --ql-surface-btn-border: rgba(24, 24, 27, 0.09);
-  --ql-surface-btn-hover: rgba(24, 24, 27, 0.075);
-  --ql-footer-bg: #f4f4f6;
-  --ql-code-bg: #f6f6f8;
-  --ql-scrollbar-silent: rgba(113, 113, 122, 0.24);
-  --ql-scrollbar-thumb: rgba(113, 113, 122, 0.45);
-  --ql-scrollbar-hover: rgba(63, 63, 70, 0.72);
+  --ql-bg: var(--bg-base);
+  --ql-header-bg: var(--card-bg);
+  --ql-border: var(--card-border);
+  --ql-text-main: var(--text-primary);
+  --ql-text-sub: var(--text-secondary);
+  --ql-text-muted: var(--text-muted);
+  --ql-surface-btn: var(--well-bg);
+  --ql-surface-btn-border: var(--well-border);
+  --ql-surface-btn-hover: var(--ghost-hover-bg);
+  --ql-footer-bg: var(--card-bg);
+  --ql-code-bg: var(--well-bg);
+  --ql-scrollbar-silent: var(--scrollbar-thumb);
+  --ql-scrollbar-thumb: var(--scrollbar-thumb);
+  --ql-scrollbar-hover: var(--scrollbar-hover);
   --ql-scrollbar-active: var(--primary);
 }
 
@@ -59,12 +59,13 @@ html[data-surface="quicklook"] #root {
   height: 100vh;
   width: 100vw;
   background-color: var(--ql-bg);
-  background-image: var(--surface-sheen);
+  background-image: var(--glass-ambient);
   background-repeat: no-repeat;
-  backdrop-filter: blur(22px) saturate(165%);
-  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid var(--ql-border);
-  border-radius: 12px;
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg), var(--glass-specular);
   color: var(--ql-text-main);
   font-family: var(--font-sans);
   overflow: hidden;

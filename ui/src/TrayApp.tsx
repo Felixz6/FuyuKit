@@ -17,6 +17,7 @@ import {
 import { bridgeRequest, useBridgeEvent } from './hooks/useBridge';
 import { useTranslation } from 'react-i18next';
 import { useAppearance } from './hooks/useAppearance';
+import { initLensMotion } from './utils/lensMotion';
 import { Tools3000Bolt } from './components/Tools3000Bolt';
 import {
   TRAY_CONTROL_REGISTRY,
@@ -127,7 +128,7 @@ export default function TrayApp() {
   const sizeFrameRef = useRef<number | null>(null);
   const refreshInFlightRef = useRef(false);
   const [activePlugins, setActivePlugins] = useState<Set<string>>(() => new Set([
-    'capture', 'search', 'clipboard', 'text_expander', 'textexpander', 'gesture', 'keycast', 'spotlight', 'dialogenhancer', 'dialog_enhancer', 'file_locksmith', 'filelocksmith', 'quick_look', 'quicklook', 'remote_boost',
+    'capture', 'search', 'clipboard', 'text_expander', 'textexpander', 'gesture', 'keycast', 'spotlight', 'dialogenhancer', 'dialog_enhancer', 'file_locksmith', 'filelocksmith', 'task_manager', 'taskmanager', 'quick_look', 'quicklook', 'remote_boost',
   ]));
 
   // 零形变精准测高引擎：严格使用不受 CSS transform 缩放污染的 offsetHeight / scrollHeight 求和，
@@ -272,6 +273,9 @@ export default function TrayApp() {
               if (plugin.id === 'file_locksmith' || plugin.id === 'filelocksmith') {
                 return ['file_locksmith', 'filelocksmith'];
               }
+              if (plugin.id === 'task_manager' || plugin.id === 'taskmanager') {
+                return ['task_manager', 'taskmanager'];
+              }
               if (plugin.id === 'remote_boost' || plugin.id === 'remote') {
                 return ['remote_boost', 'remote'];
               }
@@ -358,6 +362,8 @@ export default function TrayApp() {
       ? ['dialogenhancer', 'dialog_enhancer']
       : (id === 'file_locksmith' || id === 'filelocksmith')
         ? ['file_locksmith', 'filelocksmith']
+        : (id === 'task_manager' || id === 'taskmanager')
+          ? ['task_manager', 'taskmanager']
         : (id === 'remote_boost' || id === 'remote')
           ? ['remote_boost', 'remote']
           : (id === 'text_expander' || id === 'textexpander')
@@ -584,6 +590,10 @@ export default function TrayApp() {
     setPendingRestart(false);
     void bridgeRequest('tray.hide').catch(() => {});
     await bridgeRequest('app.restart').catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    return initLensMotion();
   }, []);
 
   useEffect(() => {
@@ -868,12 +878,37 @@ export default function TrayApp() {
 
   return (
     <div ref={menuRef} className="tray-menu" role="menu">
-      {/* 1. 吸顶固定头部（永不随滚动消失：品牌状态 + 更新横幅 + 待重启提醒） */}
+      {/* 1. 吸顶固定头部（品牌 + 可点击权限微晶徽章 + 模块启用计数 + 更新/重启提示） */}
       <div ref={headerRef} className="tray-header-dock">
         <div className="tray-header">
           <div className="tray-header__brand">
-            <Tools3000Bolt size={15} colorVariant />
-            <span className="tray-header__title">{t('tray.brandName', 'Tools3000')}</span>
+            <Tools3000Bolt size={20} colorVariant />
+            <span className="tray-header__title">{t('tray.brandName', 'FuyuKit')}</span>
+            <button
+              type="button"
+              role="menuitem"
+              className={`tray-header__admin-pill ${elevated ? 'tray-header__admin-pill--active' : ''}`}
+              disabled={busy || elevating}
+              onClick={() => void handleToggleElevated()}
+              title={elevated
+                ? t('tray.adminActiveDesc', 'Running as Administrator (click to switch to standard mode)')
+                : t('tray.restartElevated', 'Run as Administrator')}
+            >
+              {elevating ? (
+                <RotateCw size={11} className="tray-menu__icon--spinning" aria-hidden="true" />
+              ) : elevated ? (
+                <ShieldCheck size={11} aria-hidden="true" />
+              ) : (
+                <Shield size={11} aria-hidden="true" />
+              )}
+              <span>
+                {elevating
+                  ? t('tray.elevating', 'Switching privilege...')
+                  : elevated
+                    ? t('tray.adminBadge', 'Admin')
+                    : t('tray.standardBadge', 'Standard')}
+              </span>
+            </button>
           </div>
           <span className="tray-header__badge">
             {t('tray.modulesActive', {
@@ -973,16 +1008,100 @@ export default function TrayApp() {
         )}
       </div>
 
-      {/* 2. 中央独立弹性滚动区（面向未来无限扩展：超屏仅此处优雅滚动，顶栏与底栏永不被切） */}
+      {/* 2. 中央独立弹性滚动区（核心 2x2 快捷大磁贴 -> 模块开关舱 -> 次级动作玻璃卡片） */}
       <div className="tray-scroll-body">
         <div ref={scrollInnerRef} className="tray-scroll-inner">
-          {/* Bento 模块控制舱 (数据驱动自适应 3 列微晶网格 + 满宽拨杆卡) */}
+          {/* 2x2 高频核心快捷磁贴（最顺手第一视觉位） */}
+          {(captureActive || clipboardActive || searchActive) && (
+            <div className="tray-quick-grid" role="group">
+              {captureActive && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="tray-quick-tile"
+                  disabled={busy}
+                  onClick={() => void handleAction('screenshot')}
+                >
+                  <span className="tray-quick-tile__icon-wrap" aria-hidden="true">
+                    <Crop size={15} />
+                  </span>
+                  <span className="tray-quick-tile__copy">
+                    <span className="tray-quick-tile__label">{t('tray.capture', 'Capture Area')}</span>
+                    {shortcuts.screenshot && (
+                      <kbd className="tray-quick-tile__key">{shortcuts.screenshot}</kbd>
+                    )}
+                  </span>
+                </button>
+              )}
+
+              {captureActive && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="tray-quick-tile"
+                  disabled={busy}
+                  onClick={() => void handleAction('recording')}
+                >
+                  <span className="tray-quick-tile__icon-wrap" aria-hidden="true">
+                    <Video size={15} />
+                  </span>
+                  <span className="tray-quick-tile__copy">
+                    <span className="tray-quick-tile__label">{t('tray.recording', 'Record Screen')}</span>
+                    {shortcuts.recording && (
+                      <kbd className="tray-quick-tile__key">{shortcuts.recording}</kbd>
+                    )}
+                  </span>
+                </button>
+              )}
+
+              {clipboardActive && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="tray-quick-tile"
+                  disabled={busy}
+                  onClick={() => void handleAction('clipboard')}
+                >
+                  <span className="tray-quick-tile__icon-wrap" aria-hidden="true">
+                    <ClipboardList size={15} />
+                  </span>
+                  <span className="tray-quick-tile__copy">
+                    <span className="tray-quick-tile__label">{t('tray.clipboard', 'Clipboard History')}</span>
+                    {shortcuts.clipboard && (
+                      <kbd className="tray-quick-tile__key">{shortcuts.clipboard}</kbd>
+                    )}
+                  </span>
+                </button>
+              )}
+
+              {searchActive && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="tray-quick-tile"
+                  disabled={busy}
+                  onClick={() => void handleAction('search')}
+                >
+                  <span className="tray-quick-tile__icon-wrap" aria-hidden="true">
+                    <Search size={15} />
+                  </span>
+                  <span className="tray-quick-tile__copy">
+                    <span className="tray-quick-tile__label">{t('tray.search', 'Search Files')}</span>
+                    {shortcuts.search && (
+                      <kbd className="tray-quick-tile__key">{shortcuts.search}</kbd>
+                    )}
+                  </span>
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Bento 模块控制舱（高对比度开启/关闭态 + 紧凑单行远控开关） */}
           <div className="tray-control-center" role="group" aria-label={t('tray.quickControls', 'Module Controls')}>
             {TRAY_CONTROL_REGISTRY.map((item) => {
               const active = isItemActive(item);
               const IconComponent = item.icon;
               const label = t(item.labelKey as never, item.fallbackLabel);
-              const subLabel = item.subKey ? t(item.subKey as never, item.fallbackSub ?? '') : '';
               const desc = t(item.descKey as never, item.fallbackDesc);
               const statusText = active ? t('tray.enabled', 'Enabled') : t('tray.disabled', 'Disabled');
               const isWide = Boolean(item.wide);
@@ -1001,69 +1120,21 @@ export default function TrayApp() {
                   <span className="tray-pill__icon-wrap" aria-hidden="true">
                     <IconComponent size={13} className="tray-pill__icon" />
                   </span>
-                  {isWide ? (
-                    <span className="tray-pill__copy">
-                      <span className="tray-pill__label">{label}</span>
-                      {subLabel && <span className="tray-pill__sub">{subLabel}</span>}
-                    </span>
-                  ) : (
-                    <span className="tray-pill__label">{label}</span>
-                  )}
-                  {isWide ? (
+                  <span className="tray-pill__label">{label}</span>
+                  {isWide && (
                     <span className={`tray-pill__switch ${active ? 'tray-pill__switch--on' : ''}`} aria-hidden="true">
                       <span className="tray-pill__switch-thumb" />
                     </span>
-                  ) : (
-                    <span className="tray-pill__dot" aria-hidden="true" />
                   )}
                 </button>
               );
             })}
           </div>
 
-          <div className="tray-menu__divider" role="separator" />
-
-          {/* 快捷动作分组 */}
-          <div className="tray-menu__group" role="group">
-            <button
-              type="button"
-              role="menuitem"
-              className="tray-menu__item"
-              disabled={busy}
-              onClick={() => void handleAction('openSettings')}
-            >
-              <Settings size={15} className="tray-menu__icon" aria-hidden="true" />
-              <span className="tray-menu__label">{t('tray.settings', 'Preferences')}</span>
-            </button>
-
-            {captureActive && (
-              <>
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="tray-menu__item"
-                  disabled={busy}
-                  onClick={() => void handleAction('screenshot')}
-                >
-                  <Crop size={15} className="tray-menu__icon" aria-hidden="true" />
-                  <span className="tray-menu__label">{t('tray.capture', 'Capture Area')}</span>
-                  {shortcuts.screenshot && (
-                    <kbd className="tray-menu__shortcut">{shortcuts.screenshot}</kbd>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="tray-menu__item"
-                  disabled={busy}
-                  onClick={() => void handleAction('recording')}
-                >
-                  <Video size={15} className="tray-menu__icon" aria-hidden="true" />
-                  <span className="tray-menu__label">{t('tray.recording', 'Record Screen')}</span>
-                  {shortcuts.recording && (
-                    <kbd className="tray-menu__shortcut">{shortcuts.recording}</kbd>
-                  )}
-                </button>
+          {/* 次级快捷动作统一收进玻璃分组卡片 */}
+          {(captureActive || remoteBoostEnabled) && (
+            <div className="tray-menu__group tray-menu__group--glass" role="group">
+              {captureActive && (
                 <button
                   type="button"
                   role="menuitem"
@@ -1077,62 +1148,29 @@ export default function TrayApp() {
                     <kbd className="tray-menu__shortcut">{shortcuts.pinPaste}</kbd>
                   )}
                 </button>
-              </>
-            )}
+              )}
 
-            {searchActive && (
-              <button
-                type="button"
-                role="menuitem"
-                className="tray-menu__item"
-                disabled={busy}
-                onClick={() => void handleAction('search')}
-              >
-                <Search size={15} className="tray-menu__icon" aria-hidden="true" />
-                <span className="tray-menu__label">{t('tray.search', 'Search Files')}</span>
-                {shortcuts.search && (
-                  <kbd className="tray-menu__shortcut">{shortcuts.search}</kbd>
-                )}
-              </button>
-            )}
-
-            {clipboardActive && (
-              <button
-                type="button"
-                role="menuitem"
-                className="tray-menu__item"
-                disabled={busy}
-                onClick={() => void handleAction('clipboard')}
-              >
-                <ClipboardList size={15} className="tray-menu__icon" aria-hidden="true" />
-                <span className="tray-menu__label">{t('tray.clipboard', 'Clipboard History')}</span>
-                {shortcuts.clipboard && (
-                  <kbd className="tray-menu__shortcut">{shortcuts.clipboard}</kbd>
-                )}
-              </button>
-            )}
-
-            {remoteBoostEnabled && (
-              <button
-                type="button"
-                role="menuitem"
-                className="tray-menu__item"
-                disabled={busy}
-                onClick={() => void handleAction('emergencyFlush')}
-              >
-                <RotateCcw size={15} className="tray-menu__icon" aria-hidden="true" />
-                <span className="tray-menu__label">{t('tray.emergencyFlush', 'Release Stuck Keys')}</span>
-                {shortcuts.emergencyFlush && (
-                  <kbd className="tray-menu__shortcut">{shortcuts.emergencyFlush}</kbd>
-                )}
-              </button>
-            )}
-          </div>
+              {remoteBoostEnabled && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="tray-menu__item"
+                  disabled={busy}
+                  onClick={() => void handleAction('emergencyFlush')}
+                >
+                  <RotateCcw size={15} className="tray-menu__icon" aria-hidden="true" />
+                  <span className="tray-menu__label">{t('tray.emergencyFlush', 'Release Stuck Keys')}</span>
+                  {shortcuts.emergencyFlush && (
+                    <kbd className="tray-menu__shortcut">{shortcuts.emergencyFlush}</kbd>
+                  )}
+                </button>
+              )}
+            </div>
+          )}
 
           {/* 独立贴图与分组管理 Bento 专区 */}
           {captureActive && (
-            <>
-              <div className="tray-menu__divider" role="separator" />
+            <div className="tray-pin-section">
               <TrayPinGroupPanel
                 state={pinGroupState}
                 expanded={pinPanelExpanded}
@@ -1140,40 +1178,22 @@ export default function TrayApp() {
                 onToggleExpand={() => setPinPanelExpanded((prev) => !prev)}
                 onControl={(payload) => void handlePinGroupControl(payload)}
               />
-            </>
+            </div>
           )}
         </div>
       </div>
 
-      {/* 3. 吸底固定系统底栏（管理员权限切换 + 退出，永不被任何高度截断或遮挡） */}
+      {/* 3. 吸底固定黄金双按钮（打开设置 + 退出） */}
       <div ref={footerRef} className="tray-footer-dock" role="group">
         <button
           type="button"
           role="menuitem"
-          className={`tray-footer-btn tray-footer-btn--admin ${elevated ? 'tray-menu__item--admin-active' : ''} ${elevating ? 'tray-menu__item--elevating' : ''}`}
-          disabled={busy || elevating}
-          onClick={() => void handleToggleElevated()}
-          title={elevated
-            ? t('tray.adminActiveDesc', 'Running as Administrator (click to switch to standard mode)')
-            : t('tray.restartElevated', 'Run as Administrator')}
+          className="tray-footer-btn tray-footer-btn--settings"
+          disabled={busy}
+          onClick={() => void handleAction('openSettings')}
         >
-          {elevating ? (
-            <RotateCw size={14} className="tray-menu__icon tray-menu__icon--spinning" aria-hidden="true" />
-          ) : elevated ? (
-            <ShieldCheck size={14} className="tray-menu__icon tray-menu__icon--admin" aria-hidden="true" />
-          ) : (
-            <Shield size={14} className="tray-menu__icon" aria-hidden="true" />
-          )}
-          <span className="tray-menu__label">
-            {elevating
-              ? t('tray.elevating', 'Switching privilege...')
-              : elevated
-                ? t('tray.adminActive', 'Administrator Mode')
-                : t('tray.restartElevated', 'Run as Administrator')}
-          </span>
-          <span className={`tray-menu__status-badge ${elevated ? 'tray-menu__status-badge--admin' : ''}`}>
-            {elevated ? t('tray.adminBadge', 'Admin') : t('tray.standardBadge', 'Standard')}
-          </span>
+          <Settings size={14} className="tray-menu__icon" aria-hidden="true" />
+          <span className="tray-menu__label">{t('tray.settings', 'Preferences')}</span>
         </button>
 
         <button

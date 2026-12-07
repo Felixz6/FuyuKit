@@ -469,12 +469,30 @@ function getMockResponse(method: string, params: Record<string, unknown> = {}): 
         format: 'mp4_h264', fps: 30, bitrate: 8, saveDirectory: '',
       };
 
-    case 'general.getSettings':
+    case 'general.getSettings': {
+      let storedTheme = 'light';
+      let storedAccent = 'blue';
+      let storedLanguage = 'zh-CN';
+      try {
+        storedTheme = localStorage.getItem('tools3000:theme') || storedTheme;
+        storedAccent = localStorage.getItem('tools3000:accent-color') || storedAccent;
+        storedLanguage = localStorage.getItem('tools3000:language') || storedLanguage;
+      } catch {
+        // 忽略受限存储环境
+      }
       return {
-        language: 'zh-CN', autoStart: false, runAsAdmin: true, elevated: false, theme: 'light',
+        language: storedLanguage,
+        autoStart: false,
+        runAsAdmin: true,
+        elevated: false,
+        theme: storedTheme,
+        accentColor: storedAccent,
         // TODO(pre-release): 缺陷排查收敛后正式发版前，切回 'info'
-        logLevel: 'trace', minimizeToTray: true, checkUpdates: true,
+        logLevel: 'trace',
+        minimizeToTray: true,
+        checkUpdates: true,
       };
+    }
 
     case 'ocr.getSettings':
       return {

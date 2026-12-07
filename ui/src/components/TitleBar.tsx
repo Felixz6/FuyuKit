@@ -34,12 +34,13 @@ import {
 import './TitleBar.css';
 
 const ACCENT_PRESETS = [
-  { id: 'blue',   labelKey: 'general.accentBlue',   color: '#3b82f6' },
-  { id: 'cyan',   labelKey: 'general.accentCyan',   color: '#06b6d4' },
-  { id: 'amber',  labelKey: 'general.accentAmber',  color: '#f59e0b' },
-  { id: 'mint',   labelKey: 'general.accentMint',   color: '#10b981' },
-  { id: 'coral',  labelKey: 'general.accentCoral',  color: '#f43f5e' },
-  { id: 'violet', labelKey: 'general.accentViolet', color: '#8b5cf6' },
+  { id: 'blue',     labelKey: 'general.accentBlue',     color: '#007aff' },
+  { id: 'cyan',     labelKey: 'general.accentCyan',     color: '#06b6d4' },
+  { id: 'amber',    labelKey: 'general.accentAmber',    color: '#f59e0b' },
+  { id: 'mint',     labelKey: 'general.accentMint',     color: '#10b981' },
+  { id: 'coral',    labelKey: 'general.accentCoral',    color: '#f43f5e' },
+  { id: 'violet',   labelKey: 'general.accentViolet',   color: '#8b5cf6' },
+  { id: 'fuyukawa', labelKey: 'general.accentFuyukawa', color: '#e07a9f' },
 ] as const;
 
 export interface TitleBarProps {
@@ -321,9 +322,9 @@ export const TitleBar: FC<TitleBarProps> = ({
       {/* ── 左侧品牌标识与标题 ────────────────────────────────────── */}
       <div className="titlebar__brand">
         <span className="titlebar__logo">
-          <LogoGlyph size={16} colorVariant />
+          <LogoGlyph size={20} colorVariant />
         </span>
-        <span className="titlebar__title">{t('app.title', 'Tools3000')}</span>
+        <span className="titlebar__title">{t('app.title', 'FuyuKit')}</span>
         {isElevated && (
           <span className="titlebar__admin-badge" title={t('sidebar.adminTitle', 'Running as Administrator')}>
             {t('sidebar.adminBadge', 'Admin')}

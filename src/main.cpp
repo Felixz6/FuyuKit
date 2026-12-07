@@ -84,6 +84,8 @@
 #include "tray/TrayIcon.h"
 #include "ui/SettingsWindow.h"
 #include "ui/SearchWindow.h"
+#include "ui/NativeUiHost.h"
+#include "ui/TaskManagerWindow.h"
 #include "ui/IClipboardPopupHost.h"
 #include "ui/SlintClipboardWindow.h"
 #include "ui/FileLocksmithWindow.h"
@@ -110,6 +112,7 @@ static constexpr const wchar_t* WINDOW_CLASS_NAME = L"Tools3000_MessageWindow";
 static constexpr const wchar_t* WINDOW_TITLE      = L"Tools3000MessageWindow";
 static constexpr const wchar_t* MUTEX_NAME        = L"Local\\Tools3000_SingleInstance_Mutex";
 static constexpr UINT WM_TOOLS3000_SHOW_SETTINGS    = WM_APP + 101;
+static constexpr UINT WM_TOOLS3000_SHOW_TASK_MANAGER = WM_APP + 102;
 static constexpr UINT WM_TOOLS3000_TEST_INJECT_KEY  = WM_APP + 190;
 static constexpr UINT WM_TOOLS3000_TEST_CLIPBOARD_CTRL = WM_APP + 191;
 static constexpr UINT_PTR TIMER_ID_QUICKLOOK_REFRESH = 0x4551;
@@ -666,9 +669,14 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/,
     }
     ChangeWindowMessageFilter(tools3000::tray::TrayIcon::WM_TRAYICON, MSGFLT_ADD);
     ChangeWindowMessageFilter(WM_TOOLS3000_SHOW_SETTINGS, MSGFLT_ADD);
+    ChangeWindowMessageFilter(WM_TOOLS3000_SHOW_TASK_MANAGER, MSGFLT_ADD);
     const UINT msgShowSettingsEarly = RegisterWindowMessageW(L"Tools3000_ShowSettings_Broadcast");
     if (msgShowSettingsEarly != 0) {
         ChangeWindowMessageFilter(msgShowSettingsEarly, MSGFLT_ADD);
+    }
+    const UINT msgShowTaskMgrEarly = RegisterWindowMessageW(L"Tools3000_ShowTaskManager_Broadcast");
+    if (msgShowTaskMgrEarly != 0) {
+        ChangeWindowMessageFilter(msgShowTaskMgrEarly, MSGFLT_ADD);
     }
     const auto startupBeganAt = std::chrono::steady_clock::now();
 
@@ -686,7 +694,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/,
         MessageBoxW(
             nullptr,
             tools3000::core::UiI18n::trWCstr(L"COM 初始化失败", L"Failed to initialize COM subsystem."),
-            tools3000::core::UiI18n::trWCstr(L"Tools3000 错误", L"Tools3000 Error"),
+            tools3000::core::UiI18n::trWCstr(L"FuyuKit 错误", L"FuyuKit Error"),
             MB_OK | MB_ICONERROR | tools3000::core::resolveMessageBoxRtlFlags());
         releaseSingleInstanceMutex();
         return 1;
@@ -970,7 +978,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/,
         // 仅用户主动启动时反馈成功；登录自启动的 --silent 必须真正安静。
         tools3000::core::EventBus::instance().publish(
             tools3000::core::ShowToastEvent{
-                tools3000::core::trWCstr(L"Tools3000 已启动", L"Tools3000 started")});
+                tools3000::core::trWCstr(L"FuyuKit 已启动", L"FuyuKit started")});
     }
 
     LOG_INFO("程序启动完成，进入消息循环");
@@ -1121,6 +1129,24 @@ bool checkSingleInstance() {
     // 允许现有后台实例将窗口置顶于前台
     AllowSetForegroundWindow(ASFW_ANY);
 
+    if (hasCommandLineFlag(L"--task-manager")) {
+        HWND existing = FindWindowW(WINDOW_CLASS_NAME, nullptr);
+        if (existing) {
+            DWORD targetPid = 0;
+            GetWindowThreadProcessId(existing, &targetPid);
+            if (targetPid > 0) {
+                AllowSetForegroundWindow(targetPid);
+            }
+            PostMessageW(existing, WM_TOOLS3000_SHOW_TASK_MANAGER, 0, 0);
+        } else {
+            const UINT msgShowTm = RegisterWindowMessageW(L"Tools3000_ShowTaskManager_Broadcast");
+            if (msgShowTm != 0) {
+                PostMessageW(HWND_BROADCAST, msgShowTm, 0, 0);
+            }
+        }
+        return false;
+    }
+
     // 依然被占用时，通知已有实例唤醒并弹出设置窗口
     HWND existing = FindWindowW(WINDOW_CLASS_NAME, nullptr);
     if (existing) {
@@ -1231,9 +1257,14 @@ HWND createMessageWindow(HINSTANCE hInstance) {
         }
         ChangeWindowMessageFilterEx(hwnd, WM_COMMAND, MSGFLT_ALLOW, nullptr);
         ChangeWindowMessageFilterEx(hwnd, WM_TOOLS3000_SHOW_SETTINGS, MSGFLT_ALLOW, nullptr);
+        ChangeWindowMessageFilterEx(hwnd, WM_TOOLS3000_SHOW_TASK_MANAGER, MSGFLT_ALLOW, nullptr);
         const UINT msgShowBroadcast = RegisterWindowMessageW(L"Tools3000_ShowSettings_Broadcast");
         if (msgShowBroadcast != 0) {
             ChangeWindowMessageFilterEx(hwnd, msgShowBroadcast, MSGFLT_ALLOW, nullptr);
+        }
+        const UINT msgShowTaskMgrBroadcast = RegisterWindowMessageW(L"Tools3000_ShowTaskManager_Broadcast");
+        if (msgShowTaskMgrBroadcast != 0) {
+            ChangeWindowMessageFilterEx(hwnd, msgShowTaskMgrBroadcast, MSGFLT_ALLOW, nullptr);
         }
         g_wmWindowKitEditorResult = RegisterWindowMessageW(tools3000::core::kWindowKitEditorResultMsgName);
         if (g_wmWindowKitEditorResult != 0) {
@@ -1699,6 +1730,122 @@ void initializeSubsystems(HWND hwnd, bool preloadSettings) {
                 });
                 return {{"success", true}, {"maximized", next}};
             });
+
+        // ── 任务管理器独立液态玻璃窗口控制与全局热键接线 ─────────────────────
+        {
+            auto syncTaskManagerHotkey = []() {
+                auto& cfg = tools3000::core::ConfigManager::instance();
+                const bool enabled = cfg.has("/plugins/task_manager/enabled")
+                    ? cfg.get<bool>("/plugins/task_manager/enabled", true)
+                    : cfg.get<bool>("/taskManager/enabled", true);
+                const std::string hotkeyStr = cfg.get<std::string>("/taskManager/hotkey", "Ctrl+Alt+Esc");
+                auto& hm = tools3000::core::HotkeyManager::instance();
+                hm.setHotkeyFeatureEnabled("Toggle Task Manager", enabled);
+                if (hotkeyStr.empty()) {
+                    hm.clearHotkey("Toggle Task Manager");
+                    hm.setHotkeyArmed("Toggle Task Manager", false);
+                } else if (auto parsed = tools3000::core::HotkeyDef::fromString(hotkeyStr)) {
+                    const auto conflict = hm.checkConflict(*parsed, "Toggle Task Manager");
+                    if (!conflict.hasConflict) {
+                        hm.rebindHotkey("Toggle Task Manager", *parsed);
+                        hm.setHotkeyArmed("Toggle Task Manager", enabled);
+                    } else {
+                        hm.setHotkeyArmed("Toggle Task Manager", false);
+                    }
+                }
+            };
+
+            auto& cfg = tools3000::core::ConfigManager::instance();
+            const bool tmEnabled = cfg.has("/plugins/task_manager/enabled")
+                ? cfg.get<bool>("/plugins/task_manager/enabled", true)
+                : cfg.get<bool>("/taskManager/enabled", true);
+            const std::string tmHotkeyStr = cfg.get<std::string>("/taskManager/hotkey", "Ctrl+Alt+Esc");
+            tools3000::core::HotkeyDef initialTmDef{};
+            if (!tmHotkeyStr.empty()) {
+                if (auto parsed = tools3000::core::HotkeyDef::fromString(tmHotkeyStr)) {
+                    const auto conflict = tools3000::core::HotkeyManager::instance().checkConflict(
+                        *parsed, "Toggle Task Manager");
+                    if (!conflict.hasConflict) {
+                        initialTmDef = *parsed;
+                    }
+                }
+            }
+
+            auto& hm = tools3000::core::HotkeyManager::instance();
+            hm.setHotkeyFeatureEnabled("Toggle Task Manager", tmEnabled);
+            hm.registerHotkey("Toggle Task Manager", initialTmDef, []() {
+                auto& c = tools3000::core::ConfigManager::instance();
+                const bool enabled = c.has("/plugins/task_manager/enabled")
+                    ? c.get<bool>("/plugins/task_manager/enabled", true)
+                    : c.get<bool>("/taskManager/enabled", true);
+                if (!enabled) return;
+                tools3000::core::MainThreadDispatcher::instance().post([]() {
+                    tools3000::ui::TaskManagerWindow::instance().toggle(GetModuleHandleW(nullptr));
+                });
+            });
+            hm.setHotkeyScope("Toggle Task Manager", "global");
+            hm.setHotkeyArmed("Toggle Task Manager", tmEnabled && !initialTmDef.isEmpty());
+
+            auto& bridge = tools3000::core::MessageBridge::instance();
+            bridge.registerHostHandler("taskManager.openWindow", [](const nlohmann::json&) -> nlohmann::json {
+                tools3000::core::MainThreadDispatcher::instance().post([]() {
+                    tools3000::ui::TaskManagerWindow::instance().show(GetModuleHandleW(nullptr));
+                });
+                return {{"success", true}};
+            });
+            bridge.registerHostHandler("taskManager.closeWindow", [](const nlohmann::json&) -> nlohmann::json {
+                tools3000::core::MainThreadDispatcher::instance().post([]() {
+                    tools3000::ui::TaskManagerWindow::instance().close();
+                });
+                return {{"success", true}};
+            });
+            bridge.registerHostHandler("taskManager.minimizeWindow", [](const nlohmann::json&) -> nlohmann::json {
+                tools3000::core::MainThreadDispatcher::instance().post([]() {
+                    tools3000::ui::TaskManagerWindow::instance().minimize();
+                });
+                return {{"success", true}};
+            });
+            bridge.registerHostHandler("taskManager.toggleMaximizeWindow", [](const nlohmann::json&) -> nlohmann::json {
+                const bool next = !tools3000::ui::TaskManagerWindow::instance().isMaximized();
+                tools3000::core::MainThreadDispatcher::instance().post([]() {
+                    tools3000::ui::TaskManagerWindow::instance().toggleMaximize();
+                });
+                return {{"success", true}, {"isMaximized", next}};
+            });
+            bridge.registerHostHandler("taskManager.getWindowState", [](const nlohmann::json&) -> nlohmann::json {
+                return {
+                    {"isMaximized", tools3000::ui::TaskManagerWindow::instance().isMaximized()},
+                    {"isVisible", tools3000::ui::TaskManagerWindow::instance().isVisible()},
+                };
+            });
+            bridge.registerHostHandler("taskManager.dragMove", [](const nlohmann::json&) -> nlohmann::json {
+                tools3000::core::MainThreadDispatcher::instance().post([]() {
+                    tools3000::ui::TaskManagerWindow::instance().dragMove();
+                });
+                return {{"success", true}};
+            });
+            bridge.registerHostHandler("taskManager.startResize", [](const nlohmann::json& params) -> nlohmann::json {
+                const std::string edge = params.value("edge", std::string{});
+                tools3000::core::MainThreadDispatcher::instance().post([edge]() {
+                    tools3000::ui::TaskManagerWindow::instance().startResize(edge);
+                });
+                return {{"success", true}};
+            });
+            bridge.registerHostHandler("taskManager.showSystemMenu", [](const nlohmann::json& params) -> nlohmann::json {
+                const int x = (params.is_object() && params.contains("x") && params["x"].is_number_integer())
+                    ? params["x"].get<int>() : -1;
+                const int y = (params.is_object() && params.contains("y") && params["y"].is_number_integer())
+                    ? params["y"].get<int>() : -1;
+                tools3000::core::MainThreadDispatcher::instance().post([x, y]() {
+                    tools3000::ui::TaskManagerWindow::instance().showSystemMenu(x, y);
+                });
+                return {{"success", true}};
+            });
+            bridge.registerHostHandler("taskManager.syncHotkey", [syncTaskManagerHotkey](const nlohmann::json&) -> nlohmann::json {
+                syncTaskManagerHotkey();
+                return {{"success", true}};
+            });
+        }
         tools3000::core::MessageBridge::instance().registerHostHandler(
             "search.setWindowSize", [](const nlohmann::json& params) -> nlohmann::json {
                 if (params.is_object() &&
@@ -1961,8 +2108,8 @@ void initializeSubsystems(HWND hwnd, bool preloadSettings) {
         cfg.set<bool>("/general/shellMenuShiftOnly", shiftOnly);
         cfg.set<bool>("/plugins/file_locksmith/enabled", enabled);
         const std::wstring verbLabel = tools3000::core::trW(
-            L"使用 Tools3000 查看文件占用/解锁",
-            L"Inspect File Locks with Tools3000");
+            L"使用 FuyuKit 查看文件占用/解锁",
+            L"Inspect File Locks with FuyuKit");
         const bool ok = tools3000::core::FileLocksmithEngine::syncExplorerContextMenu(
             enabled, shiftOnly, tools3000::core::WinUtils::getExePath().wstring(), verbLabel);
         if (ok) {
@@ -2113,7 +2260,7 @@ void initializeSubsystems(HWND hwnd, bool preloadSettings) {
 
             tools3000::core::FileDialogRequest req;
             req.mode = tools3000::core::FileDialogMode::SaveFile;
-            req.title = tools3000::core::trWCstr(L"导出 Tools3000 诊断日志", L"Export Tools3000 Diagnostic Logs");
+            req.title = tools3000::core::trWCstr(L"导出 FuyuKit 诊断日志", L"Export FuyuKit Diagnostic Logs");
             req.defaultExtension = L"log";
             req.defaultFileName = defaultName;
             req.filters = {
@@ -4108,6 +4255,9 @@ void initializeSubsystems(HWND hwnd, bool preloadSettings) {
     if (hasCommandLineFlag(L"--show-search")) {
         tools3000::ui::SearchWindow::instance().show(GetModuleHandleW(nullptr));
     }
+    if (hasCommandLineFlag(L"--task-manager")) {
+        tools3000::ui::TaskManagerWindow::instance().show(GetModuleHandleW(nullptr));
+    }
 
     // 9. 更新检查与升级后离线更新日志（What's New）状态初始化：
     //    全新安装静默锚定当前版本绝不弹窗，仅真实跨版升级后按偏好准备展示。
@@ -4171,9 +4321,11 @@ void shutdownSubsystems() {
     // 先关闭所有 WebView 入口并卸下全局输入钩子，阻止新的 IPC 请求或高频输入回调进入即将卸载的插件 DLL。
     tools3000::ui::SettingsWindow::instance().destroy();
     tools3000::ui::SearchWindow::instance().destroy();
+    tools3000::ui::TaskManagerWindow::instance().destroy();
     tools3000::ui::destroyAllClipboardPopupHosts();
     tools3000::ui::QuickLookWindow::instance().destroy();
     tools3000::ui::TrayWindow::instance().destroy();
+    tools3000::ui::NativeUiHost::instance().shutdown();
     tools3000::text_expander::TextExpanderManager::instance().shutdown();
     // 先卸载独立高优先级键盘钩子并回收输入线程，确保后续 KeyboardRemapper/插件析构时零并发回调进入
     tools3000::core::KeyboardHook::instance().uninstall();
@@ -4480,6 +4632,13 @@ LRESULT CALLBACK MessageWindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
     if (msg == msgShowBroadcast || msg == WM_TOOLS3000_SHOW_SETTINGS) {
         tools3000::tray::TrayIcon::instance().ensureCreated(hwnd);
         showSettingsWindow();
+        return 0;
+    }
+
+    static UINT msgShowTaskMgrBroadcast = RegisterWindowMessageW(L"Tools3000_ShowTaskManager_Broadcast");
+    if (msg == msgShowTaskMgrBroadcast || msg == WM_TOOLS3000_SHOW_TASK_MANAGER) {
+        tools3000::tray::TrayIcon::instance().ensureCreated(hwnd);
+        tools3000::ui::TaskManagerWindow::instance().show(GetModuleHandleW(nullptr));
         return 0;
     }
 

@@ -1,0 +1,988 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// ui/tray.slint — Tools3000 托盘快捷控制中心 (TrayWindow) 原生 Slint 液态玻璃界面
+//                 1:1 对齐设置页 (SettingsPage) 冬川粉蓝光感与 Apple 液态玻璃美学：
+//                 - 纯白磨砂玻璃卡 + 纯白 1px 柔光边（零灰黑硬描边）
+//                 - 开启态：圆角方形柔粉图标座 + 粉色线框图标 + 翠绿「运行中」呼吸点
+//                 - 停用态：通透低不透明度微白玻底 + 中性灰线框图标（清澈不发脏）
+//                 - 顶栏中性微胶囊「管理员/已提权」+ 紧凑 2×2 核心快捷 + 吸底黄金双按钮
+// ─────────────────────────────────────────────────────────────────────────────
+
+import { ScrollView } from "std-widgets.slint";
+import { ThemeTokens, TrayI18n } from "tokens.slint";
+import { VectorIcon, LucideIcons } from "icons.slint";
+import { KeycapBadge } from "components.slint";
+
+export struct TrayModuleItemView {
+    id: string,
+    plugin-id: string,
+    label: string,
+    sub-label: string,
+    active: bool,
+    wide: bool,
+}
+
+export struct TrayPinGroupItemView {
+    id: int,
+    label: string,
+    count: int,
+    color: color,
+    active: bool,
+}
+
+// ── 核心 2×2 液态玻璃大快捷磁贴（设置页同款纯白柔光玻璃） ──
+component TrayQuickTile inherits Rectangle {
+    in property <image> icon-source;
+    in property <string> label;
+    in property <string> shortcut: "";
+    in property <bool> enabled: true;
+    callback clicked();
+
+    width: 147px;
+    height: 48px;
+    border-radius: 13px;
+    background: !root.enabled
+        ? (ThemeTokens.dark ? #ffffff0a : #ffffff48)
+        : (ta.pressed
+            ? (ThemeTokens.dark ? #2d354acc : #fffffff2)
+            : (ta.has-hover
+                ? (ThemeTokens.dark ? #283044c8 : #fffffff0)
+                : (ThemeTokens.dark ? #1e2436a6 : #ffffffc4)));
+    border-width: 1px;
+    border-color: !root.enabled
+        ? (ThemeTokens.dark ? #ffffff10 : #ffffff68)
+        : (ta.has-hover
+            ? (ThemeTokens.dark ? #ffffff36 : #ffffff)
+            : (ThemeTokens.dark ? #ffffff1e : #ffffffe6));
+    drop-shadow-blur: root.enabled ? (ta.has-hover ? 12px : 8px) : 0px;
+    drop-shadow-offset-y: root.enabled ? 2px : 0px;
+    drop-shadow-color: root.enabled
+        ? (ThemeTokens.dark ? #00000038 : #64748b14)
+        : transparent;
+    clip: true;
+
+    animate background { duration: 130ms; easing: ease-out; }
+    animate border-color { duration: 130ms; easing: ease-out; }
+    animate drop-shadow-blur { duration: 130ms; easing: ease-out; }
+
+    HorizontalLayout {
+        padding-left: 9px;
+        padding-right: 8px;
+        spacing: 9px;
+
+        // 设置页同款圆角方形柔和图标座（28×28, radius 9px）
+        Rectangle {
+            y: (parent.height - self.height) / 2;
+            width: 28px;
+            height: 28px;
+            border-radius: 9px;
+            background: !root.enabled
+                ? (ThemeTokens.dark ? #ffffff0c : #ffffff58)
+                : (ta.has-hover
+                    ? ThemeTokens.accent.with-alpha(ThemeTokens.dark ? 0.24 : 0.14)
+                    : (ThemeTokens.dark ? #ffffff12 : #ffffffe0));
+            border-width: 1px;
+            border-color: !root.enabled
+                ? transparent
+                : (ta.has-hover
+                    ? ThemeTokens.accent.with-alpha(0.28)
+                    : (ThemeTokens.dark ? #ffffff18 : #ffffff));
+
+            animate background { duration: 130ms; easing: ease-out; }
+            animate border-color { duration: 130ms; easing: ease-out; }
+
+            VectorIcon {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                icon-source: root.icon-source;
+                icon-size: 14px;
+                icon-color: !root.enabled
+                    ? ThemeTokens.text-muted
+                    : (ta.has-hover ? ThemeTokens.accent : ThemeTokens.text-primary);
+            }
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 1px;
+
+            Text {
+                text: root.label;
+                font-size: 12.2px;
+                font-weight: 600;
+                color: root.enabled ? ThemeTokens.text-primary : ThemeTokens.text-muted;
+                overflow: elide;
+            }
+
+            if root.shortcut != "" : Text {
+                text: root.shortcut;
+                font-family: ThemeTokens.mono-font-family;
+                font-size: 11.8px;
+                font-weight: 500;
+                color: ThemeTokens.text-muted;
+                overflow: elide;
+            }
+        }
+    }
+
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
+
+// ── 分组卡片内统一动作行 ──
+component TrayCardRow inherits Rectangle {
+    in property <image> icon-source;
+    in property <string> label;
+    in property <string> shortcut: "";
+    in property <string> trailing-text: "";
+    in property <bool> has-chevron: false;
+    in property <bool> expanded: false;
+    callback clicked();
+
+    width: 100%;
+    height: 32px;
+    border-radius: 9px;
+    background: ta.pressed
+        ? ThemeTokens.accent.with-alpha(ThemeTokens.dark ? 0.22 : 0.13)
+        : (ta.has-hover
+            ? ThemeTokens.accent.with-alpha(ThemeTokens.dark ? 0.14 : 0.08)
+            : transparent);
+
+    animate background { duration: 120ms; easing: ease-out; }
+
+    HorizontalLayout {
+        width: 100%;
+        height: 100%;
+        padding-left: 8px;
+        padding-right: 7px;
+        spacing: 8px;
+
+        VectorIcon {
+            y: (parent.height - self.height) / 2;
+            icon-source: root.icon-source;
+            icon-size: 14px;
+            icon-color: ta.has-hover ? ThemeTokens.accent : ThemeTokens.text-secondary;
+        }
+
+        Text {
+            text: root.label;
+            font-size: 12.2px;
+            font-weight: 550;
+            color: ThemeTokens.text-primary;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+
+        if root.trailing-text != "" : Text {
+            text: root.trailing-text;
+            font-size: 11.8px;
+            font-weight: 550;
+            color: ThemeTokens.text-muted;
+            vertical-alignment: center;
+        }
+
+        if root.shortcut != "" : KeycapBadge {
+            y: (parent.height - self.height) / 2;
+            keys: root.shortcut;
+        }
+
+        if root.has-chevron : VectorIcon {
+            y: (parent.height - self.height) / 2;
+            icon-source: root.expanded ? LucideIcons.chevron-down : LucideIcons.chevron-right;
+            icon-size: 13px;
+            icon-color: ThemeTokens.text-muted;
+        }
+    }
+
+    ta := TouchArea {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// ── 1:1 复刻设置页美学的模块开关磁贴 ──
+//    开启态：清透纯白磨砂卡 + 圆角方形柔粉图标座 + 粉色线框图标 + 右上角翠绿运行点
+//    停用态：轻盈半透明微白玻底（不发灰发脏）+ 淡灰圆角方底 + 中性灰线框图标 + 淡灰点
+component TrayModuleTile inherits Rectangle {
+    in property <image> icon-source;
+    in property <string> label;
+    in property <bool> active: false;
+    callback clicked();
+
+    width: 94px;
+    height: 48px;
+    border-radius: 11px;
+    background: root.active
+        ? (ta.has-hover
+            ? (ThemeTokens.dark ? #2b3348cc : #fffffff4)
+            : (ThemeTokens.dark ? #21273ab2 : #ffffffcc))
+        : (ta.has-hover
+            ? (ThemeTokens.dark ? #1d22327a : #ffffff78)
+            : (ThemeTokens.dark ? #12162248 : #ffffff46));
+    border-width: 1px;
+    border-color: root.active
+        ? (ta.has-hover
+            ? (ThemeTokens.dark ? #ffffff36 : #ffffff)
+            : (ThemeTokens.dark ? #ffffff22 : #ffffffeb))
+        : (ta.has-hover
+            ? (ThemeTokens.dark ? #ffffff18 : #ffffff88)
+            : (ThemeTokens.dark ? #ffffff0e : #ffffff64));
+    drop-shadow-blur: root.active ? 7px : 0px;
+    drop-shadow-offset-y: root.active ? 1.5px : 0px;
+    drop-shadow-color: root.active
+        ? (ThemeTokens.dark ? #00000032 : #64748b12)
+        : transparent;
+    clip: true;
+
+    animate background { duration: 140ms; easing: ease-out; }
+    animate border-color { duration: 140ms; easing: ease-out; }
+
+    // 设置页同款「运行中 / 已停用」小圆点（翠绿 vs 柔灰）
+    Rectangle {
+        x: parent.width - 11px;
+        y: 6px;
+        width: 5px;
+        height: 5px;
+        border-radius: 999px;
+        background: root.active
+            ? (ThemeTokens.dark ? #34d399 : #10b981)
+            : (ThemeTokens.dark ? #ffffff26 : #94a3b855);
+    }
+
+    VerticalLayout {
+        padding-top: 5px;
+        padding-bottom: 4px;
+        padding-left: 4px;
+        padding-right: 4px;
+        spacing: 3px;
+        alignment: center;
+
+        // 设置页同款圆角方形柔光图标座（22×22, radius 7px）
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            width: 22px;
+            height: 22px;
+            border-radius: 7px;
+            background: root.active
+                ? ThemeTokens.accent.with-alpha(ThemeTokens.dark ? 0.22 : 0.11)
+                : (ThemeTokens.dark ? #ffffff0e : #64748b10);
+            border-width: 1px;
+            border-color: root.active
+                ? ThemeTokens.accent.with-alpha(ThemeTokens.dark ? 0.28 : 0.16)
+                : transparent;
+
+            animate background { duration: 140ms; easing: ease-out; }
+
+            VectorIcon {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                icon-source: root.icon-source;
+                icon-size: 13px;
+                icon-color: root.active ? ThemeTokens.accent : ThemeTokens.text-muted;
+            }
+        }
+
+        Text {
+            text: root.label;
+            font-size: 11.8px;
+            font-weight: root.active ? 600 : 500;
+            color: root.active ? ThemeTokens.text-primary : ThemeTokens.text-muted;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+
+    ta := TouchArea {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component TrayPopupWindow inherits Window {
+    title: "Tools3000 Tray";
+    no-frame: true;
+    resize-border-width: 0px;
+    always-on-top: true;
+    background: ThemeTokens.bg-base;
+    default-font-family: ThemeTokens.font-family;
+    preferred-width: 320px;
+    preferred-height: 492px;
+
+    // ── 模块与快捷动作状态 ──
+    in-out property <[TrayModuleItemView]> grid-row-0: [];
+    in-out property <[TrayModuleItemView]> grid-row-1: [];
+    in-out property <[TrayModuleItemView]> grid-row-2: [];
+    in-out property <[TrayModuleItemView]> grid-row-3: [];
+    in-out property <bool> has-wide-module: false;
+    in-out property <string> wide-module-id: "remote_boost";
+    in-out property <string> wide-module-label: "Remote Boost";
+    in-out property <string> wide-module-sub: "";
+    in-out property <bool> wide-module-active: false;
+
+    in-out property <bool> capture-active: true;
+    in-out property <bool> search-active: true;
+    in-out property <bool> clipboard-active: true;
+    in-out property <bool> remote-boost-active: true;
+    in-out property <bool> elevated: false;
+    in-out property <bool> elevating: false;
+    in-out property <bool> pending-restart: false;
+
+    // ── 更新横幅状态 ──
+    in-out property <bool> update-badge-visible: false;
+    in-out property <string> update-title: "";
+    in-out property <string> update-action-label: "";
+    in-out property <bool> update-downloading: false;
+    in-out property <bool> update-ready: false;
+    in-out property <int> update-progress: 0;
+
+    // ── 快捷键标签 ──
+    in-out property <string> shortcut-screenshot: "";
+    in-out property <string> shortcut-recording: "";
+    in-out property <string> shortcut-pin-paste: "";
+    in-out property <string> shortcut-search: "";
+    in-out property <string> shortcut-clipboard: "";
+    in-out property <string> shortcut-emergency-flush: "";
+
+    // ── 贴图分组 ──
+    in-out property <bool> pin-panel-expanded: false;
+    in-out property <int> pin-total-count: 0;
+    in-out property <bool> pin-all-hidden: false;
+    in-out property <string> pin-summary-badge: "";
+    in-out property <[TrayPinGroupItemView]> pin-groups: [];
+
+    // ── 回调 ──
+    callback toggle-module(string, string);
+    callback run-action(string);
+    callback pin-paste();
+    callback pin-toggle-all-visibility();
+    callback pin-close-all();
+    callback pin-select-group(int);
+    callback toggle-elevated();
+    callback update-open-about();
+    callback update-trigger();
+    callback restart-now();
+    callback close-tray();
+    callback expand-changed(bool);
+
+    pure function icon-for-module(id: string) -> image {
+        if (id == "capture") { return LucideIcons.camera; }
+        if (id == "clipboard") { return LucideIcons.clipboard-list; }
+        if (id == "gesture") { return LucideIcons.mouse; }
+        if (id == "text_expander") { return LucideIcons.text-cursor-input; }
+        if (id == "window_manager") { return LucideIcons.layout-grid; }
+        if (id == "keyboard_remapper") { return LucideIcons.keyboard; }
+        if (id == "search") { return LucideIcons.search; }
+        if (id == "dialog_enhancer") { return LucideIcons.folder-symlink; }
+        if (id == "file_locksmith") { return LucideIcons.lock-open; }
+        if (id == "task_manager") { return LucideIcons.activity; }
+        if (id == "quick_look") { return LucideIcons.eye; }
+        if (id == "spotlight") { return LucideIcons.sparkles; }
+        if (id == "keycast") { return LucideIcons.keyboard; }
+        if (id == "remote_boost") { return LucideIcons.cast; }
+        return LucideIcons.sparkles;
+    }
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        // 对齐设置页清澈高明度冬川粉蓝光晕
+        background: ThemeTokens.is-fuyukawa
+            ? (ThemeTokens.dark
+                ? @linear-gradient(136deg, #3c1e34 0%, #141928 46%, #112d4a 100%)
+                : @linear-gradient(138deg, #fce7f3 0%, #f8fbff 48%, #d6ecff 100%))
+            : ThemeTokens.glass-canvas;
+        border-radius: 16px;
+        border-width: 1px;
+        border-color: ThemeTokens.border-outer;
+        clip: true;
+
+        FocusScope {
+            width: 100%;
+            height: 100%;
+            key-pressed(ev) => {
+                if (ev.text == Key.Escape) {
+                    root.close-tray();
+                    return accept;
+                }
+                reject
+            }
+
+            VerticalLayout {
+                padding: 10px;
+                spacing: 8px;
+
+                // ── 1. 吸顶品牌栏（1:1 对齐设置页左上角克制美学） ──
+                VerticalLayout {
+                    spacing: 6px;
+
+                    HorizontalLayout {
+                        padding-left: 2px;
+                        padding-right: 2px;
+                        height: 24px;
+                        spacing: 6px;
+
+                        HorizontalLayout {
+                            spacing: 6px;
+                            horizontal-stretch: 1;
+
+                            Rectangle {
+                                y: (parent.height - self.height) / 2;
+                                width: 20px;
+                                height: 20px;
+                                border-radius: 6px;
+                                background: ThemeTokens.accent-pill-fill;
+                                VectorIcon {
+                                    x: 3px;
+                                    y: 3px;
+                                    icon-source: LucideIcons.zap;
+                                    icon-size: 13px;
+                                    icon-color: #ffffff;
+                                }
+                            }
+
+                            Text {
+                                text: TrayI18n.brand-name;
+                                font-size: 13.5px;
+                                font-weight: 700;
+                                color: ThemeTokens.text-primary;
+                                vertical-alignment: center;
+                            }
+
+                            // 设置页同款极简中性磨砂微胶囊（不引入杂色）
+                            Rectangle {
+                                y: (parent.height - self.height) / 2;
+                                horizontal-stretch: 0;
+                                height: 20px;
+                                border-radius: 6px;
+                                background: admin-pill-ta.has-hover
+                                    ? (ThemeTokens.dark ? #ffffff22 : #ffffffd8)
+                                    : (ThemeTokens.dark ? #ffffff14 : #ffffff88);
+                                border-width: 1px;
+                                border-color: ThemeTokens.dark ? #ffffff1c : #ffffffcc;
+
+                                HorizontalLayout {
+                                    padding-left: 6px;
+                                    padding-right: 6px;
+                                    spacing: 3px;
+
+                                    Text {
+                                        text: root.elevated ? TrayI18n.admin-badge : TrayI18n.standard-badge;
+                                        font-size: 11.8px;
+                                        font-weight: 550;
+                                        color: ThemeTokens.text-secondary;
+                                        vertical-alignment: center;
+                                    }
+                                }
+
+                                admin-pill-ta := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.toggle-elevated(); }
+                                }
+                            }
+
+                            Rectangle {
+                                horizontal-stretch: 1;
+                                background: transparent;
+                            }
+                        }
+
+                        // 右侧模块启用计数（清透白玻璃胶囊 + 小绿点）
+                        Rectangle {
+                            y: (parent.height - self.height) / 2;
+                            height: 20px;
+                            border-radius: 999px;
+                            background: ThemeTokens.dark ? #ffffff14 : #ffffff96;
+                            border-width: 1px;
+                            border-color: ThemeTokens.dark ? #ffffff1e : #ffffffdd;
+
+                            HorizontalLayout {
+                                padding-left: 7px;
+                                padding-right: 8px;
+                                spacing: 5px;
+
+                                Rectangle {
+                                    y: (parent.height - self.height) / 2;
+                                    width: 5px;
+                                    height: 5px;
+                                    border-radius: 999px;
+                                    background: ThemeTokens.dark ? #34d399 : #10b981;
+                                }
+
+                                Text {
+                                    text: TrayI18n.modules-active;
+                                    font-size: 11.8px;
+                                    font-weight: 550;
+                                    color: ThemeTokens.text-secondary;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+                    }
+
+                    // 版本更新横幅
+                    if root.update-badge-visible : Rectangle {
+                        height: 44px;
+                        border-radius: 11px;
+                        background: root.update-ready ? ThemeTokens.success-soft-bg : ThemeTokens.accent-soft-bg;
+                        border-width: 1px;
+                        border-color: root.update-ready ? ThemeTokens.success : ThemeTokens.accent-subtle-border;
+                        clip: true;
+
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            padding-right: 8px;
+                            spacing: 8px;
+
+                            HorizontalLayout {
+                                horizontal-stretch: 1;
+                                spacing: 7px;
+
+                                VectorIcon {
+                                    y: (parent.height - self.height) / 2;
+                                    icon-source: root.update-downloading
+                                        ? LucideIcons.rotate-cw
+                                        : (root.update-ready ? LucideIcons.circle-check : LucideIcons.download);
+                                    icon-size: 14px;
+                                    icon-color: root.update-ready ? ThemeTokens.success : ThemeTokens.accent;
+                                }
+
+                                VerticalLayout {
+                                    alignment: center;
+                                    spacing: 1px;
+                                    Text {
+                                        text: root.update-title;
+                                        font-size: 12px;
+                                        font-weight: 650;
+                                        color: ThemeTokens.text-primary;
+                                        overflow: elide;
+                                    }
+                                    Text {
+                                        text: TrayI18n.update-view-changelog;
+                                        font-size: 11.8px;
+                                        font-weight: 500;
+                                        color: ThemeTokens.text-muted;
+                                        overflow: elide;
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                y: (parent.height - self.height) / 2;
+                                height: 26px;
+                                border-radius: 7px;
+                                background: ThemeTokens.accent-pill-fill;
+                                HorizontalLayout {
+                                    padding-left: 10px;
+                                    padding-right: 10px;
+                                    Text {
+                                        text: root.update-action-label;
+                                        font-size: 12px;
+                                        font-weight: 600;
+                                        color: #ffffff;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                                TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.update-trigger(); }
+                                }
+                            }
+                        }
+
+                        if root.update-downloading : Rectangle {
+                            x: 0px;
+                            y: parent.height - 3px;
+                            width: parent.width * clamp(root.update-progress, 4, 100) / 100;
+                            height: 3px;
+                            background: ThemeTokens.accent;
+                        }
+                    }
+
+                    // 待重启提示条
+                    if root.pending-restart : Rectangle {
+                        height: 32px;
+                        border-radius: 10px;
+                        background: ThemeTokens.warning-soft-bg;
+                        border-width: 1px;
+                        border-color: ThemeTokens.warning;
+
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            padding-right: 8px;
+                            spacing: 6px;
+                            VectorIcon {
+                                y: (parent.height - self.height) / 2;
+                                icon-source: LucideIcons.rotate-cw;
+                                icon-size: 13px;
+                                icon-color: ThemeTokens.warning;
+                            }
+                            Text {
+                                text: TrayI18n.restart-to-apply;
+                                font-size: 12px;
+                                font-weight: 600;
+                                color: ThemeTokens.text-primary;
+                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+                                overflow: elide;
+                            }
+                            Text {
+                                text: TrayI18n.restart-now;
+                                font-size: 12px;
+                                font-weight: 700;
+                                color: ThemeTokens.warning;
+                                vertical-alignment: center;
+                            }
+                        }
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.restart-now(); }
+                        }
+                    }
+                }
+
+                // ── 2. 中央紧凑内容区 ──
+                ScrollView {
+                    vertical-stretch: 1;
+                    horizontal-scrollbar-policy: always-off;
+                    content-width: root.width - 20px;
+
+                    VerticalLayout {
+                        width: root.width - 20px;
+                        spacing: 8px;
+
+                        // (A) 置顶 2×2 核心快捷动作大磁贴
+                        VerticalLayout {
+                            spacing: 6px;
+
+                            HorizontalLayout {
+                                spacing: 6px;
+
+                                TrayQuickTile {
+                                    horizontal-stretch: 1;
+                                    icon-source: LucideIcons.crop;
+                                    label: TrayI18n.capture;
+                                    shortcut: root.shortcut-screenshot;
+                                    enabled: root.capture-active;
+                                    clicked => { root.run-action("screenshot"); }
+                                }
+
+                                TrayQuickTile {
+                                    horizontal-stretch: 1;
+                                    icon-source: LucideIcons.video;
+                                    label: TrayI18n.recording;
+                                    shortcut: root.shortcut-recording;
+                                    enabled: root.capture-active;
+                                    clicked => { root.run-action("recording"); }
+                                }
+                            }
+
+                            HorizontalLayout {
+                                spacing: 6px;
+
+                                TrayQuickTile {
+                                    horizontal-stretch: 1;
+                                    icon-source: LucideIcons.search;
+                                    label: TrayI18n.search;
+                                    shortcut: root.shortcut-search;
+                                    enabled: root.search-active;
+                                    clicked => { root.run-action("search"); }
+                                }
+
+                                TrayQuickTile {
+                                    horizontal-stretch: 1;
+                                    icon-source: LucideIcons.clipboard-list;
+                                    label: TrayI18n.clipboard;
+                                    shortcut: root.shortcut-clipboard;
+                                    enabled: root.clipboard-active;
+                                    clicked => { root.run-action("clipboard"); }
+                                }
+                            }
+                        }
+
+                        // (B) 3×4 设置页同款轻盈柔光模块开关网格
+                        Rectangle {
+                            border-radius: 14px;
+                            background: ThemeTokens.dark ? #14182448 : #ffffff48;
+                            border-width: 1px;
+                            border-color: ThemeTokens.dark ? #ffffff14 : #ffffff9c;
+
+                            VerticalLayout {
+                                padding: 5px;
+                                spacing: 5px;
+
+                                if root.grid-row-0.length > 0 : HorizontalLayout {
+                                    spacing: 5px;
+                                    for m in root.grid-row-0 : TrayModuleTile {
+                                        horizontal-stretch: 1;
+                                        icon-source: root.icon-for-module(m.id);
+                                        label: m.label;
+                                        active: m.active;
+                                        clicked => { root.toggle-module(m.id, m.plugin-id); }
+                                    }
+                                }
+
+                                if root.grid-row-1.length > 0 : HorizontalLayout {
+                                    spacing: 5px;
+                                    for m in root.grid-row-1 : TrayModuleTile {
+                                        horizontal-stretch: 1;
+                                        icon-source: root.icon-for-module(m.id);
+                                        label: m.label;
+                                        active: m.active;
+                                        clicked => { root.toggle-module(m.id, m.plugin-id); }
+                                    }
+                                }
+
+                                if root.grid-row-2.length > 0 : HorizontalLayout {
+                                    spacing: 5px;
+                                    for m in root.grid-row-2 : TrayModuleTile {
+                                        horizontal-stretch: 1;
+                                        icon-source: root.icon-for-module(m.id);
+                                        label: m.label;
+                                        active: m.active;
+                                        clicked => { root.toggle-module(m.id, m.plugin-id); }
+                                    }
+                                }
+
+                                if root.grid-row-3.length > 0 : HorizontalLayout {
+                                    spacing: 5px;
+                                    for m in root.grid-row-3 : TrayModuleTile {
+                                        horizontal-stretch: 1;
+                                        icon-source: root.icon-for-module(m.id);
+                                        label: m.label;
+                                        active: m.active;
+                                        clicked => { root.toggle-module(m.id, m.plugin-id); }
+                                    }
+                                }
+                            }
+                        }
+
+                        // (C) 统一纯白柔光玻璃功能分组卡（去掉嵌套阴影伪影，100% 满宽精确命中）
+                        if root.capture-active : Rectangle {
+                            width: 100%;
+                            border-radius: 13px;
+                            background: ThemeTokens.dark ? #1e2436a6 : #ffffffc4;
+                            border-width: 1px;
+                            border-color: ThemeTokens.dark ? #ffffff1e : #ffffffe6;
+                            clip: true;
+
+                            VerticalLayout {
+                                width: 100%;
+                                padding: 4px;
+                                spacing: 2px;
+
+                                TrayCardRow {
+                                    icon-source: LucideIcons.pin;
+                                    label: TrayI18n.pin-paste;
+                                    shortcut: root.shortcut-pin-paste;
+                                    clicked => { root.pin-paste(); }
+                                }
+
+                                Rectangle {
+                                    height: 1px;
+                                    background: ThemeTokens.dark ? #ffffff14 : #0f172a0c;
+                                }
+
+                                TrayCardRow {
+                                    icon-source: LucideIcons.layers;
+                                    label: TrayI18n.pin-groups;
+                                    trailing-text: root.pin-summary-badge;
+                                    has-chevron: true;
+                                    expanded: root.pin-panel-expanded;
+                                    clicked => {
+                                        root.pin-panel-expanded = !root.pin-panel-expanded;
+                                        root.expand-changed(root.pin-panel-expanded);
+                                    }
+                                }
+
+                                if root.pin-panel-expanded : VerticalLayout {
+                                    spacing: 6px;
+                                    padding-left: 6px;
+                                    padding-right: 6px;
+                                    padding-top: 4px;
+                                    padding-bottom: 4px;
+
+                                    if root.pin-total-count == 0 : Text {
+                                        text: TrayI18n.pin-empty-hint;
+                                        font-size: 12px;
+                                        font-weight: 500;
+                                        color: ThemeTokens.text-muted;
+                                    }
+
+                                    if root.pin-total-count > 0 : HorizontalLayout {
+                                        spacing: 6px;
+
+                                        Rectangle {
+                                            horizontal-stretch: 1;
+                                            height: 26px;
+                                            border-radius: 8px;
+                                            background: ThemeTokens.pill-bg;
+                                            border-width: 1px;
+                                            border-color: ThemeTokens.border-subtle;
+                                            HorizontalLayout {
+                                                alignment: center;
+                                                spacing: 5px;
+                                                VectorIcon {
+                                                    y: (parent.height - self.height) / 2;
+                                                    icon-source: root.pin-all-hidden ? LucideIcons.eye : LucideIcons.eye-off;
+                                                    icon-size: 12px;
+                                                    icon-color: ThemeTokens.text-secondary;
+                                                }
+                                                Text {
+                                                    text: root.pin-all-hidden ? TrayI18n.pin-toggle-show : TrayI18n.pin-toggle-hide;
+                                                    font-size: 12px;
+                                                    font-weight: 550;
+                                                    color: ThemeTokens.text-primary;
+                                                    vertical-alignment: center;
+                                                }
+                                            }
+                                            TouchArea {
+                                                mouse-cursor: pointer;
+                                                clicked => { root.pin-toggle-all-visibility(); }
+                                            }
+                                        }
+
+                                        Rectangle {
+                                            horizontal-stretch: 1;
+                                            height: 26px;
+                                            border-radius: 8px;
+                                            background: ThemeTokens.danger-soft-bg;
+                                            border-width: 1px;
+                                            border-color: ThemeTokens.danger-border;
+                                            HorizontalLayout {
+                                                alignment: center;
+                                                spacing: 5px;
+                                                VectorIcon {
+                                                    y: (parent.height - self.height) / 2;
+                                                    icon-source: LucideIcons.trash;
+                                                    icon-size: 12px;
+                                                    icon-color: ThemeTokens.danger;
+                                                }
+                                                Text {
+                                                    text: TrayI18n.pin-close-all;
+                                                    font-size: 12px;
+                                                    font-weight: 550;
+                                                    color: ThemeTokens.danger;
+                                                    vertical-alignment: center;
+                                                }
+                                            }
+                                            TouchArea {
+                                                mouse-cursor: pointer;
+                                                clicked => { root.pin-close-all(); }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ── 3. 吸底黄金双按钮（设置页同款纯白柔光玻璃，零暗色硬边） ──
+                HorizontalLayout {
+                    height: 34px;
+                    spacing: 6px;
+
+                    // 打开设置主按钮
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        height: 34px;
+                        border-radius: 11px;
+                        background: settings-ta.has-hover
+                            ? (ThemeTokens.dark ? #283044cc : #fffffff2)
+                            : (ThemeTokens.dark ? #1e2436a6 : #ffffffc4);
+                        border-width: 1px;
+                        border-color: settings-ta.has-hover
+                            ? (ThemeTokens.dark ? #ffffff36 : #ffffff)
+                            : (ThemeTokens.dark ? #ffffff1e : #ffffffe6);
+                        drop-shadow-blur: settings-ta.has-hover ? 10px : 6px;
+                        drop-shadow-offset-y: 1.5px;
+                        drop-shadow-color: ThemeTokens.dark ? #00000032 : #64748b12;
+
+                        animate background { duration: 130ms; easing: ease-out; }
+                        animate border-color { duration: 130ms; easing: ease-out; }
+
+                        HorizontalLayout {
+                            alignment: center;
+                            spacing: 6px;
+
+                            VectorIcon {
+                                y: (parent.height - self.height) / 2;
+                                icon-source: LucideIcons.settings;
+                                icon-size: 14px;
+                                icon-color: settings-ta.has-hover ? ThemeTokens.accent : ThemeTokens.text-primary;
+                            }
+
+                            Text {
+                                text: TrayI18n.settings;
+                                font-size: 12.5px;
+                                font-weight: 600;
+                                color: ThemeTokens.text-primary;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        settings-ta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.run-action("openSettings"); }
+                        }
+                    }
+
+                    // 退出按钮（纯白柔光底 + 清晰警示红，悬停浮现轻柔红光）
+                    Rectangle {
+                        width: 84px;
+                        height: 34px;
+                        border-radius: 11px;
+                        background: exit-ta.has-hover
+                            ? (ThemeTokens.dark ? #f871712a : #fff1f2f0)
+                            : (ThemeTokens.dark ? #1e2436a6 : #ffffffc4);
+                        border-width: 1px;
+                        border-color: exit-ta.has-hover
+                            ? (ThemeTokens.dark ? #f8717158 : #fecdd3)
+                            : (ThemeTokens.dark ? #ffffff1e : #ffffffe6);
+                        drop-shadow-blur: exit-ta.has-hover ? 10px : 6px;
+                        drop-shadow-offset-y: 1.5px;
+                        drop-shadow-color: ThemeTokens.dark ? #00000032 : #64748b12;
+
+                        animate background { duration: 130ms; easing: ease-out; }
+                        animate border-color { duration: 130ms; easing: ease-out; }
+
+                        HorizontalLayout {
+                            alignment: center;
+                            spacing: 5px;
+                            VectorIcon {
+                                y: (parent.height - self.height) / 2;
+                                icon-source: LucideIcons.log-out;
+                                icon-size: 13px;
+                                icon-color: ThemeTokens.danger;
+                            }
+                            Text {
+                                text: TrayI18n.exit;
+                                font-size: 12.5px;
+                                font-weight: 600;
+                                color: ThemeTokens.danger;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        exit-ta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.run-action("exit"); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,214 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// ui/tokens.slint — Tools3000 统一 Apple 液态玻璃设计令牌 + Search/Tray 16 语种文案
+//                   100% 复用 clipboard_ui 液态玻璃令牌与冬川粉蓝光晕
+// ─────────────────────────────────────────────────────────────────────────────
+
+import { Palette } from "std-widgets.slint";
+
+export global ThemeTokens {
+    in-out property <bool> dark: false;
+    in-out property <color> accent: #3b82f6;
+    in-out property <bool> is-fuyukawa: false;
+    in-out property <string> font-family: "Microsoft YaHei UI";
+    in-out property <string> mono-font-family: "Cascadia Mono";
+    in-out property <bool> is-rtl: false;
+
+    public function sync-palette(is-dark: bool) {
+        root.dark = is-dark;
+        Palette.color-scheme = is-dark ? ColorScheme.dark : ColorScheme.light;
+    }
+
+    // 动态强调色派生令牌
+    out property <color> accent-hover: root.dark ? root.accent.brighter(0.14) : root.accent.darker(0.10);
+    out property <color> accent-soft-bg: root.dark
+        ? root.accent.with-alpha(0.18)
+        : root.accent.with-alpha(0.09);
+    out property <color> accent-pill-bg: root.dark
+        ? root.accent.with-alpha(0.22)
+        : root.accent.with-alpha(0.11);
+    out property <color> accent-border: root.dark
+        ? root.accent.with-alpha(0.75)
+        : root.accent.with-alpha(0.72);
+    out property <color> accent-subtle-border: root.dark
+        ? root.accent.with-alpha(0.45)
+        : root.accent.with-alpha(0.42);
+    out property <color> accent-glow: root.dark
+        ? root.accent.with-alpha(0.28)
+        : root.accent.with-alpha(0.22);
+    out property <color> focus-ring-halo: root.dark
+        ? root.accent.with-alpha(0.30)
+        : root.accent.with-alpha(0.18);
+    out property <color> focus-ring-outer: root.dark
+        ? root.accent.brighter(0.10)
+        : root.accent-hover;
+
+    // Apple 液态玻璃画布（冬川粉蓝光晕 / 标准光学渐变）
+    out property <brush> glass-canvas: root.is-fuyukawa
+        ? (root.dark
+            ? @linear-gradient(136deg, #3c1e34 0%, #141928 46%, #112d4a 100%)
+            : @linear-gradient(136deg, #f8d4e6 0%, #f5faff 46%, #cae8ff 100%))
+        : (root.dark
+            ? @linear-gradient(136deg, #1b2133 0%, #0f121b 50%, #141c2e 100%)
+            : @linear-gradient(136deg, #e8f0fc 0%, #f8fbff 50%, #e4effc 100%));
+
+    // 斜向液态玻璃光泽层（顶栏更通透，让冬川粉蓝光晕清晰透出，衬托前台立体晶体玻璃按钮）
+    out property <brush> glass-header-fill: root.dark
+        ? @linear-gradient(145deg, #22283a72 0%, #15192648 55%, #1a213260 100%)
+        : @linear-gradient(145deg, #ffffff62 0%, #ffffff26 55%, #ffffff48 100%);
+    out property <brush> glass-card-fill: root.dark
+        ? @linear-gradient(142deg, #252b3d92 0%, #171b2870 52%, #1d243682 100%)
+        : @linear-gradient(142deg, #ffffffc2 0%, #ffffff68 50%, #ffffff96 100%);
+    out property <brush> glass-card-hover-fill: root.dark
+        ? @linear-gradient(142deg, #2e364cb8 0%, #1e243690 52%, #263047a6 100%)
+        : @linear-gradient(142deg, #ffffffe0 0%, #ffffff8c 50%, #ffffffb8 100%);
+    out property <brush> glass-pill-fill: root.dark
+        ? @linear-gradient(150deg, #2a304488 0%, #1b202e64 100%)
+        : @linear-gradient(150deg, #ffffffc4 0%, #ffffff72 100%);
+    out property <brush> glass-pill-hover-fill: root.dark
+        ? @linear-gradient(150deg, #353d54b0 0%, #242b3d8c 100%)
+        : @linear-gradient(150deg, #ffffffec 0%, #ffffffa8 100%);
+    out property <brush> accent-pill-fill: @linear-gradient(180deg, root.accent.brighter(0.16) 0%, root.accent 100%);
+    out property <color> glass-specular: root.dark ? #ffffff30 : #fffffff4;
+    out property <color> glass-rim: root.dark ? #ffffff24 : #ffffffcc;
+    out property <color> glass-inner-rim: root.dark ? #ffffff18 : #ffffffe6;
+
+    out property <color> bg-base: root.dark ? #11131a : #f6faff;
+    out property <color> bg-surface: root.dark ? #11152266 : #eef6ff52;
+    out property <color> bg-elevated: root.dark ? #181c2899 : #ffffffb8;
+    out property <color> card-bg: root.dark ? #1d22328c : #ffffff92;
+    out property <color> card-hover: root.dark ? #272e42b2 : #ffffffc4;
+    out property <color> input-bg: root.dark ? #161a2678 : #ffffff7a;
+    out property <color> input-bg-focused: root.dark ? #202638b8 : #ffffffcc;
+    out property <color> pill-bg: root.dark ? #1e243478 : #ffffff78;
+    out property <color> pill-hover: root.dark ? #2b3246a8 : #ffffffba;
+    out property <color> keycap-bg: root.dark ? #ffffff18 : #ffffffa6;
+    out property <color> keycap-border: root.dark ? #ffffff2a : #ffffffcc;
+    out property <color> badge-bg: root.dark ? #ffffff16 : #ffffff88;
+
+    out property <color> border-outer: root.dark ? #ffffff30 : #ffffffd8;
+    out property <color> border-subtle: root.dark ? #ffffff1c : #ffffffaa;
+    out property <color> border-strong: root.dark ? #ffffff38 : #ffffffea;
+
+    out property <color> text-primary: root.dark ? #f4f4f6 : #18181b;
+    out property <color> text-secondary: root.dark ? #a8acb8 : #52525b;
+    out property <color> text-muted: root.dark ? #7e8393 : #71717a;
+    out property <color> text-on-accent: #ffffff;
+
+    out property <color> danger: root.dark ? #f87171 : #dc2626;
+    out property <color> danger-soft-bg: root.dark ? #f8717122 : #dc262614;
+    out property <color> danger-border: root.dark ? #f8717166 : #dc262655;
+    out property <color> success: root.dark ? #34d399 : #059669;
+    out property <color> success-soft-bg: root.dark ? #34d39922 : #05966916;
+    out property <color> warning: root.dark ? #fbbf24 : #d97706;
+    out property <color> warning-soft-bg: root.dark ? #fbbf2420 : #d9770614;
+
+    out property <color> menu-bg: root.dark ? #1d2130 : #ffffff;
+    out property <color> menu-shadow: root.dark ? #00000099 : #18181b28;
+    out property <color> scrim: root.dark ? #00000044 : #18181b14;
+
+    // 文件类型语义色（对齐 SearchApp results-footer.css）
+    out property <color> icon-folder: #60a5fa;
+    out property <color> icon-image: #f472b6;
+    out property <color> icon-archive: #fbbf24;
+    out property <color> icon-app: #34d399;
+    out property <color> icon-code: #a78bfa;
+    out property <color> icon-video: #f87171;
+    out property <color> icon-audio: #38bdf8;
+    out property <color> icon-doc: #94a3b8;
+}
+
+export global SearchI18n {
+    in-out property <string> placeholder: "Search files, apps, bookmarks or content...";
+    in-out property <string> col-name: "Name";
+    in-out property <string> col-directory: "Directory";
+    in-out property <string> col-size: "Size";
+    in-out property <string> col-modified: "Modified";
+    in-out property <string> cat-all: "All";
+    in-out property <string> cat-apps: "Apps";
+    in-out property <string> cat-bookmarks: "Bookmarks";
+    in-out property <string> cat-content: "Content";
+    in-out property <string> cat-docs: "Documents";
+    in-out property <string> cat-images: "Images";
+    in-out property <string> cat-videos: "Videos";
+    in-out property <string> cat-audio: "Audio";
+    in-out property <string> cat-archives: "Archives";
+    in-out property <string> cat-code: "Code";
+    in-out property <string> cat-folders: "Folders";
+    in-out property <string> empty-title: "Type to search instantly across your PC";
+    in-out property <string> empty-sub: "Supports Pinyin initials, wildcards (*.pdf), content:keyword, app: and b:";
+    in-out property <string> no-results: "No matching results found";
+    in-out property <string> loading-text: "Searching...";
+    in-out property <string> service-starting: "Connecting to Index Service...";
+    in-out property <string> calc-copy-hint: "Click or Enter to copy";
+    in-out property <string> ctx-open: "Open";
+    in-out property <string> ctx-open-folder: "Open Containing Folder";
+    in-out property <string> ctx-open-admin: "Run as Administrator";
+    in-out property <string> ctx-copy-file: "Copy File";
+    in-out property <string> ctx-copy-path: "Copy Path";
+    in-out property <string> ctx-quicklook: "QuickLook Preview";
+    in-out property <string> ctx-delete: "Move to Recycle Bin";
+    in-out property <string> hint-open: "Open";
+    in-out property <string> hint-folder: "Folder";
+    in-out property <string> hint-copy: "Copy Path";
+    in-out property <string> hint-preview: "Preview";
+    in-out property <string> hint-close: "Close";
+    in-out property <string> live-refresh: "Live";
+    in-out property <string> rebuild-index: "Rebuild";
+    in-out property <string> syntax-title: "Search Syntax Reference";
+    in-out property <string> view-settings-title: "Display Density";
+    in-out property <string> density-compact: "Compact";
+    in-out property <string> density-standard: "Standard";
+    in-out property <string> density-comfortable: "Comfortable";
+    in-out property <string> history-empty: "No recent searches";
+    in-out property <string> history-clear: "Clear All";
+}
+
+export global TrayI18n {
+    in-out property <string> brand-name: "Tools3000";
+    in-out property <string> modules-active: "0/0 Active";
+    in-out property <string> settings: "Preferences";
+    in-out property <string> capture: "Capture Area";
+    in-out property <string> recording: "Record Screen";
+    in-out property <string> pin-paste: "Paste as Pin";
+    in-out property <string> search: "Search Files";
+    in-out property <string> clipboard: "Clipboard History";
+    in-out property <string> emergency-flush: "Release Stuck Keys";
+    in-out property <string> pin-groups: "Pin Groups";
+    in-out property <string> pin-empty-hint: "No active pins yet";
+    in-out property <string> pin-toggle-hide: "Hide All";
+    in-out property <string> pin-toggle-show: "Show All";
+    in-out property <string> pin-close-all: "Close All";
+    in-out property <string> restart-to-apply: "Plugin settings updated";
+    in-out property <string> restart-now: "Restart";
+    in-out property <string> admin-active: "Administrator Mode";
+    in-out property <string> restart-elevated: "Run as Administrator";
+    in-out property <string> elevating: "Switching privilege...";
+    in-out property <string> admin-badge: "Admin";
+    in-out property <string> standard-badge: "Standard";
+    in-out property <string> exit: "Quit";
+    in-out property <string> update-view-changelog: "View release notes";
+    in-out property <string> update-download: "Download";
+    in-out property <string> update-install: "Install";
+}
+
+export global LocksmithI18n {
+    in-out property <string> title: "File Locksmith";
+    in-out property <string> scanning: "Scanning locking processes...";
+    in-out property <string> no-locks-title: "No locking processes found";
+    in-out property <string> no-locks-desc: "This file or folder is currently free to move, rename, or delete.";
+    in-out property <string> path-unknown: "System / restricted process path";
+    in-out property <string> btn-end-task: "End Task";
+    in-out property <string> btn-restart-explorer: "Restart Explorer";
+    in-out property <string> btn-protected: "Protected";
+    in-out property <string> btn-rescan: "Rescan";
+    in-out property <string> btn-rescan-admin: "Rescan as Admin";
+}
+
+export global TranslateI18n {
+    in-out property <string> badge-selection: "Selection";
+    in-out property <string> badge-clipboard: "Clipboard";
+    in-out property <string> translating: "Translating...";
+    in-out property <string> btn-copy: "Copy";
+    in-out property <string> btn-copied: "Copied";
+    in-out property <string> btn-retry: "Retry";
+}

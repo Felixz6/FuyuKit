@@ -319,14 +319,14 @@ export const AboutPage: FC<AboutPageProps> = ({ onNavigate, onOpenChangelog }) =
                 width={44}
                 height={44}
                 className="about-showcase-card__logo"
-                alt="Tools3000"
+                alt="FuyuKit"
                 draggable={false}
                 decoding="async"
               />
             </div>
             <div className="about-showcase-card__identity">
               <div className="about-showcase-card__title-row">
-                <h2 className="about-showcase-card__title">Tools3000</h2>
+                <h2 className="about-showcase-card__title">FuyuKit</h2>
                 <CodeBadge>{buildDate ? `v${version} · ${buildDate}` : `v${version}`}</CodeBadge>
               </div>
               <p className="about-showcase-card__subtitle">{t('about.subtitle')}</p>

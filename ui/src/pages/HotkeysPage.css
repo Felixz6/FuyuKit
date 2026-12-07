@@ -22,10 +22,13 @@
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
-  padding: 8px 12px;
-  background: var(--well-bg);
+  padding: 9px 14px;
+  background: var(--glass-sheen), var(--card-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid var(--card-border);
-  border-radius: var(--radius-md);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm), var(--card-highlight);
 }
 
 .hotkeys-page__health-stats {
@@ -95,11 +98,14 @@
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
-  padding: 9px 12px;
+  padding: 9px 14px;
   margin-bottom: 10px;
-  background: var(--well-bg);
+  background: var(--glass-sheen), var(--card-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid var(--card-border);
-  border-radius: var(--radius-md);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm), var(--card-highlight);
 }
 
 .hotkeys-page__contextual-banner-left {

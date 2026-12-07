@@ -18,6 +18,8 @@ import './Sidebar.css';
 import {
   APP_ROUTES,
   ROUTE_MAP,
+  PLUGIN_DOMAIN_GROUPS,
+  normalizeBuiltinPluginId,
   isPluginActiveInSet,
   resolveExtensionRoute,
   type RouteItemConfig,
@@ -63,6 +65,7 @@ const SIDEBAR_KEYWORD_KEYS: Partial<Record<NavId, string>> = {
   spotlight: 'sidebar.kw_spotlight',
   dialog_enhancer: 'sidebar.kw_dialog_enhancer',
   file_locksmith: 'sidebar.kw_file_locksmith',
+  task_manager: 'sidebar.kw_task_manager',
   remote_boost: 'sidebar.kw_remote_boost',
   picasa_viewer: 'sidebar.kw_picasa_viewer',
   stats: 'sidebar.kw_stats',
@@ -521,11 +524,24 @@ export const Sidebar: FC<SidebarProps> = ({
             {/* 分割线 1 */}
             {showCoreDivider && <div className="sidebar__divider" role="separator" />}
 
-            {/* 2. 核心效率工具组 (仅展示当前已启用的功能) */}
-            {filteredCoreTools.length > 0 && (
-              <div className="sidebar__section-label">{t('sidebar.groupCoreTools')}</div>
-            )}
-            {filteredCoreTools.map((item) => renderNavItem(item))}
+            {/* 2. 核心效率工具（按 4 大正交业务域拆分为 3~4 项/组，避免 14 项混排成文字墙） */}
+            {PLUGIN_DOMAIN_GROUPS.map((domain) => ({
+              domain,
+              items: filteredCoreTools.filter((item) => {
+                const canonical = item.requiresPlugin
+                  ? normalizeBuiltinPluginId(item.requiresPlugin)
+                  : normalizeBuiltinPluginId(item.id);
+                return domain.pluginIds.includes(canonical);
+              }),
+            }))
+              .filter((group) => group.items.length > 0)
+              .map(({ domain, items: domainItems }, visibleIdx) => (
+                <div key={domain.id} className="sidebar__domain-group">
+                  {visibleIdx > 0 && <div className="sidebar__divider sidebar__divider--soft" role="separator" />}
+                  <div className="sidebar__section-label">{t(domain.titleKey as any)}</div>
+                  {domainItems.map((item) => renderNavItem(item))}
+                </div>
+              ))}
 
             {/* 3. 动态扩展模块导航 */}
             {filteredExtensions.length > 0 && (

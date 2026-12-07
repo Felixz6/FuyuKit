@@ -46,9 +46,11 @@
 }
 
 .history-card {
-  background: var(--card-bg);
+  background: var(--glass-sheen), var(--card-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid var(--card-border);
-  border-radius: 12px;
+  border-radius: 16px;
   overflow: hidden;
   cursor: pointer;
   box-shadow: var(--shadow-sm), var(--card-highlight);

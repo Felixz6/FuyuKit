@@ -397,6 +397,12 @@
     align-items: flex-start;
   }
 
+  .perf-schedule-row__info {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+  }
+
   .perf-schedule-row__meta {
     justify-content: flex-start;
     max-width: 100%;

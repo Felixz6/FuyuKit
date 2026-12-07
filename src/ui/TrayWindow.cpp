@@ -1,4 +1,5 @@
 #include "ui/TrayWindow.h"
+#include "ui/NativeUiHost.h"
 #include "tray/TrayIcon.h"
 #include "tray/TrayPlacement.h"
 #include "core/logger/Logger.h"
@@ -91,11 +92,15 @@ TrayWindow& TrayWindow::instance() {
 }
 
 bool TrayWindow::canUseWebViewMenu() const noexcept {
+    if (NativeUiHost::instance().isAvailable()) return true;
     if (m_initFailed.load(std::memory_order_acquire)) return false;
     return isWebViewReady() || WebViewEnvironmentManager::isRuntimeInstalled();
 }
 
 void TrayWindow::preload(HINSTANCE hInstance) {
+    if (NativeUiHost::instance().isAvailable()) {
+        return;
+    }
     if (m_hwnd && IsWindow(m_hwnd)) return;
     POINT defaultAnchor{};
     GetCursorPos(&defaultAnchor);
@@ -200,6 +205,10 @@ void TrayWindow::show(HINSTANCE hInstance, int x, int y) {
     m_invokerDockHwnd = captureThirdPartyDockInvoker(m_anchor);
     m_showTimeTick = GetTickCount64();
     m_idleReleased.store(false, std::memory_order_release);
+    if (NativeUiHost::instance().isAvailable() && NativeUiHost::instance().showTray(x, y)) {
+        m_visible = true;
+        return;
+    }
     if (m_hwnd && IsWindow(m_hwnd)) {
         KillTimer(m_hwnd, IDT_IDLE_DESTROY);
         KillTimer(m_hwnd, IDT_DEFERRED_SUSPEND);
@@ -267,6 +276,14 @@ void TrayWindow::show(HINSTANCE hInstance, int x, int y) {
 }
 
 void TrayWindow::hide() {
+    if (NativeUiHost::instance().isAvailable()) {
+        const bool wasVisible = m_visible.exchange(false) || NativeUiHost::instance().isTrayVisible();
+        NativeUiHost::instance().hideTray();
+        if (wasVisible) {
+            m_lastHideTimeTick.store(GetTickCount64());
+        }
+        return;
+    }
     if (m_hwnd && IsWindow(m_hwnd)) {
         const bool wasVisible = m_visible.exchange(false) || (IsWindowVisible(m_hwnd) != FALSE);
         KillTimer(m_hwnd, IDT_TRAY_AUTOHIDE);
@@ -289,6 +306,9 @@ void TrayWindow::hide() {
 }
 
 bool TrayWindow::isVisible() const {
+    if (NativeUiHost::instance().isAvailable()) {
+        return NativeUiHost::instance().isTrayVisible();
+    }
     return m_visible.load() && m_hwnd && IsWindowVisible(m_hwnd);
 }
 
@@ -326,6 +346,7 @@ void TrayWindow::releaseWebViewOnIdle() {
 }
 
 void TrayWindow::destroy() {
+    NativeUiHost::instance().hideTray();
     unregisterEnvironmentLostListener();
     m_suspendController.abandon();
     tools3000::core::MessageBridge::instance().unregisterEventPusher("tray");

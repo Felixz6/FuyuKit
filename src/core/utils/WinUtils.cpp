@@ -2411,7 +2411,7 @@ inline bool isElectronOrIdeProductivityProcessName(std::wstring_view procFile) n
         L"winword.exe", L"excel.exe", L"onenote.exe", L"outlook.exe",
         L"wps.exe", L"et.exe", L"photoshop.exe", L"illustrator.exe",
         L"acad.exe", L"blender.exe", L"unity.exe", L"unrealeditor.exe",
-        L"ue4editor.exe", L"godot.exe", L"scrcpy.exe", L"explorer.exe", L"tools3000.exe"
+        L"ue4editor.exe", L"godot.exe", L"scrcpy.exe", L"explorer.exe", L"tools3000.exe", L"fuyukit.exe"
     };
     for (const auto& app : kProductivityApps) {
         if (equalsIgnoreCaseAscii(procFile, app)) return true;

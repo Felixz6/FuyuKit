@@ -1,0 +1,177 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// ui/components.slint — 液态玻璃复用原语（顶栏图标按钮 / 分类胶囊 / 快捷键徽章）
+// ─────────────────────────────────────────────────────────────────────────────
+
+import { ThemeTokens } from "tokens.slint";
+import { VectorIcon } from "icons.slint";
+
+/// 无框极简图标按钮（与设置页完全一致：静默态轻盈无框，悬停/激活态浮现液态玻璃柔光胶囊）
+export component GlassIconButton inherits Rectangle {
+    in property <image> icon-source;
+    in property <bool> active: false;
+    in property <bool> danger: false;
+    in property <length> btn-size: 28px;
+    in property <length> icon-size: 14px;
+    callback clicked();
+
+    width: root.btn-size;
+    height: root.btn-size;
+    border-radius: 999px;
+    background: root.danger && ta.has-hover
+        ? ThemeTokens.danger-soft-bg
+        : root.active
+            ? ThemeTokens.accent-pill-bg
+            : (ta.has-hover ? ThemeTokens.glass-pill-hover-fill : transparent);
+    border-width: 1px;
+    border-color: root.danger && ta.has-hover
+        ? ThemeTokens.danger-border
+        : root.active
+            ? ThemeTokens.accent-subtle-border
+            : (ta.has-hover ? ThemeTokens.glass-specular : transparent);
+
+    animate background { duration: 150ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+    animate border-color { duration: 150ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+
+    VectorIcon {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        icon-source: root.icon-source;
+        icon-size: root.icon-size;
+        icon-color: root.danger && ta.has-hover
+            ? ThemeTokens.danger
+            : root.active
+                ? ThemeTokens.accent
+                : (ta.has-hover ? ThemeTokens.text-primary : ThemeTokens.text-secondary);
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+/// 苹果 macOS / iPadOS 风格一体化液态玻璃工具胶囊条（承载一组工具图标，告别零碎方框）
+export component GlassCapsuleGroup inherits Rectangle {
+    height: 32px;
+    horizontal-stretch: 0;
+    border-radius: 999px;
+    background: ThemeTokens.glass-pill-fill;
+    border-width: 1px;
+    border-color: ThemeTokens.glass-rim;
+    drop-shadow-blur: 6px;
+    drop-shadow-offset-y: 1px;
+    drop-shadow-color: ThemeTokens.scrim;
+
+    Rectangle {
+        x: 10px;
+        y: 1px;
+        width: max(0px, parent.width - 20px);
+        height: 1px;
+        border-radius: 1px;
+        background: ThemeTokens.glass-specular;
+        opacity: 0.85;
+    }
+
+    HorizontalLayout {
+        padding-left: 3px;
+        padding-right: 3px;
+        spacing: 2px;
+        alignment: center;
+        @children
+    }
+}
+
+export component CategoryPill inherits Rectangle {
+    in property <string> label;
+    in property <image> icon-source;
+    in property <bool> active: false;
+    callback clicked();
+
+    height: 27px;
+    border-radius: 999px;
+    background: root.active
+        ? ThemeTokens.accent-pill-fill
+        : (ta.has-hover ? ThemeTokens.glass-pill-hover-fill : ThemeTokens.glass-pill-fill);
+    border-width: 1px;
+    border-color: root.active
+        ? ThemeTokens.accent
+        : (ta.has-hover ? ThemeTokens.glass-specular : ThemeTokens.glass-rim);
+    drop-shadow-blur: root.active ? 10px : (ta.has-hover ? 6px : 2px);
+    drop-shadow-offset-y: root.active ? 2px : 1px;
+    drop-shadow-color: root.active ? ThemeTokens.accent-glow : ThemeTokens.scrim;
+
+    animate background { duration: 160ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+    animate border-color { duration: 160ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+
+    HorizontalLayout {
+        padding-left: 7px;
+        padding-right: 9px;
+        spacing: 4px;
+        alignment: center;
+
+        VectorIcon {
+            y: (parent.height - self.height) / 2;
+            icon-source: root.icon-source;
+            icon-size: 13px;
+            icon-color: root.active ? ThemeTokens.text-on-accent : ThemeTokens.text-secondary;
+        }
+
+        Text {
+            text: root.label;
+            font-size: 12px;
+            font-weight: root.active ? 650 : 550;
+            color: root.active ? ThemeTokens.text-on-accent : ThemeTokens.text-primary;
+            vertical-alignment: center;
+        }
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component KeycapBadge inherits Rectangle {
+    in property <string> keys;
+
+    height: 20px;
+    border-radius: 5px;
+    background: ThemeTokens.keycap-bg;
+    border-width: 1px;
+    border-color: ThemeTokens.keycap-border;
+
+    HorizontalLayout {
+        padding-left: 6px;
+        padding-right: 6px;
+        alignment: center;
+
+        Text {
+            text: root.keys;
+            font-family: ThemeTokens.mono-font-family;
+            font-size: 11.8px;
+            font-weight: 550;
+            color: ThemeTokens.text-secondary;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component FooterHintItem inherits HorizontalLayout {
+    in property <string> key-text;
+    in property <string> label-text;
+    spacing: 4px;
+    alignment: center;
+
+    KeycapBadge {
+        y: (parent.height - self.height) / 2;
+        keys: root.key-text;
+    }
+
+    Text {
+        text: root.label-text;
+        font-size: 12px;
+        font-weight: 500;
+        color: ThemeTokens.text-muted;
+        vertical-alignment: center;
+    }
+}

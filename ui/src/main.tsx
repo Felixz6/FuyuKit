@@ -13,11 +13,13 @@ const loadSettingsApp = () => import('./App.tsx')
 const loadSearchApp = () => import('./SearchApp.tsx')
 const loadTrayApp = () => import('./TrayApp.tsx')
 const loadQuickLookApp = () => import('./QuickLookApp.tsx')
+const loadTaskManagerApp = () => import('./TaskManagerApp.tsx')
 
 const SettingsApp = lazy(loadSettingsApp)
 const SearchApp = lazy(loadSearchApp)
 const TrayApp = lazy(loadTrayApp)
 const QuickLookApp = lazy(loadQuickLookApp)
+const TaskManagerApp = lazy(loadTaskManagerApp)
 
 class ErrorBoundary extends Component<{children: ReactNode}, {hasError: boolean, error: Error | null}> {
   constructor(props: {children: ReactNode}) {
@@ -55,6 +57,7 @@ class ErrorBoundary extends Component<{children: ReactNode}, {hasError: boolean,
 const isSearch = window.location.pathname === '/search' || window.location.hash.includes('/search') || window.location.search.includes('search=1');
 const isTray = window.location.search.includes('tray=1');
 const isQuickLook = window.location.pathname === '/quicklook' || window.location.hash.includes('/quicklook') || window.location.search.includes('quicklook=1');
+const isTaskManager = window.location.pathname === '/taskmanager' || window.location.hash.includes('/taskmanager') || window.location.search.includes('taskmanager=1');
 
 try {
   const storedTheme = localStorage.getItem('tools3000:theme');
@@ -77,6 +80,8 @@ if (isTray) {
   document.documentElement.dataset.surface = 'search';
 } else if (isQuickLook) {
   document.documentElement.dataset.surface = 'quicklook';
+} else if (isTaskManager) {
+  document.documentElement.dataset.surface = 'taskmanager';
 }
 
 // 统一页面可见性标记：当 WebView2 隐藏或最小化时立即暂停全部 CSS 无限动画，根除后台合成器与光栅化 CPU 消耗
@@ -110,6 +115,7 @@ const preloadActiveSurface = (): Promise<{ default: ComponentType } | null> => {
   if (isTray) return loadTrayApp()
   if (isSearch) return loadSearchApp()
   if (isQuickLook) return loadQuickLookApp()
+  if (isTaskManager) return loadTaskManagerApp()
   return loadSettingsApp()
 }
 
@@ -119,7 +125,7 @@ void Promise.all([i18nReady.catch(() => undefined), surfacePreloadPromise]).then
   const ActiveSurface = preloaded?.default
   const fallbackSurface = isTray
     ? <TrayApp />
-    : (isSearch ? <SearchApp /> : (isQuickLook ? <QuickLookApp /> : <SettingsApp />))
+    : (isSearch ? <SearchApp /> : (isQuickLook ? <QuickLookApp /> : (isTaskManager ? <TaskManagerApp /> : <SettingsApp />)))
 
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

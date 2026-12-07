@@ -37,7 +37,7 @@ public:
     bool isPinned() const { return m_isPinned.load(); }
     void dragMove();
     void showSystemMenu(int screenX = -1, int screenY = -1);
-    HWND getHwnd() const { return m_hwnd; }
+    HWND getHwnd() const;
     void focusSearchIfVisible();
     void applyFolderScope(const std::string& folderPath);
     void markFirstPaintReady(bool viaFallback = false);

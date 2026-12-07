@@ -40,8 +40,8 @@ export component ClipboardPopupWindow inherits Window {
     always-on-top: true;
     background: ThemeTokens.bg-base;
     default-font-family: ThemeTokens.font-family;
-    preferred-width: 760px;
-    preferred-height: 560px;
+    preferred-width: 400px;
+    preferred-height: 600px;
 
     // ── 窗口状态 ──
     in-out property <bool> is-pinned: false;
@@ -139,6 +139,7 @@ export component ClipboardPopupWindow inherits Window {
     callback toggle-fixed-placement();
     callback toggle-window-pin();
     callback toggle-maximize();
+    callback toggle-detail-pane(int);
     callback close-window();
     callback split-ratio-changed(float);
 
@@ -211,10 +212,11 @@ export component ClipboardPopupWindow inherits Window {
     }
 
     property <bool> is-typing-in-editor: root.detail-is-editing || root.creating-group || root.renaming-group-id != "";
-    property <bool> narrow-mode: root.width <= 580px;
+    property <bool> narrow-mode: root.width < 600px;
+    // 常规展开态（如 400 -> 780）左侧主列精确锁死 400px 原地不动；仅当用户拉超大屏或拖拽分栏线时按比例调整
     property <length> split-left-w: root.narrow-mode
         ? root.width
-        : clamp(root.width * root.split-ratio, 260px, max(260px, root.width - 250px));
+        : (root.width <= 860px ? 400px : clamp(root.width * root.split-ratio, 380px, max(400px, root.width - 360px)));
 
     // 全局键盘捕获（严格按输入态隔离：搜索/编辑/改名时绝不误删条目的铁律 + 支持 Alt+Shift+1..9 符号键映射）
     key-scope := FocusScope {
@@ -327,26 +329,42 @@ export component ClipboardPopupWindow inherits Window {
             reject
         }
 
-        // 外壳容器（12px 圆角，最大化 0px）
+        // 外壳容器（16px 液态玻璃圆角与冬川粉蓝/多角微光画布，最大化 0px）
         Rectangle {
             width: 100%;
             height: 100%;
-            background: ThemeTokens.bg-base;
+            background: ThemeTokens.glass-canvas;
             border-width: root.is-maximized ? 0px : 1px;
             border-color: ThemeTokens.border-outer;
-            border-radius: root.is-maximized ? 0px : 12px;
+            border-radius: root.is-maximized ? 0px : 16px;
             clip: true;
+
+            // 左侧独立主列（窄窗占满 100%，展开后精准锁死 400px 原地一像素不动，标题/搜索/筛选/列表/底栏绝不被拉长）
+            Rectangle {
+                x: ThemeTokens.is-rtl && !root.narrow-mode ? root.width - root.split-left-w : 0px;
+                y: 0px;
+                width: root.split-left-w;
+                height: 100%;
+                background: transparent;
 
             VerticalLayout {
                 padding: 0px;
                 spacing: 0px;
 
                 // ═════════════════════════════════════════════════════════════════════
-                // 1. 顶栏（标题 + 实时搜索框 + 4 窗口控制按钮，空白处 4px 防抖拖动 & 双击最大化）
+                // 1. 顶栏（第 1 行：标题 + 展开/收起侧栏 + 窗口控制按钮；第 2 行：全宽搜索胶囊）
                 // ═════════════════════════════════════════════════════════════════════
                 Rectangle {
-                    height: 54px;
-                    background: ThemeTokens.bg-elevated;
+                    height: 92px;
+                    background: ThemeTokens.glass-header-fill;
+
+                    // 顶部 1px 玻璃镜面高光边
+                    Rectangle {
+                        y: 0px;
+                        width: 100%;
+                        height: 1px;
+                        background: ThemeTokens.glass-specular;
+                    }
 
                     header-drag := WindowDragStrip {
                         width: 100%;
@@ -358,40 +376,93 @@ export component ClipboardPopupWindow inherits Window {
                         grab-hover-changed(h, p) => { root.grab-hover-changed(h, p); }
                     }
 
-                    HorizontalLayout {
-                        padding-left: 14px;
+                    VerticalLayout {
+                        padding-left: 12px;
                         padding-right: 12px;
-                        spacing: 8px;
-                        alignment: stretch;
+                        padding-top: 8px;
+                        padding-bottom: 6px;
+                        spacing: 4px;
 
-                        // 标题（图标 + 文案，严格不参与水平拉伸，紧贴左侧）
                         HorizontalLayout {
-                            horizontal-stretch: 0;
-                            spacing: 7px;
-                            alignment: center;
-                            VectorIcon {
-                                y: (parent.height - self.height) / 2;
-                                icon-source: LucideIcons.clipboard-list;
-                                icon-size: 18px;
-                                icon-color: ThemeTokens.text-primary;
+                            height: 32px;
+                            spacing: 6px;
+                            alignment: space-between;
+
+                            // 标题（图标 + 文案，紧贴左侧）
+                            HorizontalLayout {
+                                horizontal-stretch: 0;
+                                spacing: 7px;
+                                alignment: center;
+                                VectorIcon {
+                                    y: (parent.height - self.height) / 2;
+                                    icon-source: LucideIcons.clipboard-list;
+                                    icon-size: 18px;
+                                    icon-color: ThemeTokens.text-primary;
+                                }
+                                Text {
+                                    text: I18nStrings.popup-title;
+                                    font-size: 14.5px;
+                                    font-weight: 700;
+                                    color: ThemeTokens.text-primary;
+                                    vertical-alignment: center;
+                                }
                             }
-                            Text {
-                                text: I18nStrings.popup-title;
-                                font-size: 14px;
-                                font-weight: 650;
-                                color: ThemeTokens.text-primary;
-                                vertical-alignment: center;
+
+                            // 窗口控制按钮：展开/收起详情翼 / 固定位置 / 置顶 / 最大化 / 关闭
+                            HorizontalLayout {
+                                horizontal-stretch: 0;
+                                spacing: 4px;
+                                alignment: center;
+
+                                WinIconButton {
+                                    y: (parent.height - self.height) / 2;
+                                    icon-source: root.narrow-mode ? LucideIcons.panel-left-open : LucideIcons.panel-left-close;
+                                    active: !root.narrow-mode;
+                                    tooltip-text: root.narrow-mode ? I18nStrings.tip-maximize-window : I18nStrings.tip-restore-window;
+                                    hover-tooltip(t, tx, ty) => { root.tooltip-text = t; root.tooltip-x = tx; root.tooltip-y = ty; }
+                                    clicked => { root.toggle-detail-pane(root.narrow-mode ? 780 : 400); }
+                                }
+                                WinIconButton {
+                                    y: (parent.height - self.height) / 2;
+                                    icon-source: LucideIcons.locate-fixed;
+                                    active: root.fixed-locked;
+                                    tooltip-text: root.fixed-locked ? I18nStrings.tip-unfix-placement : I18nStrings.tip-fix-placement;
+                                    hover-tooltip(t, tx, ty) => { root.tooltip-text = t; root.tooltip-x = tx; root.tooltip-y = ty; }
+                                    clicked => { root.toggle-fixed-placement(); }
+                                }
+                                WinIconButton {
+                                    y: (parent.height - self.height) / 2;
+                                    icon-source: LucideIcons.pin;
+                                    active: root.is-pinned;
+                                    tooltip-text: root.is-pinned ? I18nStrings.tip-unpin-window : I18nStrings.tip-pin-window;
+                                    hover-tooltip(t, tx, ty) => { root.tooltip-text = t; root.tooltip-x = tx; root.tooltip-y = ty; }
+                                    clicked => { root.toggle-window-pin(); }
+                                }
+                                WinIconButton {
+                                    y: (parent.height - self.height) / 2;
+                                    icon-source: root.is-maximized ? LucideIcons.minimize2 : LucideIcons.maximize2;
+                                    tooltip-text: root.is-maximized ? I18nStrings.tip-restore-window : I18nStrings.tip-maximize-window;
+                                    hover-tooltip(t, tx, ty) => { root.tooltip-text = t; root.tooltip-x = tx; root.tooltip-y = ty; }
+                                    clicked => { root.toggle-maximize(); }
+                                }
+                                WinIconButton {
+                                    y: (parent.height - self.height) / 2;
+                                    icon-source: LucideIcons.close;
+                                    danger: true;
+                                    tooltip-text: I18nStrings.tip-close-window;
+                                    hover-tooltip(t, tx, ty) => { root.tooltip-text = t; root.tooltip-x = tx; root.tooltip-y = ty; }
+                                    clicked => { root.close-window(); }
+                                }
                             }
                         }
 
-                        // 搜索框胶囊（双层同心焦点环 + 柔和辉光 + 聚焦底色提亮，外环 4px 零位移占位）
+                        // 全宽搜索框胶囊（双层同心焦点环 + 液态玻璃通透底）
                         FocusRingFrame {
-                            horizontal-stretch: 1;
-                            height: 44px;
-                            y: (parent.height - self.height) / 2;
+                            width: 100%;
+                            height: 42px;
                             focused: search-input.has-focus;
-                            inner-radius: 10px;
-                            ring-pad: 4px;
+                            inner-radius: 11px;
+                            ring-pad: 3px;
 
                             HorizontalLayout {
                                 padding-left: 11px;
@@ -439,7 +510,6 @@ export component ClipboardPopupWindow inherits Window {
                                         accepted => { root.key-command("Enter", false, false, false); }
                                     }
 
-                                    // 仅在无焦点悬浮态截获首击平稳切入可打字态；窗口已获焦后直接透传给 TextInput 原生定位光标与选区
                                     TouchArea {
                                         width: 100%;
                                         height: 100%;
@@ -484,45 +554,6 @@ export component ClipboardPopupWindow inherits Window {
                                 }
                             }
                         }
-
-                        // 窗口控制 4 按钮：固定位置 / 置顶 / 最大化 / 关闭（带 16 语种悬浮微晶提示）
-                        HorizontalLayout {
-                            horizontal-stretch: 0;
-                            spacing: 4px;
-                            alignment: center;
-
-                            WinIconButton {
-                                y: (parent.height - self.height) / 2;
-                                icon-source: LucideIcons.locate-fixed;
-                                active: root.fixed-locked;
-                                tooltip-text: root.fixed-locked ? I18nStrings.tip-unfix-placement : I18nStrings.tip-fix-placement;
-                                hover-tooltip(t, tx, ty) => { root.tooltip-text = t; root.tooltip-x = tx; root.tooltip-y = ty; }
-                                clicked => { root.toggle-fixed-placement(); }
-                            }
-                            WinIconButton {
-                                y: (parent.height - self.height) / 2;
-                                icon-source: LucideIcons.pin;
-                                active: root.is-pinned;
-                                tooltip-text: root.is-pinned ? I18nStrings.tip-unpin-window : I18nStrings.tip-pin-window;
-                                hover-tooltip(t, tx, ty) => { root.tooltip-text = t; root.tooltip-x = tx; root.tooltip-y = ty; }
-                                clicked => { root.toggle-window-pin(); }
-                            }
-                            WinIconButton {
-                                y: (parent.height - self.height) / 2;
-                                icon-source: root.is-maximized ? LucideIcons.minimize2 : LucideIcons.maximize2;
-                                tooltip-text: root.is-maximized ? I18nStrings.tip-restore-window : I18nStrings.tip-maximize-window;
-                                hover-tooltip(t, tx, ty) => { root.tooltip-text = t; root.tooltip-x = tx; root.tooltip-y = ty; }
-                                clicked => { root.toggle-maximize(); }
-                            }
-                            WinIconButton {
-                                y: (parent.height - self.height) / 2;
-                                icon-source: LucideIcons.close;
-                                danger: true;
-                                tooltip-text: I18nStrings.tip-close-window;
-                                hover-tooltip(t, tx, ty) => { root.tooltip-text = t; root.tooltip-x = tx; root.tooltip-y = ty; }
-                                clicked => { root.close-window(); }
-                            }
-                        }
                     }
 
                     Rectangle {
@@ -538,7 +569,7 @@ export component ClipboardPopupWindow inherits Window {
                 // ═════════════════════════════════════════════════════════════════════
                 Rectangle {
                     height: 42px;
-                    background: ThemeTokens.bg-elevated;
+                    background: transparent;
 
                     WindowDragStrip {
                         width: 100%;
@@ -654,23 +685,15 @@ export component ClipboardPopupWindow inherits Window {
                                 hover-tooltip(t, tx, ty) => { root.tooltip-text = t; root.tooltip-x = tx; root.tooltip-y = ty; }
                                 clicked => { root.toggle-multi-select(); }
                             }
-
-                            Text {
-                                text: I18nStrings.total-count-text;
-                                font-size: 12.5px;
-                                font-weight: 600;
-                                color: ThemeTokens.text-secondary;
-                                vertical-alignment: center;
-                            }
                         }
                     }
                 }
 
                 // ═════════════════════════════════════════════════════════════════════
-                // 3. 分组栏（全部分组 + 自定义分组内联重命名/删除 + 新建分组，空白处支持拖窗）
+                // 3. 分组栏（仅存在自建分组或新建中时显示，平时自动折叠省出垂直空间）
                 // ═════════════════════════════════════════════════════════════════════
-                Rectangle {
-                    height: 40px;
+                if root.groups.length > 0 || root.creating-group : Rectangle {
+                    height: 38px;
                     background: ThemeTokens.bg-elevated;
 
                     WindowDragStrip {
@@ -1346,16 +1369,16 @@ export component ClipboardPopupWindow inherits Window {
                 }
 
                 // ═════════════════════════════════════════════════════════════════════
-                // 6. 主工作区：左侧虚拟列表 + 可拖拽分栏线 [超越] + 右侧详情区（支持阿拉伯语 RTL 镜像与窄屏单栏折叠）
+                // 6. 虚拟列表区（完整留在左侧 400px 主列内，展开前后零拉伸）
                 // ═════════════════════════════════════════════════════════════════════
                 Rectangle {
                     vertical-stretch: 1;
-                    background: ThemeTokens.bg-base;
+                    background: transparent;
 
                     list-pane := ClipListPane {
-                        x: ThemeTokens.is-rtl && !root.narrow-mode ? root.width - root.split-left-w : 0px;
+                        x: 0px;
                         y: 0px;
-                        width: root.split-left-w;
+                        width: parent.width;
                         height: parent.height;
                         items: root.items;
                         loading: root.is-loading;
@@ -1373,100 +1396,13 @@ export component ClipboardPopupWindow inherits Window {
                             root.card-open-context-menu(i, gx / 1px, gy / 1px);
                         }
                     }
-
-                    // 可拖拽分栏线（宽屏显示）
-                    if !root.narrow-mode : Rectangle {
-                        x: ThemeTokens.is-rtl ? root.width - root.split-left-w - 5px : root.split-left-w;
-                        y: 0px;
-                        width: 5px;
-                        height: parent.height;
-                        background: transparent;
-
-                        Rectangle {
-                            x: 2px;
-                            y: 0px;
-                            width: split-ta.has-hover || split-ta.pressed ? 2px : 1px;
-                            height: parent.height;
-                            background: split-ta.has-hover || split-ta.pressed
-                                ? ThemeTokens.accent
-                                : ThemeTokens.border-subtle;
-                        }
-
-                        split-ta := TouchArea {
-                            mouse-cursor: col-resize;
-                            moved => {
-                                if (self.pressed && root.width > 580px) {
-                                    let next-x = ThemeTokens.is-rtl
-                                        ? (root.width - (self.absolute-position.x + self.mouse-x))
-                                        : (self.absolute-position.x + self.mouse-x);
-                                    let ratio = clamp(next-x / root.width, 0.34, 0.72);
-                                    root.split-ratio = ratio;
-                                    root.split-ratio-changed(ratio);
-                                }
-                            }
-                        }
-                    }
-
-                    // 右侧详情预览区（窄屏自动折叠，与 @container (max-width: 580px) 一致）
-                    if !root.narrow-mode : detail-pane := ClipDetailPane {
-                        x: ThemeTokens.is-rtl ? 0px : root.split-left-w + 5px;
-                        y: 0px;
-                        width: max(200px, root.width - root.split-left-w - 5px);
-                        height: parent.height;
-                        has-selection: root.detail-has-selection;
-                        window-focused: root.window-focused;
-                        item-id: root.detail-item-id;
-                        kind: root.detail-kind;
-                        source-app-name: root.detail-source-app-name;
-                        source-app-icon: root.detail-source-app-icon;
-                        has-source-icon: root.detail-has-source-icon;
-                        has-rich-text: root.detail-has-rich-text;
-                        pinned: root.detail-pinned;
-                        current-group-label: root.detail-group-label;
-                        has-groups: root.groups.length > 0;
-                        detail-text <=> root.detail-text;
-                        edit-draft <=> root.detail-edit-draft;
-                        is-editing: root.detail-is-editing;
-                        split-line-count: root.detail-split-line-count;
-                        split-lines-label: root.detail-split-lines-label;
-                        preview-image: root.detail-preview-image;
-                        has-preview-image: root.detail-has-preview-image;
-                        image-meta-badge: root.detail-image-meta-badge;
-                        pin-image-btn-label: root.detail-pin-image-label;
-                        color-swatch: root.detail-color-swatch;
-                        color-hex: root.detail-color-hex;
-                        color-rgb: root.detail-color-rgb;
-                        color-hsl: root.detail-color-hsl;
-                        file-items: root.detail-file-items;
-                        files-count-label: root.detail-files-count-label;
-                        batch-selected-count: root.selected-count;
-                        batch-delete-label: root.batch-delete-label;
-
-                        request-interactive-focus => { root.request-interactive-focus(); }
-                        open-group-picker => { root.group-picker-mode = 1; }
-                        paste-clicked(plain) => { root.detail-paste(plain); }
-                        copy-only-clicked => { root.detail-copy-only(); }
-                        add-to-queue-clicked => { root.detail-add-to-queue(); }
-                        split-lines-queue-clicked => { root.detail-split-lines-queue(); }
-                        start-edit-clicked => { root.detail-start-edit(); }
-                        save-edit-clicked(t) => { root.detail-save-edit(t); }
-                        cancel-edit-clicked => { root.detail-cancel-edit(); }
-                        pin-image-clicked(ocr, tr) => { root.detail-pin-image(ocr, tr); }
-                        open-viewer-clicked => { root.detail-open-viewer(); }
-                        save-image-as-clicked => { root.detail-save-image-as(); }
-                        toggle-pin-clicked => { root.detail-toggle-pin(); }
-                        delete-clicked => { root.detail-delete(); }
-                        copy-color-format(v) => { root.detail-copy-color(v); }
-                        open-file-folder(p) => { root.detail-open-file-folder(p); }
-                        copy-all-file-paths => { root.detail-copy-file-paths(); }
-                    }
                 }
 
                 // ═════════════════════════════════════════════════════════════════════
-                // 7. 底栏快捷键提示 + 关机重启持久保留（>=660px 始终清爽单行对齐防落单，<660px 窄屏优雅折行）
+                // 7. 极简清爽单行底栏（Enter 粘贴 · Esc 关闭 · 右侧共 N 条）
                 // ═════════════════════════════════════════════════════════════════════
                 Rectangle {
-                    height: root.width < 660px ? 54px : 36px;
+                    height: 32px;
                     background: ThemeTokens.bg-elevated;
 
                     Rectangle {
@@ -1476,82 +1412,122 @@ export component ClipboardPopupWindow inherits Window {
                         background: ThemeTokens.border-subtle;
                     }
 
-                    if root.width >= 660px : HorizontalLayout {
+                    HorizontalLayout {
                         x: 0px;
                         y: 0px;
                         width: parent.width;
                         height: parent.height;
-                        padding-left: 14px;
-                        padding-right: 14px;
-                        spacing: 12px;
+                        padding-left: 12px;
+                        padding-right: 12px;
+                        spacing: 10px;
                         alignment: space-between;
 
-                        Flickable {
-                            horizontal-stretch: 1;
-                            height: parent.height;
-                            mouse-drag-pan-enabled: false;
-                            content-width: max(self.width, hints-row-wide.preferred-width);
+                        HorizontalLayout {
+                            spacing: 8px;
+                            alignment: start;
 
-                            hints-row-wide := HorizontalLayout {
-                                height: parent.height;
-                                spacing: root.width >= 900px ? 7px : 6px;
-                                alignment: start;
-
-                                FooterHintPair { key-label: "Alt+1..9"; desc-label: I18nStrings.hint-quick-paste; }
-                                FooterHintPair { key-label: "Enter"; desc-label: I18nStrings.hint-paste; }
-                                FooterHintPair { key-label: "Shift+Enter"; desc-label: I18nStrings.hint-plain-text; }
-                                if root.width >= 900px : FooterHintPair { key-label: "Ctrl/Shift+Click"; desc-label: I18nStrings.hint-multi-select; }
-                                FooterHintPair { key-label: I18nStrings.hint-drag-key; desc-label: I18nStrings.hint-drag-paste; }
-                                FooterHintPair { key-label: "Esc"; desc-label: I18nStrings.hint-close; }
-                            }
+                            FooterHintPair { key-label: "Enter"; desc-label: I18nStrings.hint-paste; }
+                            FooterHintPair { key-label: "Esc"; desc-label: I18nStrings.hint-close; }
                         }
 
                         Text {
                             horizontal-stretch: 0;
-                            text: I18nStrings.persisted-badge;
+                            text: I18nStrings.total-count-text;
                             font-size: 12px;
                             font-weight: 500;
-                            color: ThemeTokens.text-muted;
+                            color: ThemeTokens.text-secondary;
                             vertical-alignment: center;
-                        }
-                    }
-
-                    if root.width < 660px : VerticalLayout {
-                        padding-left: 12px;
-                        padding-right: 12px;
-                        padding-top: 6px;
-                        padding-bottom: 5px;
-                        spacing: 3px;
-
-                        Flickable {
-                            height: 22px;
-                            mouse-drag-pan-enabled: false;
-                            content-width: max(self.width, hints-row-compact.preferred-width);
-
-                            hints-row-compact := HorizontalLayout {
-                                height: parent.height;
-                                spacing: 4px;
-                                alignment: start;
-
-                                FooterHintPair { key-label: "Alt+1..9"; desc-label: I18nStrings.hint-quick-paste; }
-                                FooterHintPair { key-label: "Enter"; desc-label: I18nStrings.hint-paste; }
-                                FooterHintPair { key-label: "Shift+Enter"; desc-label: I18nStrings.hint-plain-text; }
-                                FooterHintPair { key-label: I18nStrings.hint-drag-key; desc-label: I18nStrings.hint-drag-paste; }
-                                FooterHintPair { key-label: "Esc"; desc-label: I18nStrings.hint-close; }
-                            }
-                        }
-
-                        Text {
-                            height: 18px;
-                            text: I18nStrings.persisted-badge;
-                            font-size: 12px;
-                            font-weight: 500;
-                            color: ThemeTokens.text-muted;
-                            vertical-alignment: center;
-                            horizontal-alignment: ThemeTokens.is-rtl ? right : left;
                         }
                     }
                 }
+            }
+            }
+
+            // 通高可拖拽分栏线（仅展开态显示）
+            if !root.narrow-mode : Rectangle {
+                x: ThemeTokens.is-rtl ? root.width - root.split-left-w - 5px : root.split-left-w;
+                y: 0px;
+                width: 5px;
+                height: 100%;
+                background: transparent;
+
+                Rectangle {
+                    x: 2px;
+                    y: 0px;
+                    width: split-ta.has-hover || split-ta.pressed ? 2px : 1px;
+                    height: parent.height;
+                    background: split-ta.has-hover || split-ta.pressed
+                        ? ThemeTokens.accent
+                        : ThemeTokens.border-subtle;
+                }
+
+                split-ta := TouchArea {
+                    mouse-cursor: col-resize;
+                    moved => {
+                        if (self.pressed && root.width > 580px) {
+                            let next-x = ThemeTokens.is-rtl
+                                ? (root.width - (self.absolute-position.x + self.mouse-x))
+                                : (self.absolute-position.x + self.mouse-x);
+                            let ratio = clamp(next-x / root.width, 0.34, 0.72);
+                            root.split-ratio = ratio;
+                            root.split-ratio-changed(ratio);
+                        }
+                    }
+                }
+            }
+
+            // 右侧通高独立详情预览翼（展开时纯粹从原窗口右侧长出，绝不拉伸左侧 400px 主窗口）
+            if !root.narrow-mode : detail-pane := ClipDetailPane {
+                x: ThemeTokens.is-rtl ? 0px : root.split-left-w + 5px;
+                y: 0px;
+                width: max(200px, root.width - root.split-left-w - 5px);
+                height: 100%;
+                has-selection: root.detail-has-selection;
+                window-focused: root.window-focused;
+                item-id: root.detail-item-id;
+                kind: root.detail-kind;
+                source-app-name: root.detail-source-app-name;
+                source-app-icon: root.detail-source-app-icon;
+                has-source-icon: root.detail-has-source-icon;
+                has-rich-text: root.detail-has-rich-text;
+                pinned: root.detail-pinned;
+                current-group-label: root.detail-group-label;
+                has-groups: root.groups.length > 0;
+                detail-text <=> root.detail-text;
+                edit-draft <=> root.detail-edit-draft;
+                is-editing: root.detail-is-editing;
+                split-line-count: root.detail-split-line-count;
+                split-lines-label: root.detail-split-lines-label;
+                preview-image: root.detail-preview-image;
+                has-preview-image: root.detail-has-preview-image;
+                image-meta-badge: root.detail-image-meta-badge;
+                pin-image-btn-label: root.detail-pin-image-label;
+                color-swatch: root.detail-color-swatch;
+                color-hex: root.detail-color-hex;
+                color-rgb: root.detail-color-rgb;
+                color-hsl: root.detail-color-hsl;
+                file-items: root.detail-file-items;
+                files-count-label: root.detail-files-count-label;
+                batch-selected-count: root.selected-count;
+                batch-delete-label: root.batch-delete-label;
+
+                request-interactive-focus => { root.request-interactive-focus(); }
+                open-group-picker => { root.group-picker-mode = 1; }
+                paste-clicked(plain) => { root.detail-paste(plain); }
+                copy-only-clicked => { root.detail-copy-only(); }
+                add-to-queue-clicked => { root.detail-add-to-queue(); }
+                split-lines-queue-clicked => { root.detail-split-lines-queue(); }
+                start-edit-clicked => { root.detail-start-edit(); }
+                save-edit-clicked(t) => { root.detail-save-edit(t); }
+                cancel-edit-clicked => { root.detail-cancel-edit(); }
+                pin-image-clicked(ocr, tr) => { root.detail-pin-image(ocr, tr); }
+                open-viewer-clicked => { root.detail-open-viewer(); }
+                save-image-as-clicked => { root.detail-save-image-as(); }
+                toggle-pin-clicked => { root.detail-toggle-pin(); }
+                delete-clicked => { root.detail-delete(); }
+                copy-color-format(v) => { root.detail-copy-color(v); }
+                open-file-folder(p) => { root.detail-open-file-folder(p); }
+                copy-all-file-paths => { root.detail-copy-file-paths(); }
             }
 
             // ═════════════════════════════════════════════════════════════════════════

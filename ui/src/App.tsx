@@ -45,6 +45,7 @@ import {
   isEscapeKeyEvent,
 } from './utils/settingsEscapePolicy';
 import { AppToaster } from './components/AppToaster';
+import { initLensMotion } from './utils/lensMotion';
 import { useTranslation } from 'react-i18next';
 import './App.css';
 
@@ -68,6 +69,7 @@ const DialogEnhancerPage = lazy(() => import('./pages/DialogEnhancerPage').then(
 const RemoteBoostPage = lazy(() => import('./pages/RemoteBoostPage').then((module) => ({ default: module.RemoteBoostPage })));
 const PicasaViewerPage = lazy(() => import('./pages/PicasaViewerPage').then((module) => ({ default: module.PicasaViewerPage })));
 const FileLocksmithPage = lazy(() => import('./pages/FileLocksmithPage').then((module) => ({ default: module.FileLocksmithPage })));
+const TaskManagerPage = lazy(() => import('./pages/TaskManagerPage').then((module) => ({ default: module.TaskManagerPage })));
 const WindowManagerPage = lazy(() => import('./pages/WindowManagerPage').then((module) => ({ default: module.WindowManagerPage })));
 const KeyboardRemapperPage = lazy(() => import('./pages/KeyboardRemapperPage').then((module) => ({ default: module.KeyboardRemapperPage })));
 const FeedbackModal = lazy(() => import('./components/FeedbackModal').then((module) => ({ default: module.FeedbackModal })));
@@ -224,6 +226,9 @@ function App() {
       // 忽略本地存储保存异常
     }
   }, []);
+
+  // 挂载 Lens 液态阻尼弹簧与方向性光学反光引擎（静止自动停帧，0 空载 CPU/GPU）
+  useEffect(() => initLensMotion(), []);
 
   // 响应宿主 SettingsWindow::navigateTo("/about") 驱动的 Hash 路由直达，并在消费后清理 hash 保障二次点击仍可触发
   useEffect(() => {
@@ -728,6 +733,7 @@ function App() {
       case 'spotlight':       return <SpotlightPage />;
       case 'dialog_enhancer': return <DialogEnhancerPage />;
       case 'file_locksmith':  return <FileLocksmithPage />;
+      case 'task_manager':    return <TaskManagerPage />;
       case 'remote_boost':    return <RemoteBoostPage />;
       case 'picasa_viewer':   return <PicasaViewerPage />;
       case 'plugins':         return <PluginsPage initialPlugins={plugins} onNavigate={handleNavSelect} />;

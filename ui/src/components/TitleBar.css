@@ -9,7 +9,7 @@
   height: 40px;
   width: 100%;
   padding-block: 0;
-  padding-inline: 14px 0;
+  padding-inline: 0;
   background: transparent;
   user-select: none;
   -webkit-user-select: none;
@@ -25,12 +25,34 @@
   cursor: grabbing;
 }
 
+/* 左侧与液态玻璃侧边栏完全对齐通顶 */
 .titlebar__brand {
   display: flex;
   align-items: center;
   gap: 8px;
+  width: var(--sidebar-width);
+  height: 100%;
+  padding-inline: 14px 10px;
+  background: var(--bg-surface);
+  backdrop-filter: var(--glass-blur-strong);
+  -webkit-backdrop-filter: var(--glass-blur-strong);
+  border-inline-end: 1px solid var(--card-border);
+  flex-shrink: 0;
+  box-sizing: border-box;
   -webkit-app-region: drag;
   cursor: grab;
+}
+
+@media (max-width: 768px) {
+  .titlebar__brand {
+    width: 64px;
+    justify-content: center;
+    padding-inline: 0;
+  }
+  .titlebar__title,
+  .titlebar__admin-badge {
+    display: none;
+  }
 }
 
 .titlebar__brand:active {
@@ -41,21 +63,21 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 7px;
-  background: var(--icon-tile-bg);
-  border: 1px solid var(--icon-tile-border);
-  box-shadow: var(--icon-tile-shadow);
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
   color: var(--text-primary);
 }
 
 .titlebar__logo svg {
-  filter: drop-shadow(0 1px 2px rgba(214, 65, 50, 0.24));
+  filter: none;
 }
 
 .titlebar__title {
-  font-size: 0.88rem;
+  font-size: 0.90rem;
   font-weight: 650;
   color: var(--text-primary);
   letter-spacing: -0.018em;
@@ -63,14 +85,14 @@
 
 .titlebar__admin-badge {
   font-size: var(--text-xs, 0.84rem);
-  font-weight: 550;
-  padding: 0 6px;
-  border-radius: 5px;
+  font-weight: 500;
+  padding: 0 5px;
+  border-radius: 4px;
   background: var(--well-bg);
   color: var(--text-muted);
-  border: 1px solid var(--well-border);
+  border: none;
   line-height: 1.45;
-  letter-spacing: 0.01em;
+  letter-spacing: 0;
 }
 
 .titlebar__drag-region {
@@ -103,37 +125,37 @@
 .titlebar__pill-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   height: 26px;
-  padding: 0 9px;
-  border-radius: 7px;
+  padding: 0 8px;
+  border-radius: 6px;
   border: 1px solid transparent;
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--text-muted);
   font-size: 0.83rem;
-  font-weight: 550;
+  font-weight: 500;
   cursor: pointer;
   outline: none;
   box-shadow: none;
-  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+  transition: background 140ms ease, color 140ms ease;
   user-select: none;
 }
 
 .titlebar__pill-btn:hover {
-  border-color: var(--well-border);
+  border-color: transparent;
   background: var(--ghost-hover-bg);
   color: var(--text-primary);
 }
 
 .titlebar__pill-btn--active {
-  border-color: var(--nav-active-border);
-  background: var(--nav-active-bg);
+  border-color: transparent;
+  background: var(--well-bg);
   color: var(--text-primary);
-  box-shadow: var(--nav-active-shadow);
+  box-shadow: none;
 }
 
 .titlebar__pill-icon {
-  color: var(--text-muted);
+  color: currentColor;
   transition: color 0.15s ease;
 }
 
@@ -143,11 +165,7 @@
 }
 
 .titlebar__accent-preview-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--bg-surface) 75%, transparent);
-  flex-shrink: 0;
+  display: none;
 }
 
 .titlebar__pill-text {

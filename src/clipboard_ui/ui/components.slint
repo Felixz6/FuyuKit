@@ -53,14 +53,24 @@ export component WinIconButton inherits Rectangle {
 
     width: 30px;
     height: 30px;
-    border-radius: 8px;
+    border-radius: 10px;
     background: root.danger && ta.has-hover
         ? ThemeTokens.danger-soft-bg
         : root.active
             ? ThemeTokens.accent-pill-bg
-            : (ta.has-hover ? ThemeTokens.pill-hover : transparent);
-    border-width: root.active ? 1px : 0px;
-    border-color: ThemeTokens.accent-subtle-border;
+            : (ta.has-hover ? ThemeTokens.glass-pill-hover-fill : ThemeTokens.glass-pill-fill);
+    border-width: 1px;
+    border-color: root.danger && ta.has-hover
+        ? ThemeTokens.danger-border
+        : root.active
+            ? ThemeTokens.accent-subtle-border
+            : (ta.has-hover ? ThemeTokens.glass-specular : ThemeTokens.glass-rim);
+    drop-shadow-blur: ta.has-hover ? 8px : 3px;
+    drop-shadow-offset-y: 1px;
+    drop-shadow-color: ThemeTokens.scrim;
+
+    animate background { duration: 160ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+    animate border-color { duration: 160ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
 
     VectorIcon {
         x: (parent.width - self.width) / 2;
@@ -110,14 +120,20 @@ export component FilterPill inherits Rectangle {
     background: root.recording
         ? ThemeTokens.danger-soft-bg
         : root.active
-            ? ThemeTokens.accent-pill-bg
-            : (ta.has-hover ? ThemeTokens.pill-hover : ThemeTokens.pill-bg);
+            ? ThemeTokens.accent-pill-fill
+            : (ta.has-hover ? ThemeTokens.glass-pill-hover-fill : ThemeTokens.glass-pill-fill);
     border-width: 1px;
     border-color: root.recording
         ? ThemeTokens.danger-border
         : root.active
-            ? ThemeTokens.accent-border
-            : ThemeTokens.border-subtle;
+            ? ThemeTokens.accent
+            : (ta.has-hover ? ThemeTokens.glass-specular : ThemeTokens.glass-rim);
+    drop-shadow-blur: root.active ? 12px : (ta.has-hover ? 8px : 3px);
+    drop-shadow-offset-y: root.active ? 3px : 1px;
+    drop-shadow-color: root.active ? ThemeTokens.accent-glow : ThemeTokens.scrim;
+
+    animate background { duration: 180ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+    animate border-color { duration: 180ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
 
     HorizontalLayout {
         padding-left: root.has-icon ? 8px : 11px;
@@ -132,20 +148,28 @@ export component FilterPill inherits Rectangle {
             icon-color: root.recording
                 ? ThemeTokens.danger
                 : root.active
-                    ? ThemeTokens.accent
+                    ? ThemeTokens.text-on-accent
                     : ThemeTokens.text-secondary;
         }
 
-        Text {
-            text: root.label;
-            font-size: 12.5px;
-            font-weight: root.active || root.recording ? 650 : 600;
-            color: root.recording
-                ? ThemeTokens.danger
-                : root.active
-                    ? ThemeTokens.accent
-                    : ThemeTokens.text-primary;
-            vertical-alignment: center;
+        Rectangle {
+            width: pill-txt.preferred-width;
+            height: parent.height;
+            background: transparent;
+
+            pill-txt := Text {
+                x: 0px;
+                y: (parent.height - self.preferred-height) / 2 - 1.5px;
+                text: root.label;
+                font-size: 12.5px;
+                font-weight: root.active || root.recording ? 650 : 600;
+                color: root.recording
+                    ? ThemeTokens.danger
+                    : root.active
+                        ? ThemeTokens.text-on-accent
+                        : ThemeTokens.text-primary;
+                vertical-alignment: center;
+            }
         }
     }
 
@@ -214,17 +238,25 @@ export component ActionButton inherits Rectangle {
                     : ThemeTokens.text-primary;
         }
 
-        Text {
-            text: root.label;
-            font-size: 12.5px;
-            font-weight: root.primary ? 650 : 600;
-            color: root.danger
-                ? ThemeTokens.danger
-                : root.primary || root.active
-                    ? ThemeTokens.accent
-                    : ThemeTokens.text-primary;
-            vertical-alignment: center;
-            overflow: elide;
+        Rectangle {
+            width: act-txt.preferred-width;
+            height: parent.height;
+            background: transparent;
+
+            act-txt := Text {
+                x: 0px;
+                y: (parent.height - self.preferred-height) / 2 - 1.5px;
+                text: root.label;
+                font-size: 12.5px;
+                font-weight: root.primary ? 650 : 600;
+                color: root.danger
+                    ? ThemeTokens.danger
+                    : root.primary || root.active
+                        ? ThemeTokens.accent
+                        : ThemeTokens.text-primary;
+                vertical-alignment: center;
+                overflow: elide;
+            }
         }
     }
 

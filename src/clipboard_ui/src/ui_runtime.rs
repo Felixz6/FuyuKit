@@ -273,6 +273,9 @@ pub fn resolve_accent_color(accent: &str, dark: bool) -> Color {
         "coral" => {
             if dark { Color::from_rgb_u8(0xf4, 0x3f, 0x5e) } else { Color::from_rgb_u8(0xe1, 0x1d, 0x48) }
         }
+        "fuyukawa" => {
+            if dark { Color::from_rgb_u8(0xf2, 0x94, 0xb4) } else { Color::from_rgb_u8(0xe8, 0x82, 0xa6) }
+        }
         "blue" | "" => {
             if dark { Color::from_rgb_u8(0x3b, 0x82, 0xf6) } else { Color::from_rgb_u8(0x25, 0x63, 0xeb) }
         }
@@ -436,8 +439,8 @@ impl Model for ClipboardListModel {
                     let app_name = guard.app_display_name(&item.source_app);
                     let app_icon_img = guard.get_app_icon(&item.source_app).map(rgba_to_slint_image);
                     let thumb_img = if item.kind == "image" && !item.image_file.is_empty() {
-                        let tw = (56.0 * inner.dpi_scale.max(1.0)).round() as u32;
-                        let th = (40.0 * inner.dpi_scale.max(1.0)).round() as u32;
+                        let tw = (360.0 * inner.dpi_scale.max(1.0)).round() as u32;
+                        let th = (140.0 * inner.dpi_scale.max(1.0)).round() as u32;
                         guard
                             .request_thumb(
                                 row,
@@ -670,9 +673,10 @@ fn clone_window() -> Option<ClipboardPopupWindow> {
 }
 
 fn apply_i18n_and_theme_to_window(win: &ClipboardPopupWindow) {
-    let (dark, accent_col, font_family, is_rtl, locale, total_count, settings, queue, sel_cnt) =
+    let (dark, accent_col, is_fuyukawa, font_family, is_rtl, locale, total_count, settings, queue, sel_cnt) =
         match with_state(|st| {
             let accent_col = resolve_accent_color(&st.accent_color, st.dark);
+            let is_fuyukawa = st.accent_color.trim().eq_ignore_ascii_case("fuyukawa");
             let font_family = st
                 .locale
                 .lang
@@ -681,6 +685,7 @@ fn apply_i18n_and_theme_to_window(win: &ClipboardPopupWindow) {
             (
                 st.dark,
                 accent_col,
+                is_fuyukawa,
                 font_family,
                 st.locale.is_rtl,
                 st.locale.clone(),
@@ -697,6 +702,7 @@ fn apply_i18n_and_theme_to_window(win: &ClipboardPopupWindow) {
     let tokens = win.global::<ThemeTokens>();
     tokens.invoke_sync_palette(dark);
     tokens.set_accent(accent_col);
+    tokens.set_is_fuyukawa(is_fuyukawa);
     tokens.set_font_family(SharedString::from(font_family));
     tokens.set_is_rtl(is_rtl);
 
@@ -1430,6 +1436,10 @@ fn wire_window_callbacks(win: &ClipboardPopupWindow) {
 
     win.on_toggle_maximize(|| {
         emit_host_action(json!({"action": "toggleMaximize"}));
+    });
+
+    win.on_toggle_detail_pane(|target_width_dip| {
+        emit_host_action(json!({"action": "setWindowWidth", "widthDip": target_width_dip}));
     });
 
     win.on_close_window(|| {
@@ -2513,7 +2523,7 @@ fn finalize_hwnd_setup(win: &ClipboardPopupWindow) {
 
     if let Some((rect, dark, no_activate, pinned, maximized, show_start)) = pending {
         win.window().with_winit_window(|ww| {
-            ww.set_min_inner_size(Some(LogicalSize::new(560.0_f64, 420.0_f64)));
+            ww.set_min_inner_size(Some(LogicalSize::new(360.0_f64, 420.0_f64)));
         });
         set_no_activate_mode(hwnd, no_activate);
         set_window_topmost(hwnd, true);
@@ -3488,16 +3498,18 @@ pub fn apply_bounds(left: i32, top: i32, right: i32, bottom: i32, maximized: boo
         if let Some(hwnd) = extract_win32_hwnd(w.window()) {
             if maximized {
                 set_window_maximized(hwnd, true);
-                apply_popup_chrome(hwnd, dark, 12, true);
+                apply_popup_chrome(hwnd, dark, 16, true);
             } else {
-                if is_window_maximized(hwnd) {
+                let was_max = is_window_maximized(hwnd);
+                if was_max {
                     set_window_maximized(hwnd, false);
                 }
-                let w_px = (right - left).max(300) as u32;
-                let h_px = (bottom - top).max(240) as u32;
-                w.window().set_size(slint::PhysicalSize::new(w_px, h_px));
+                // 单次原子 SetWindowPos 直接通知 winit/Slint 更新尺寸，去掉冗余 set_size 与非最大化切换时的 apply_popup_chrome 强刷，彻底消除展开/收起闪烁
                 apply_window_rect_two_stage(hwnd, left, top, right, bottom, pinned || !w.get_window_focused());
-                apply_popup_chrome(hwnd, dark, 12, false);
+                if was_max {
+                    apply_popup_chrome(hwnd, dark, 16, false);
+                }
+                w.window().request_redraw();
             }
         }
     });

@@ -86,6 +86,11 @@ bool configuredEnabled(const std::string& id) {
         if (config.has("/general/shellMenuLocksmithEnabled")) return config.get<bool>("/general/shellMenuLocksmithEnabled", false);
         return false;
     }
+    if (id == "task_manager" || id == "taskmanager") {
+        if (config.has("/plugins/task_manager/enabled")) return config.get<bool>("/plugins/task_manager/enabled", true);
+        if (config.has("/taskManager/enabled")) return config.get<bool>("/taskManager/enabled", true);
+        return true;
+    }
     if (id == "gesture") {
         // 手势插件加载状态仅受 /plugins/gesture/enabled 控制，绝不受运行期临时暂停 (/gesture/paused) 影响
         if (config.has("/plugins/gesture/enabled")) return config.get<bool>("/plugins/gesture/enabled", true);
@@ -293,6 +298,16 @@ void PluginManager::reconcilePluginConfigs() {
     }
     patch["general"]["shellMenuLocksmithEnabled"] = fileLocksmithEnabled;
     patch["plugins"]["file_locksmith"]["enabled"] = fileLocksmithEnabled;
+
+    // 15. task_manager: 任务管理器默认开启（零后台常驻，按需呼出液态玻璃独立窗口）
+    bool taskManagerEnabled = true;
+    if (cfg.has("/plugins/task_manager/enabled")) {
+        taskManagerEnabled = cfg.get<bool>("/plugins/task_manager/enabled", true);
+    } else if (cfg.has("/taskManager/enabled")) {
+        taskManagerEnabled = cfg.get<bool>("/taskManager/enabled", true);
+    }
+    patch["taskManager"]["enabled"] = taskManagerEnabled;
+    patch["plugins"]["task_manager"]["enabled"] = taskManagerEnabled;
 
     cfg.mergePatch(patch, "/plugins");
 }
