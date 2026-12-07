@@ -48,44 +48,40 @@ export component ClipListCard inherits Rectangle {
     callback checkbox-clicked(int);
     callback card-drag-start(int) -> bool;
     callback card-context-menu(int, length, length);
+    callback card-inline-action(int, string); // "copy" | "pinImage" | "pin" | "delete"
+    callback hover-tooltip(string, length, length);
 
-    height: root.item.kind == "image" ? 182px : 96px;
+    height: 116px;
     background: transparent;
 
     card-box := Rectangle {
-        // 右侧预留 14px 独立滚动条槽位（RTL 自动镜像至左侧），彻底杜绝滚动条压住卡片选中框产生叠线
+        property <bool> inline-btn-hovered: inline-bar-ta.has-hover
+            || act-copy-ta.has-hover
+            || act-pin-img-ta.has-hover
+            || act-pin-ta.has-hover
+            || act-del-ta.has-hover;
+        property <bool> card-hovered: card-ta.has-hover || self.inline-btn-hovered;
+        property <bool> show-inline-actions: !root.multi-select-active
+            && !root.item.dragging
+            && (root.item.selected || self.card-hovered);
+
+        // 右侧预留 14px 独立滚动条槽位（RTL 自动镜像至左侧），彻底杜绝滚动条压住卡片选中蓝框产生叠线
         x: ThemeTokens.is-rtl ? 14px : 0px;
         y: 4px;
         width: max(160px, parent.width - 14px);
         height: parent.height - 8px;
-        border-radius: 16px;
+        border-radius: 10px;
         clip: true;
         opacity: root.item.dragging ? 0.72 : 1.0;
         background: root.item.selected
-            ? ThemeTokens.glass-card-hover-fill
-            : (card-ta.has-hover ? ThemeTokens.glass-card-hover-fill : ThemeTokens.glass-card-fill);
-        border-width: root.item.selected ? 1.5px : 1.2px;
+            ? ThemeTokens.bg-elevated
+            : (self.card-hovered ? ThemeTokens.card-hover : ThemeTokens.card-bg);
+        border-width: root.item.selected ? 1.5px : 1px;
         border-color: root.item.selected
             ? ThemeTokens.accent
             : root.item.checked
                 ? ThemeTokens.accent-subtle-border
-                : (card-ta.has-hover ? ThemeTokens.glass-specular : ThemeTokens.glass-rim);
-        drop-shadow-blur: root.item.selected ? 18px : (card-ta.has-hover ? 14px : 8px);
-        drop-shadow-offset-y: root.item.selected || card-ta.has-hover ? 4px : 2px;
-        drop-shadow-color: root.item.selected ? ThemeTokens.accent-glow : ThemeTokens.scrim;
-
-        animate background { duration: 180ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
-        animate border-color { duration: 180ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
-
-        // 顶部 1.5px 液态玻璃镜面高光折射条
-        Rectangle {
-            x: 8px;
-            y: 0px;
-            width: max(0px, parent.width - 16px);
-            height: 1.5px;
-            border-radius: 1px;
-            background: ThemeTokens.glass-specular;
-        }
+                : (self.card-hovered ? ThemeTokens.border-strong : ThemeTokens.border-subtle);
 
         // 勾选态侧边 3px 主题强调竖条（严格随阿拉伯语 RTL 自动镜像）
         if root.item.checked : Rectangle {
@@ -369,59 +365,66 @@ export component ClipListCard inherits Rectangle {
                         text: root.item.copy-count-label;
                     }
 
-                    if root.item.pinned : VectorIcon {
+                    if root.item.pinned && !card-box.show-inline-actions : VectorIcon {
                         y: (parent.height - self.height) / 2;
                         icon-source: LucideIcons.pin;
                         icon-size: 13px;
                         icon-color: ThemeTokens.accent;
                     }
 
-                    if root.item.meta-right != "" : Text {
-                        text: root.item.meta-right;
-                        font-family: ThemeTokens.mono-font-family;
-                        font-size: 12px;
-                        font-weight: 500;
-                        color: ThemeTokens.text-secondary;
-                        vertical-alignment: center;
-                    }
-
-                    VectorIcon {
+                    if !card-box.show-inline-actions : VectorIcon {
                         y: (parent.height - self.height) / 2;
                         icon-source: LucideIcons.grip-vertical;
                         icon-size: 14px;
                         icon-color: ThemeTokens.text-muted;
-                        opacity: root.item.selected || card-ta.has-hover ? 0.85 : 0.35;
+                        opacity: 0.35;
                     }
                 }
             }
 
-            // ── Row 2: 预览主体（全宽清晰大图 / 色块 / 3 行文本预览） ──
+            // ── Row 2: 预览主体（图片缩略图 / 色块 / 2 行文本预览） ──
             Rectangle {
                 vertical-stretch: 1;
                 background: transparent;
                 clip: true;
 
-                if root.item.kind == "image" : Rectangle {
-                    width: 100%;
-                    height: 100%;
-                    border-radius: 10px;
-                    background: ThemeTokens.bg-surface;
-                    border-width: 1px;
-                    border-color: ThemeTokens.border-subtle;
-                    clip: true;
+                if root.item.kind == "image" : HorizontalLayout {
+                    spacing: 10px;
+                    alignment: start;
 
-                    if root.item.has-thumb : Image {
-                        width: 100%;
-                        height: 100%;
-                        source: root.item.thumb;
-                        image-fit: contain;
-                    }
-                    if !root.item.has-thumb : VectorIcon {
-                        x: (parent.width - self.width) / 2;
+                    Rectangle {
+                        width: 56px;
+                        height: 40px;
                         y: (parent.height - self.height) / 2;
-                        icon-source: LucideIcons.image;
-                        icon-size: 22px;
-                        icon-color: ThemeTokens.text-muted;
+                        border-radius: 6px;
+                        background: ThemeTokens.bg-surface;
+                        border-width: 1px;
+                        border-color: ThemeTokens.border-subtle;
+                        clip: true;
+
+                        if root.item.has-thumb : Image {
+                            width: 100%;
+                            height: 100%;
+                            source: root.item.thumb;
+                            image-fit: cover;
+                        }
+                        if !root.item.has-thumb : VectorIcon {
+                            x: (parent.width - self.width) / 2;
+                            y: (parent.height - self.height) / 2;
+                            icon-source: LucideIcons.image;
+                            icon-size: 18px;
+                            icon-color: ThemeTokens.text-muted;
+                        }
+                    }
+
+                    Text {
+                        horizontal-stretch: 1;
+                        text: root.item.preview;
+                        font-size: 13px;
+                        font-weight: 500;
+                        color: ThemeTokens.text-primary;
+                        vertical-alignment: center;
+                        overflow: elide;
                     }
                 }
 
@@ -482,6 +485,185 @@ export component ClipListCard inherits Rectangle {
                     horizontal-alignment: ThemeTokens.is-rtl ? right : left;
                 }
             }
+
+            // ── Row 3: 底部元信息（尺寸/大小/字符数 + 相对时间） ──
+            HorizontalLayout {
+                height: 18px;
+                alignment: space-between;
+
+                Text {
+                    text: root.item.meta-left;
+                    font-size: 12px;
+                    font-weight: 500;
+                    color: ThemeTokens.text-secondary;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+
+                Text {
+                    text: root.item.meta-right;
+                    font-family: ThemeTokens.mono-font-family;
+                    font-size: 12px;
+                    font-weight: 500;
+                    color: ThemeTokens.text-secondary;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        // 行内快捷操作浮条（悬停或选中且非多选模式显示；置于 card-ta 上层严格吃掉点击事件绝不误触发粘贴/拖放）
+        inline-actions-bar := Rectangle {
+            visible: card-box.show-inline-actions;
+            x: ThemeTokens.is-rtl ? 8px : parent.width - self.width - 8px;
+            y: 5px;
+            height: 24px;
+            width: inline-actions-row.preferred-width + 4px;
+            border-radius: 7px;
+            background: root.item.selected ? ThemeTokens.bg-elevated : ThemeTokens.card-hover;
+            border-width: 1px;
+            border-color: ThemeTokens.border-subtle;
+
+            // 底层拦截器：吃掉按钮间隙内的点击，防止穿透到底层卡片误触发粘贴或拖放
+            inline-bar-ta := TouchArea {
+                enabled: card-box.show-inline-actions;
+                width: 100%;
+                height: 100%;
+                mouse-cursor: default;
+            }
+
+            inline-actions-row := HorizontalLayout {
+                x: 2px;
+                y: 2px;
+                height: 20px;
+                spacing: 2px;
+                alignment: center;
+
+                // 1. 仅复制
+                Rectangle {
+                    width: 22px;
+                    height: 20px;
+                    border-radius: 5px;
+                    background: act-copy-ta.has-hover ? ThemeTokens.pill-hover : transparent;
+                    VectorIcon {
+                        x: 4px;
+                        y: 3px;
+                        icon-source: LucideIcons.copy;
+                        icon-size: 13px;
+                        icon-color: act-copy-ta.has-hover ? ThemeTokens.text-primary : ThemeTokens.text-secondary;
+                    }
+                    act-copy-ta := TouchArea {
+                        enabled: card-box.show-inline-actions;
+                        mouse-cursor: pointer;
+                        changed has-hover => {
+                            root.hover-tooltip(
+                                self.has-hover ? I18nStrings.action-copy-only : "",
+                                self.absolute-position.x + self.width / 2,
+                                self.absolute-position.y + self.height + 6px
+                            );
+                        }
+                        clicked => {
+                            root.hover-tooltip("", 0px, 0px);
+                            root.card-inline-action(root.item.index, "copy");
+                        }
+                    }
+                }
+
+                // 2. 贴图到屏幕（仅图片条目显示）
+                Rectangle {
+                    visible: root.item.kind == "image";
+                    width: root.item.kind == "image" ? 22px : 0px;
+                    height: 20px;
+                    clip: true;
+                    border-radius: 5px;
+                    background: act-pin-img-ta.has-hover ? ThemeTokens.accent-soft-bg : transparent;
+                    VectorIcon {
+                        x: 4px;
+                        y: 3px;
+                        icon-source: LucideIcons.sticky-note;
+                        icon-size: 13px;
+                        icon-color: act-pin-img-ta.has-hover ? ThemeTokens.accent : ThemeTokens.text-secondary;
+                    }
+                    act-pin-img-ta := TouchArea {
+                        enabled: card-box.show-inline-actions && root.item.kind == "image";
+                        mouse-cursor: pointer;
+                        changed has-hover => {
+                            root.hover-tooltip(
+                                self.has-hover ? I18nStrings.action-pin-image : "",
+                                self.absolute-position.x + self.width / 2,
+                                self.absolute-position.y + self.height + 6px
+                            );
+                        }
+                        clicked => {
+                            root.hover-tooltip("", 0px, 0px);
+                            root.card-inline-action(root.item.index, "pinImage");
+                        }
+                    }
+                }
+
+                // 3. 置顶 / 取消置顶
+                Rectangle {
+                    width: 22px;
+                    height: 20px;
+                    border-radius: 5px;
+                    background: root.item.pinned
+                        ? ThemeTokens.accent-soft-bg
+                        : (act-pin-ta.has-hover ? ThemeTokens.pill-hover : transparent);
+                    VectorIcon {
+                        x: 4px;
+                        y: 3px;
+                        icon-source: root.item.pinned ? LucideIcons.pin-off : LucideIcons.pin;
+                        icon-size: 13px;
+                        icon-color: root.item.pinned
+                            ? ThemeTokens.accent
+                            : (act-pin-ta.has-hover ? ThemeTokens.accent : ThemeTokens.text-secondary);
+                    }
+                    act-pin-ta := TouchArea {
+                        enabled: card-box.show-inline-actions;
+                        mouse-cursor: pointer;
+                        changed has-hover => {
+                            root.hover-tooltip(
+                                self.has-hover ? (root.item.pinned ? I18nStrings.action-unpin : I18nStrings.action-pin) : "",
+                                self.absolute-position.x + self.width / 2,
+                                self.absolute-position.y + self.height + 6px
+                            );
+                        }
+                        clicked => {
+                            root.hover-tooltip("", 0px, 0px);
+                            root.card-inline-action(root.item.index, "pin");
+                        }
+                    }
+                }
+
+                // 4. 删除
+                Rectangle {
+                    width: 22px;
+                    height: 20px;
+                    border-radius: 5px;
+                    background: act-del-ta.has-hover ? ThemeTokens.danger-soft-bg : transparent;
+                    VectorIcon {
+                        x: 4px;
+                        y: 3px;
+                        icon-source: LucideIcons.trash;
+                        icon-size: 13px;
+                        icon-color: act-del-ta.has-hover ? ThemeTokens.danger : ThemeTokens.text-secondary;
+                    }
+                    act-del-ta := TouchArea {
+                        enabled: card-box.show-inline-actions;
+                        mouse-cursor: pointer;
+                        changed has-hover => {
+                            root.hover-tooltip(
+                                self.has-hover ? I18nStrings.action-delete : "",
+                                self.absolute-position.x + self.width / 2,
+                                self.absolute-position.y + self.height + 6px
+                            );
+                        }
+                        clicked => {
+                            root.hover-tooltip("", 0px, 0px);
+                            root.card-inline-action(root.item.index, "delete");
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -500,6 +682,8 @@ export component ClipListPane inherits Rectangle {
     callback checkbox-clicked(int);
     callback card-drag-start(int) -> bool;
     callback card-context-menu(int, length, length);
+    callback card-inline-action(int, string);
+    callback hover-tooltip(string, length, length);
 
     public function scroll-to-row(idx: int) {
         if (idx >= 0 && idx < root.items.length) {
@@ -559,6 +743,8 @@ export component ClipListPane inherits Rectangle {
             checkbox-clicked(i) => { root.checkbox-clicked(i); }
             card-drag-start(i) => { root.card-drag-start(i); }
             card-context-menu(i, gx, gy) => { root.card-context-menu(i, gx, gy); }
+            card-inline-action(i, act) => { root.card-inline-action(i, act); }
+            hover-tooltip(t, tx, ty) => { root.hover-tooltip(t, tx, ty); }
         }
     }
 }
