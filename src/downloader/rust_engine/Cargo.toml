@@ -1,0 +1,27 @@
+[package]
+name = "tools3000_downloader_rs"
+version = "0.1.0"
+edition = "2024"
+description = "FuyuKit download manager kernel powered by Mister Download Manager (mdm-engine + mdm-ipc)"
+license = "GPL-3.0-or-later"
+
+[lib]
+name = "tools3000_downloader_rs"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+mdm-engine = { path = "../../../third_party/misterdownloadmanager/crates/engine", default-features = false }
+mdm-ipc = { path = "../../../third_party/misterdownloadmanager/crates/ipc" }
+dirs = "7.0.0"
+http = "1.5.0"
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "stream", "system-proxy", "socks", "cookies"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "macros"] }
+url = "2"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"

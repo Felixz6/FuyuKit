@@ -85,6 +85,7 @@
 #include "ui/SettingsWindow.h"
 #include "ui/SearchWindow.h"
 #include "ui/NativeUiHost.h"
+#include "ui/DownloaderWindow.h"
 #include "ui/TaskManagerWindow.h"
 #include "ui/IClipboardPopupHost.h"
 #include "ui/SlintClipboardWindow.h"
@@ -1845,6 +1846,79 @@ void initializeSubsystems(HWND hwnd, bool preloadSettings) {
                 syncTaskManagerHotkey();
                 return {{"success", true}};
             });
+
+            // ── Downloader Window IPC & Browser Takeover EventBus Wiring ──
+            bridge.registerHostHandler("downloader.openWindow", [](const nlohmann::json&) -> nlohmann::json {
+                tools3000::core::MainThreadDispatcher::instance().post([]() {
+                    tools3000::ui::DownloaderWindow::instance().show(GetModuleHandleW(nullptr));
+                });
+                return {{"success", true}};
+            });
+            bridge.registerHostHandler("downloader.closeWindow", [](const nlohmann::json&) -> nlohmann::json {
+                tools3000::core::MainThreadDispatcher::instance().post([]() {
+                    tools3000::ui::DownloaderWindow::instance().close();
+                });
+                return {{"success", true}};
+            });
+            bridge.registerHostHandler("downloader.minimizeWindow", [](const nlohmann::json&) -> nlohmann::json {
+                tools3000::core::MainThreadDispatcher::instance().post([]() {
+                    tools3000::ui::DownloaderWindow::instance().minimize();
+                });
+                return {{"success", true}};
+            });
+            bridge.registerHostHandler("downloader.toggleMaximizeWindow", [](const nlohmann::json&) -> nlohmann::json {
+                const bool next = !tools3000::ui::DownloaderWindow::instance().isMaximized();
+                tools3000::core::MainThreadDispatcher::instance().post([]() {
+                    tools3000::ui::DownloaderWindow::instance().toggleMaximize();
+                });
+                return {{"success", true}, {"isMaximized", next}};
+            });
+            bridge.registerHostHandler("downloader.getWindowState", [](const nlohmann::json&) -> nlohmann::json {
+                return {
+                    {"isMaximized", tools3000::ui::DownloaderWindow::instance().isMaximized()},
+                    {"isVisible", tools3000::ui::DownloaderWindow::instance().isVisible()},
+                };
+            });
+            bridge.registerHostHandler("downloader.dragMove", [](const nlohmann::json&) -> nlohmann::json {
+                tools3000::core::MainThreadDispatcher::instance().post([]() {
+                    tools3000::ui::DownloaderWindow::instance().dragMove();
+                });
+                return {{"success", true}};
+            });
+            bridge.registerHostHandler("downloader.startResize", [](const nlohmann::json& params) -> nlohmann::json {
+                const std::string edge = params.value("edge", std::string{});
+                tools3000::core::MainThreadDispatcher::instance().post([edge]() {
+                    tools3000::ui::DownloaderWindow::instance().startResize(edge);
+                });
+                return {{"success", true}};
+            });
+            bridge.registerHostHandler("downloader.showSystemMenu", [](const nlohmann::json& params) -> nlohmann::json {
+                const int x = (params.is_object() && params.contains("x") && params["x"].is_number_integer())
+                    ? params["x"].get<int>() : -1;
+                const int y = (params.is_object() && params.contains("y") && params["y"].is_number_integer())
+                    ? params["y"].get<int>() : -1;
+                tools3000::core::MainThreadDispatcher::instance().post([x, y]() {
+                    tools3000::ui::DownloaderWindow::instance().showSystemMenu(x, y);
+                });
+                return {{"success", true}};
+            });
+            bridge.registerEventPusher(
+                "host_downloader",
+                [](const std::string& eventName, const nlohmann::json& data) {
+                    if (eventName == "downloader:browserHandoff") {
+                        const std::string payload = data.dump();
+                        tools3000::core::MainThreadDispatcher::instance().post([payload]() {
+                            tools3000::ui::DownloaderWindow::instance().showWithHandoff(
+                                payload, GetModuleHandleW(nullptr));
+                        });
+                    } else if (eventName == "downloader:openOptions") {
+                        tools3000::core::MainThreadDispatcher::instance().post([]() {
+                            tools3000::ui::SettingsWindow::instance().show(GetModuleHandleW(nullptr));
+                            tools3000::core::MessageBridge::instance().pushEvent(
+                                "ui:navigate", {{"page", "downloader"}});
+                        });
+                    }
+                });
         }
         tools3000::core::MessageBridge::instance().registerHostHandler(
             "search.setWindowSize", [](const nlohmann::json& params) -> nlohmann::json {
@@ -4322,6 +4396,7 @@ void shutdownSubsystems() {
     tools3000::ui::SettingsWindow::instance().destroy();
     tools3000::ui::SearchWindow::instance().destroy();
     tools3000::ui::TaskManagerWindow::instance().destroy();
+    tools3000::ui::DownloaderWindow::instance().destroy();
     tools3000::ui::destroyAllClipboardPopupHosts();
     tools3000::ui::QuickLookWindow::instance().destroy();
     tools3000::ui::TrayWindow::instance().destroy();

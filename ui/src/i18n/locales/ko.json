@@ -60,7 +60,8 @@
     "window_manager": "창 관리",
     "keyboard_remapper": "키보드 리매퍼",
     "hotkeys": "단축키 목록",
-    "task_manager": "Task Manager"
+    "task_manager": "Task Manager",
+    "downloader": "Download Manager"
   },
   "navSubtitle": {
     "stats": "키보드 및 마우스 사용 활동 통계",
@@ -89,7 +90,8 @@
     "window_manager": "SnapZones 화면 분할, 작업 공간, 빠른 창 전환 및 5가지 경량 창 유틸리티",
     "keyboard_remapper": "단일 키·단축키 변경, 인자 포함 무음 프로그램 실행 및 CapsLock 탐색 레이어 통합 관리",
     "hotkeys": "단축키 확인, 사용자 지정, 충돌 검사 및 제외 앱을 한곳에서 관리합니다",
-    "task_manager": "Modern Liquid Glass process manager, live performance graphs, ports & file locks"
+    "task_manager": "Modern Liquid Glass process manager, live performance graphs, ports & file locks",
+    "downloader": "Multi-segment resumable download engine and browser download takeover"
   },
   "extension": {
     "statusRunning": "실행 중",
@@ -571,6 +573,10 @@
       "task_manager": {
         "name": "Task Manager",
         "description": "Native C++20 process manager, per-core CPU/Memory/Disk/Network/GPU graphs, TCP/UDP port inspection & File Locksmith integration with zero background residency."
+      },
+      "downloader": {
+        "name": "Download Manager",
+        "description": "Powered by Mister Download Manager multi-segment engine with native browser download takeover, crash-safe resume, and speed limiting."
       }
     },
     "title": "기능 모듈 및 확장",
@@ -2022,7 +2028,8 @@
     "kw_window_manager": "창 관리 분할 타일링 레이아웃 작업 공간 빠른 전환 항상 위 투명도 드래그 포커스 테두리 멀티 모니터 트레이 snapzones fancyzones powertoys",
     "kw_keyboard_remapper": "keyboard remapper 키보드 리매퍼 키 변경 단축키 실행 capslock ijkl vim hjkl esdf",
     "kw_hotkeys": "단축키 핫키 키바인딩 충돌 제외 자동양보 shortcut hotkey keybind conflict",
-    "kw_task_manager": "task manager process performance cpu memory disk network gpu port connection efficiency mode tree argus"
+    "kw_task_manager": "task manager process performance cpu memory disk network gpu port connection efficiency mode tree argus",
+    "kw_downloader": "download manager multi segment resume browser takeover speed limit idm mdm"
   },
   "onboarding": {
     "welcomeTitle": "FuyuKit에 오신 것을 환영합니다",
@@ -5066,5 +5073,72 @@
       "idle": "Low",
       "unknown": "Unknown"
     }
+  },
+  "downloader": {
+    "heroTitle": "Multi-Segment Download Manager",
+    "heroDesc": "Powered by Mister Download Manager (GPL-3.0) with native Chrome / Edge / Firefox takeover",
+    "openWindow": "Open Download Manager",
+    "windowTitle": "FuyuKit Download Manager",
+    "browserSectionTitle": "Browser Download Takeover (Priority)",
+    "browserSectionDesc": "Intercept browser downloads with full Cookie, Referer, and User-Agent passthrough.",
+    "browserHostStatus": "Native Messaging Host Status",
+    "browserHostFound": "Native host binary ready beside application",
+    "browserHostMissing": "misterdownloadmanager-nmhost.exe not found yet; rebuild deployment bundle",
+    "registered": "Registered",
+    "notRegistered": "Not Registered",
+    "registerNow": "Register Browsers",
+    "repairHost": "Repair",
+    "refreshStatus": "Refresh",
+    "installExtensionTitle": "Install Browser Extension",
+    "installExtensionDesc": "Install from Chrome Web Store (Chrome/Edge/Brave), Firefox Add-ons, or load the bundled unpacked folder.",
+    "chromeEdgeStore": "Chrome / Edge Store",
+    "firefoxStore": "Firefox Add-ons",
+    "openLocalExtension": "Unpacked Extension Folder",
+    "connectedBrowsers": "Connected Browsers",
+    "connectedBrowsersDesc": "Browsers whose extension has successfully handshaked with FuyuKit.",
+    "enableBrowserIntegration": "Enable Browser Integration",
+    "enableBrowserIntegrationDesc": "Automatically intercept matching file downloads started in connected browsers.",
+    "silentBrowserCapture": "Start Intercepted Downloads Immediately",
+    "silentBrowserCaptureDesc": "When enabled, skip the confirmation dialog and start downloading to the default folder right away.",
+    "captureMinKb": "Minimum Takeover File Size (KB)",
+    "captureMinKbDesc": "Files smaller than this threshold stay with the browser (0 = take all sizes).",
+    "engineSectionTitle": "Download Engine",
+    "engineSectionDesc": "Configure save location, concurrent tasks, segmented connections, and speed limit.",
+    "defaultSaveDir": "Default Save Folder",
+    "defaultSaveDirDesc": "Where newly created downloads are saved by default.",
+    "maxConnections": "Connections per Download",
+    "maxConnectionsDesc": "Number of parallel HTTP/FTP segments per file (1 to 32, default 8).",
+    "maxConcurrent": "Max Concurrent Downloads",
+    "maxConcurrentDesc": "Maximum number of active tasks running simultaneously.",
+    "globalSpeedLimit": "Global Speed Limit (KB/s)",
+    "globalSpeedLimitDesc": "Set 0 for unlimited bandwidth.",
+    "saveFailed": "Failed to save downloader settings",
+    "browserActionFailed": "Browser registration failed",
+    "browserActionSuccess": "Browser integration updated",
+    "newDownload": "New Download",
+    "filter_all": "All Downloads",
+    "filter_active": "Active",
+    "filter_completed": "Completed",
+    "filter_failed": "Failed",
+    "emptyTitle": "No downloads yet",
+    "emptyDesc": "Click New Download or trigger any download in Chrome / Edge / Firefox with browser takeover enabled.",
+    "statusCompleted": "Completed",
+    "statusFailed": "Failed",
+    "pause": "Pause",
+    "resume": "Resume",
+    "openFile": "Open File",
+    "showInFolder": "Show in Folder",
+    "remove": "Remove from list",
+    "urlLabel": "Download URL",
+    "urlRequired": "Please enter a valid HTTP/HTTPS/FTP URL",
+    "addFailed": "Failed to add download",
+    "fileNameLabel": "File Name (Optional)",
+    "saveDirLabel": "Save Folder",
+    "connectionsLabel": "Parallel Connections (1-32)",
+    "startDownload": "Start Download",
+    "browserHandoffTitle": "Browser Download Captured",
+    "fileSize": "Size",
+    "downloadLater": "Add Paused",
+    "browseFolder": "Browse"
   }
 }
