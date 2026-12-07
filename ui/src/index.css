@@ -600,7 +600,13 @@ textarea {
   100% { background-position: 200% 0; }
 }
 
-/* ── Lens 液态果冻弹簧矩阵 & 「选中，是一束光」边缘锥形扫光 ──────────────── */
+/* ── Lens 液态果冻弹簧矩阵 & 「选中，是一束光」边缘 360° 光学流光 ────────── */
+@property --lens-beam-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
 [data-lens-jelly="true"] {
   transform: var(--lens-matrix) !important;
   will-change: transform;
@@ -609,17 +615,17 @@ textarea {
 @keyframes lensOpticBeamSweep {
   0% {
     opacity: 0;
-    transform: rotate(0deg);
+    --lens-beam-angle: 0deg;
   }
-  12% {
-    opacity: 0.95;
+  10% {
+    opacity: 1;
   }
-  72% {
-    opacity: 0.85;
+  78% {
+    opacity: 0.92;
   }
   100% {
     opacity: 0;
-    transform: rotate(360deg);
+    --lens-beam-angle: 360deg;
   }
 }
 
@@ -633,15 +639,16 @@ textarea {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  padding: 1.5px;
+  padding: 2px;
   pointer-events: none;
   z-index: 3;
   background: conic-gradient(
-    from 0deg,
-    transparent 0deg 235deg,
-    color-mix(in srgb, var(--primary) 85%, #ffffff) 288deg,
-    #ffffff 310deg,
-    transparent 332deg
+    from var(--lens-beam-angle),
+    transparent 0deg 215deg,
+    color-mix(in srgb, var(--primary) 92%, #ffffff) 275deg,
+    #ffffff 308deg,
+    color-mix(in srgb, var(--primary) 75%, #ffffff) 326deg,
+    transparent 348deg
   );
   -webkit-mask: linear-gradient(#ffffff 0 0) content-box, linear-gradient(#ffffff 0 0);
   -webkit-mask-composite: xor;

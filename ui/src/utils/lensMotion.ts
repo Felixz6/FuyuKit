@@ -71,6 +71,7 @@ interface JellyBody {
 const JELLY_SELECTOR = [
   '.sidebar__item',
   '.uikit-btn',
+  '.uikit-toggle',
   '.uikit-select-trigger',
   '.general-segmented__btn',
   '.general-fm__seg-btn',
@@ -89,6 +90,9 @@ const BEAM_SELECTOR = [
   '.general-fm__seg-btn',
   '.general-theme-card',
   '.uikit-btn--primary',
+  '.uikit-btn--secondary',
+  '.plugins-page__filter-pill',
+  '.activity-range-switch__btn',
 ].join(',');
 
 export function initLensMotion(): () => void {
@@ -146,7 +150,7 @@ export function initLensMotion(): () => void {
     const dt = lastTs ? Math.min((now - lastTs) / 1000, 0.05) : 1 / 60;
     lastTs = now;
 
-    const intensity = reduced ? 0.25 : 0.72;
+    const intensity = reduced ? 0.25 : 1.0;
     let anyMoving = false;
 
     for (const [el, b] of bodies) {
@@ -155,21 +159,21 @@ export function initLensMotion(): () => void {
         continue;
       }
 
-      const damping = reduced ? 32 : b.held ? 22 : 16;
-      b.x.step(dt, 260, damping);
-      b.y.step(dt, 260, damping);
-      b.press.step(dt, 310, reduced ? 30 : 17);
+      const damping = reduced ? 32 : b.held ? 15 : 10.5;
+      b.x.step(dt, 280, damping);
+      b.y.step(dt, 280, damping);
+      b.press.step(dt, 340, reduced ? 30 : 12.5);
 
       const speed = Math.hypot(b.x.velocity, b.y.velocity);
-      if (speed > 14) {
+      if (speed > 10) {
         b.angle = Math.atan2(b.y.velocity, b.x.velocity);
       }
-      b.stretch.target = Math.min(speed / 1600, 0.14) * intensity;
-      b.stretch.step(dt, 230, reduced ? 28 : 14);
+      b.stretch.target = Math.min(speed / 1050, 0.2) * intensity;
+      b.stretch.step(dt, 240, reduced ? 28 : 10);
 
-      const pressure = clamp(b.press.value, 0, 1.15);
-      // 模拟 Lens 的轻微抬起（lift）与微压缩阻尼
-      const lift = 1 + pressure * intensity * 0.022;
+      const pressure = clamp(b.press.value, -0.35, 1.35);
+      // 鲜明 Q 弹的液态透镜按压抬起与果冻阻尼回弹
+      const lift = 1 + pressure * intensity * 0.048;
       const [a, bVal, c, d] = jellyMatrix(b.stretch.value, b.angle, lift);
 
       const isMoving = b.held || b.x.moving || b.y.moving || b.press.moving || b.stretch.moving;
@@ -219,8 +223,10 @@ export function initLensMotion(): () => void {
     const body = ensureBody(el);
     body.held = true;
     body.press.target = 1;
-    // 给予一个轻微初始弹性脉冲，模拟玻璃透镜触压感
-    body.press.velocity = clamp(body.press.velocity + 2.2, -4, 4);
+    // 给予鲜明的初始果冻触压脉冲（即使轻点不拖动也有清晰 Q 弹反馈）
+    body.press.velocity = clamp(body.press.velocity + 3.6, -6, 6);
+    body.angle = 0;
+    body.stretch.velocity = clamp(body.stretch.velocity - 0.55, -1.6, 1.6);
     activeGesture = {
       body,
       pointerId: e.pointerId,
@@ -235,8 +241,8 @@ export function initLensMotion(): () => void {
     if (activeGesture && activeGesture.pointerId === e.pointerId) {
       const dx = e.clientX - activeGesture.startX;
       const dy = e.clientY - activeGesture.startY;
-      activeGesture.body.x.target = clamp(dx * 0.14, -5, 5);
-      activeGesture.body.y.target = clamp(dy * 0.14, -4, 4);
+      activeGesture.body.x.target = clamp(dx * 0.24, -10, 10);
+      activeGesture.body.y.target = clamp(dy * 0.24, -8, 8);
       wake();
     }
 
@@ -264,8 +270,9 @@ export function initLensMotion(): () => void {
     body.press.target = 0;
     body.x.target = 0;
     body.y.target = 0;
-    // 松手轻微反向弹性冲量
-    body.stretch.velocity = clamp(body.stretch.velocity + 0.35, -1.2, 1.2);
+    // 松手鲜明反向果冻回弹冲量
+    body.press.velocity = clamp(body.press.velocity - 2.4, -6, 6);
+    body.stretch.velocity = clamp(body.stretch.velocity + 0.78, -1.8, 1.8);
     wake();
   };
 

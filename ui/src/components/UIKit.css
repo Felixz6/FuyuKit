@@ -2,7 +2,7 @@
  * UIKit.css — 通用 UI 组件样式
  * ───────────────────────────────────────────────────────────────────────────── */
 
-/* ── Card (Lens 级高透厚切面液态玻璃容器 · 方向性指针追光菲涅耳亮边) ────── */
+/* ── Card (Lens 级高透厚切面液态玻璃容器 · 鲜明指针追光菲涅耳亮边与表面微光) ── */
 .uikit-card {
   position: relative;
   background: var(--glass-sheen), var(--card-bg);
@@ -12,32 +12,60 @@
   border-radius: 18px;
   overflow: visible;
   box-shadow: var(--shadow-sm), var(--card-highlight);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease;
 }
 
-/* Lens DESIGN.md: 边缘采用细窄、有方向、随指针流转的光学反光，避免死板均匀白圈 */
+.uikit-card:hover {
+  transform: translateY(-1.5px);
+  box-shadow: var(--shadow-md), var(--card-highlight);
+}
+
+/* Lens 鲜明方向性追光菲涅耳边缘折射 */
 .uikit-card::before {
   content: '';
   position: absolute;
   inset: -1px;
   border-radius: inherit;
-  padding: 1.5px;
+  padding: 2px;
   pointer-events: none;
   z-index: 2;
   background: radial-gradient(
-    280px circle at var(--lens-mx) var(--lens-my),
-    rgba(255, 255, 255, 0.96) 0%,
-    color-mix(in srgb, var(--primary) 34%, rgba(255, 255, 255, 0.45)) 32%,
-    transparent 70%
+    320px circle at var(--lens-mx) var(--lens-my),
+    #ffffff 0%,
+    color-mix(in srgb, var(--primary) 68%, rgba(255, 255, 255, 0.7)) 30%,
+    color-mix(in srgb, var(--primary) 22%, transparent) 58%,
+    transparent 78%
   );
   -webkit-mask: linear-gradient(#ffffff 0 0) content-box, linear-gradient(#ffffff 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#ffffff 0 0) content-box, linear-gradient(#ffffff 0 0);
   mask-composite: exclude;
-  opacity: 0.72;
+  opacity: 0.78;
   transition: opacity 200ms ease;
 }
 
+/* 卡片表面柔和追光透镜反光 */
+.uikit-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  background: radial-gradient(
+    360px circle at var(--lens-mx) var(--lens-my),
+    color-mix(in srgb, var(--primary) 11%, rgba(255, 255, 255, 0.24)) 0%,
+    transparent 64%
+  );
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
 .uikit-card:hover::before {
+  opacity: 1;
+}
+
+.uikit-card:hover::after {
   opacity: 1;
 }
 
