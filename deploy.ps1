@@ -462,7 +462,7 @@ $WindowKitExeName = "Tools3000_WindowKit.exe"
 $ClipboardUiProjectDir = Join-Path $ScriptDir "src\clipboard_ui"
 $ClipboardUiDllName = "Tools3000_ClipboardUi.dll"
 $NativeUiProjectDir = Join-Path $ScriptDir "src\native_ui"
-$NativeUiDllName = "Tools3000_NativeUi.dll"
+$NativeUiDllName = "FuyuKit_NativeUi.dll"
 $CliProjectDir = Join-Path $ScriptDir "src\cli"
 $CliExeName = "tools3000-cli.exe"
 $ViewerRustTarget = if ($Arch -eq "arm64") { "aarch64-pc-windows-msvc" } else { "x86_64-pc-windows-msvc" }
@@ -921,6 +921,40 @@ if (Test-Path $ExePath) {
     Assert-PeMachineArchitecture -FilePath $StagedNativeUiDll -ExpectedArch $Arch
     Write-Log "已复制并校验 Rust/Slint 搜索与托盘原生界面动态库: $NativeUiDllName"
 
+    # 复制下载管理器 Rust 引擎动态库、浏览器 Native Messaging Host 与离线扩展目录
+    $DownloaderDllCandidates = @(
+        (Join-Path $ScriptDir "src\downloader\rust_engine\target\$ViewerRustTarget\release\tools3000_downloader_rs.dll"),
+        (Join-Path $ScriptDir "src\downloader\rust_engine\target\release\tools3000_downloader_rs.dll")
+    )
+    $BuiltDownloaderDll = $DownloaderDllCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+    if ($BuiltDownloaderDll) {
+        $StagedDownloaderDll = Join-Path $StagingDir "tools3000_downloader_rs.dll"
+        Copy-Item -LiteralPath $BuiltDownloaderDll -Destination $StagedDownloaderDll -Force
+        Assert-PeMachineArchitecture -FilePath $StagedDownloaderDll -ExpectedArch $Arch
+        Write-Log "已复制并校验下载管理器 Rust 引擎动态库: tools3000_downloader_rs.dll"
+    }
+    $NmHostCandidates = @(
+        (Join-Path $ScriptDir "third_party\misterdownloadmanager\target\$ViewerRustTarget\release\misterdownloadmanager-nmhost.exe"),
+        (Join-Path $ScriptDir "third_party\misterdownloadmanager\target\release\misterdownloadmanager-nmhost.exe")
+    )
+    $BuiltNmHostExe = $NmHostCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+    if ($BuiltNmHostExe) {
+        $StagedNmHostExe = Join-Path $StagingDir "misterdownloadmanager-nmhost.exe"
+        Copy-Item -LiteralPath $BuiltNmHostExe -Destination $StagedNmHostExe -Force
+        Assert-PeMachineArchitecture -FilePath $StagedNmHostExe -ExpectedArch $Arch
+        Write-Log "已复制并校验浏览器接管 Native Messaging Host: misterdownloadmanager-nmhost.exe"
+    }
+    $DownloaderExtSrc = Join-Path $ScriptDir "third_party\misterdownloadmanager\extension"
+    if (Test-Path -LiteralPath $DownloaderExtSrc) {
+        $DownloaderExtDst = Join-Path $StagingDir "resources\downloader-extension"
+        New-Item -ItemType Directory -Path (Split-Path -Parent $DownloaderExtDst) -Force | Out-Null
+        if (Test-Path -LiteralPath $DownloaderExtDst) {
+            Remove-Item -LiteralPath $DownloaderExtDst -Recurse -Force
+        }
+        Copy-Item -LiteralPath $DownloaderExtSrc -Destination $DownloaderExtDst -Recurse -Force
+        Write-Log "已复制浏览器接管离线扩展目录: resources\downloader-extension"
+    }
+
     # 基于全量自有 EXE + Core + Plugin_*.dll 的 PE 常规导入表与 /DELAYLOAD 延迟导入表递归可达闭包，
     # 100% 精准拉取生产真实依赖的第三方运行库（零漏缺、零死库冗余、同步加速签名/解压/安装）。
     $DelaySyncScript = Join-Path $ScriptDir "scripts\sync-delayed-dlls.ps1"
@@ -1051,17 +1085,17 @@ $ServiceExeArtifact = "Tools3000_Service.exe"
 $ViewerExeArtifact = "Tools3000_Picasa_Viewer.exe"
 $WindowKitExeArtifact = "Tools3000_WindowKit.exe"
 $ClipboardUiDllArtifact = "Tools3000_ClipboardUi.dll"
-$NativeUiDllArtifact = "Tools3000_NativeUi.dll"
+$NativeUiDllArtifact = "FuyuKit_NativeUi.dll"
 
 $RequiredArtifacts = @(
     $MainExeArtifact, $ServiceExeArtifact, $ViewerExeArtifact, $WindowKitExeArtifact, $ClipboardUiDllArtifact, $NativeUiDllArtifact, $CliExeName, "Tools3000Core.dll",
     "LICENSE", "LICENSE-EXCEPTION.md", "THIRD_PARTY_NOTICES.txt", "SBOM.spdx.json",
     "ui\index.html", "plugins\Plugin_Gesture.dll", "plugins\Plugin_Capture.dll",
     "plugins\Plugin_Keycast.dll", "plugins\Plugin_Search.dll",
-    "plugins\Plugin_DialogEnhancer.dll",
+    "plugins\Plugin_DialogEnhancer.dll", "plugins\Plugin_Downloader.dll",
     "plugins\Plugin_Gesture.plugin.json", "plugins\Plugin_Capture.plugin.json",
     "plugins\Plugin_Keycast.plugin.json", "plugins\Plugin_Search.plugin.json",
-    "plugins\Plugin_DialogEnhancer.plugin.json"
+    "plugins\Plugin_DialogEnhancer.plugin.json", "plugins\Plugin_Downloader.plugin.json"
 ) + $VcRuntimeNames
 foreach ($Artifact in $RequiredArtifacts) {
     if (-not (Test-Path (Join-Path $StagingDir $Artifact))) {
@@ -1427,7 +1461,7 @@ if ((Test-Path -LiteralPath $MpCmdRun) -and $env:CI -ne 'true' -and $env:GITHUB_
     $AvGateDir = Join-Path ([System.IO.Path]::GetTempPath()) "tools3000_av_gate_$TraceID"
     New-Item -ItemType Directory -Path $AvGateDir -Force | Out-Null
     try {
-        foreach ($CoreBin in @("Tools3000.exe", "Tools3000_Service.exe", "Tools3000_Picasa_Viewer.exe", "Tools3000_WindowKit.exe", "Tools3000_ClipboardUi.dll", "Tools3000_NativeUi.dll", "Tools3000Core.dll")) {
+        foreach ($CoreBin in @("Tools3000.exe", "Tools3000_Service.exe", "Tools3000_Picasa_Viewer.exe", "Tools3000_WindowKit.exe", "Tools3000_ClipboardUi.dll", "FuyuKit_NativeUi.dll", "Tools3000Core.dll")) {
             $SrcBin = Join-Path $DeployDir $CoreBin
             if (Test-Path -LiteralPath $SrcBin) {
                 Copy-Item -LiteralPath $SrcBin -Destination (Join-Path $AvGateDir $CoreBin) -Force

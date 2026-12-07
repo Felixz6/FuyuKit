@@ -27,7 +27,7 @@ namespace tools3000::ui {
 
 namespace {
 
-constexpr const wchar_t* kNativeUiDllName = L"Tools3000_NativeUi.dll";
+constexpr const wchar_t* kNativeUiDllName = L"FuyuKit_NativeUi.dll";
 
 std::filesystem::path locateNativeUiDll() {
     const auto exeDir = tools3000::core::WinUtils::getExeDirectory();
@@ -148,7 +148,7 @@ bool NativeUiHost::ensureLoaded() {
 
     const auto dllPath = locateNativeUiDll();
     if (dllPath.empty()) {
-        LOG_INFO("NativeUiHost: Tools3000_NativeUi.dll not found beside executable, falling back to legacy host");
+        LOG_INFO("NativeUiHost: FuyuKit_NativeUi.dll not found beside executable, falling back to legacy host");
         return false;
     }
     if (!m_api.load(dllPath.c_str())) {
@@ -182,7 +182,7 @@ bool NativeUiHost::ensureLoaded() {
             });
     }
     syncAppearance();
-    LOG_INFO("NativeUiHost: loaded Tools3000_NativeUi.dll successfully");
+    LOG_INFO("NativeUiHost: loaded FuyuKit_NativeUi.dll successfully");
     return true;
 }
 

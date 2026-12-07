@@ -469,7 +469,7 @@ impl UiThreadState {
     fn apply_tray_i18n(&self, win: &TrayPopupWindow) {
         let tr = win.global::<TrayI18n>();
         let l = &self.locale;
-        tr.set_brand_name(SharedString::from(l.tr("tray.brandName", "Tools3000")));
+        tr.set_brand_name(SharedString::from(l.tr("tray.brandName", "FuyuKit")));
         tr.set_settings(SharedString::from(l.tr("tray.settings", "Preferences")));
         tr.set_capture(SharedString::from(l.tr("tray.capture", "Capture Area")));
         tr.set_recording(SharedString::from(l.tr("tray.recording", "Record Screen")));
@@ -1787,7 +1787,7 @@ pub fn init_runtime(app_dir: PathBuf, cb: NativeActionCallbackFn, user_data: usi
     // 后台预解码思源黑体 WOFF2，0 阻塞主线程
     let font_dir = app_dir.clone();
     let _ = thread::Builder::new()
-        .name("Tools3000-NativeFont".to_string())
+        .name("FuyuKit-NativeFont".to_string())
         .spawn(move || {
             let sfnt = font_loader::load_and_decode_noto_sc_sfnt_from_disk(&font_dir);
             let (lock, cv) = font_prefetch_gate();
@@ -1805,7 +1805,7 @@ pub fn init_runtime(app_dir: PathBuf, cb: NativeActionCallbackFn, user_data: usi
 
     let (ready_tx, ready_rx) = mpsc::channel::<bool>();
     let handle = thread::Builder::new()
-        .name("Tools3000-NativeUi".to_string())
+        .name("FuyuKit-NativeUi".to_string())
         .spawn(move || {
             let mut el_builder =
                 slint::winit_030::winit::event_loop::EventLoop::<slint::winit_030::SlintEvent>::with_user_event();

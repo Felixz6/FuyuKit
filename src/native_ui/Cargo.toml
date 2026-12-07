@@ -1,12 +1,12 @@
 [package]
-name = "tools3000_native_ui"
+name = "fuyukit_native_ui"
 version = "1.6.30"
 edition = "2021"
-description = "Tools3000 native in-process Slint/Rust UI host for SearchWindow and TrayWindow (zero WebView2, 16 languages + RTL, virtualized 10000+ search results)"
+description = "FuyuKit native in-process Slint/Rust UI host for SearchWindow and TrayWindow (zero WebView2, 16 languages + RTL, virtualized 10000+ search results)"
 license = "GPL-3.0-only"
 
 [lib]
-name = "Tools3000_NativeUi"
+name = "FuyuKit_NativeUi"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
