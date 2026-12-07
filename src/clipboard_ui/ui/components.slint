@@ -152,16 +152,24 @@ export component FilterPill inherits Rectangle {
                     : ThemeTokens.text-secondary;
         }
 
-        Text {
-            text: root.label;
-            font-size: 12.5px;
-            font-weight: root.active || root.recording ? 650 : 600;
-            color: root.recording
-                ? ThemeTokens.danger
-                : root.active
-                    ? ThemeTokens.text-on-accent
-                    : ThemeTokens.text-primary;
-            vertical-alignment: center;
+        Rectangle {
+            width: pill-txt.preferred-width;
+            height: parent.height;
+            background: transparent;
+
+            pill-txt := Text {
+                x: 0px;
+                y: (parent.height - self.preferred-height) / 2 - 1.5px;
+                text: root.label;
+                font-size: 12.5px;
+                font-weight: root.active || root.recording ? 650 : 600;
+                color: root.recording
+                    ? ThemeTokens.danger
+                    : root.active
+                        ? ThemeTokens.text-on-accent
+                        : ThemeTokens.text-primary;
+                vertical-alignment: center;
+            }
         }
     }
 
@@ -230,17 +238,25 @@ export component ActionButton inherits Rectangle {
                     : ThemeTokens.text-primary;
         }
 
-        Text {
-            text: root.label;
-            font-size: 12.5px;
-            font-weight: root.primary ? 650 : 600;
-            color: root.danger
-                ? ThemeTokens.danger
-                : root.primary || root.active
-                    ? ThemeTokens.accent
-                    : ThemeTokens.text-primary;
-            vertical-alignment: center;
-            overflow: elide;
+        Rectangle {
+            width: act-txt.preferred-width;
+            height: parent.height;
+            background: transparent;
+
+            act-txt := Text {
+                x: 0px;
+                y: (parent.height - self.preferred-height) / 2 - 1.5px;
+                text: root.label;
+                font-size: 12.5px;
+                font-weight: root.primary ? 650 : 600;
+                color: root.danger
+                    ? ThemeTokens.danger
+                    : root.primary || root.active
+                        ? ThemeTokens.accent
+                        : ThemeTokens.text-primary;
+                vertical-alignment: center;
+                overflow: elide;
+            }
         }
     }
 
