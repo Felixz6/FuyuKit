@@ -390,7 +390,7 @@ bool SettingsWindow::createWindow(HINSTANCE hInstance) {
 
     const int radius = static_cast<int>(12 * scale);
     tools3000::core::WinUtils::applyUniversalRoundedCorners(m_hwnd, targetSize.cx, targetSize.cy, radius);
-    tools3000::core::WinUtils::setWindowAppUserModelId(m_hwnd, L"Yy1.Tools3000");
+    tools3000::core::WinUtils::setWindowAppUserModelId(m_hwnd, L"Felixz6.FuyuKit");
 
     SetWindowLongPtrW(m_hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
 

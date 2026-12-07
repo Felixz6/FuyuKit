@@ -701,7 +701,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/,
     }
 
     // 显式声明全局 Application User Model ID (AUMID)，确保 Windows 10/11 任务栏与快捷方式精准绑定
-    SetCurrentProcessExplicitAppUserModelID(L"Yy1.Tools3000");
+    SetCurrentProcessExplicitAppUserModelID(L"Felixz6.FuyuKit");
 
     // 同步桌面与开始菜单快捷方式 AUMID 属性，消除旧版快捷方式与图标缓存断层
     tools3000::core::WinUtils::syncApplicationShortcuts();

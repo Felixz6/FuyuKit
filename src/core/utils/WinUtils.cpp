@@ -4990,7 +4990,7 @@ void WinUtils::syncApplicationShortcuts(bool forceRefresh) {
         return;
     }
 
-    const std::wstring aumid = L"Yy1.Tools3000";
+    const std::wstring aumid = L"Felixz6.FuyuKit";
     bool anyUpdated = false;
 
     // 1. 获取用户及公共目录下的开始菜单与桌面路径
