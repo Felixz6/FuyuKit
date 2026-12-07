@@ -226,11 +226,12 @@
 .sidebar__domain-group {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2.5px;
+  flex-shrink: 0;
 }
 
 .sidebar__section-label {
-  padding: 11px 10px 4px;
+  padding: 10px 10px 3px;
   color: var(--text-muted);
   font-size: 0.83rem;
   font-weight: 600;
@@ -238,6 +239,7 @@
   line-height: 1.4;
   user-select: none;
   opacity: 0.82;
+  flex-shrink: 0;
 }
 
 .sidebar__section-label:first-child {
@@ -260,7 +262,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding-block: 7.5px;
+  padding-block: 6.5px;
   padding-inline: 11px;
   border-radius: 10px;
   border: 1px solid transparent;
@@ -276,6 +278,7 @@
   text-align: start;
   width: 100%;
   min-width: 0;
+  flex-shrink: 0;
   overflow: hidden;
 }
 
