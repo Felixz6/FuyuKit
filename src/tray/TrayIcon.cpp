@@ -33,7 +33,7 @@
 namespace tools3000::tray {
 
 static HICON loadThemeAppropriateIcon(UINT* outIconId = nullptr, HWND hwnd = nullptr) {
-    const std::string themePref = tools3000::core::ConfigManager::instance().get<std::string>("/general/trayIconTheme", "system");
+    const std::string themePref = tools3000::core::ConfigManager::instance().get<std::string>("/general/trayIconTheme", "color");
     UINT iconId = 102;
     if (themePref == "light") {
         // 浅色模式（微晶黑/曜石，高反差适配浅色任务栏）
