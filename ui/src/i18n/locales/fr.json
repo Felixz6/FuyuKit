@@ -255,6 +255,7 @@
     "accentColor": "Couleur d'accentuation",
     "accentColorDesc": "Choisissez votre couleur d'accentuation préférée pour styliser instantanément tous les contrôles et effets lumineux",
     "accentViolet": "Violet",
+    "accentFuyukawa": "Neige Fuyukawa",
     "accentCyan": "Cyan arctique",
     "accentAmber": "Ambre solaire",
     "accentBlue": "Bleu cobalt",
@@ -3840,7 +3841,9 @@
     "actionSplitLinesQueue": "Scinder {{count}} lignes",
     "actionSplitLinesQueueTip": "Scinder {{count}} lignes non vides dans la file de collage",
     "queueHotkeyAutoFill": "File de collage : Remplissage auto Tab en un clic",
-    "actionPinImageWithShortcut": "Épingler à l'écran ({{shortcut}})"
+    "actionPinImageWithShortcut": "Épingler à l'écran ({{shortcut}})",
+    "expandDetailPane": "Afficher le panneau d’aperçu et d’actions",
+    "collapseDetailPane": "Passer en mode colonne unique compact"
   },
   "clipboardPage": {
     "overviewGroup": "Historique persistant du presse-papiers",

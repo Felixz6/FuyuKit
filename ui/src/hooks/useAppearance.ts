@@ -13,7 +13,7 @@ import {
 
 export type Theme = 'light' | 'dark';
 export type ThemePreference = Theme | 'system';
-export type AccentColorId = 'blue' | 'cyan' | 'amber' | 'mint' | 'coral' | 'violet';
+export type AccentColorId = 'blue' | 'cyan' | 'amber' | 'mint' | 'coral' | 'violet' | 'fuyukawa';
 
 export interface AppearancePayload {
   theme?: unknown;
@@ -32,7 +32,7 @@ interface AppearanceUpdateResult {
 }
 
 const APPEARANCE_CHANNEL_NAME = 'tools3000_appearance';
-const VALID_ACCENT_COLORS = new Set<string>(['blue', 'cyan', 'amber', 'mint', 'coral', 'violet']);
+const VALID_ACCENT_COLORS = new Set<string>(['blue', 'cyan', 'amber', 'mint', 'coral', 'violet', 'fuyukawa']);
 
 export const isThemePreference = (val: unknown): val is ThemePreference =>
   val === 'light' || val === 'dark' || val === 'system';

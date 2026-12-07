@@ -55,7 +55,7 @@
   align-items: center;
   gap: 2px;
   padding: 3px;
-  border-radius: 9px;
+  border-radius: 11px;
   background: var(--well-bg);
   border: 1px solid var(--well-border);
   box-shadow: var(--well-shadow);
@@ -68,7 +68,7 @@
   justify-content: center;
   height: 27px;
   padding: 0 11px;
-  border-radius: 6px;
+  border-radius: 8px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--text-secondary);

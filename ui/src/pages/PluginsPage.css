@@ -27,8 +27,10 @@
   margin-bottom: var(--spacing-md);
   padding: 12px 16px;
   border: 1px solid color-mix(in srgb, var(--warning) 35%, var(--card-border));
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--warning) 9%, var(--card-bg));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--warning) 10%, var(--card-bg));
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   color: var(--warning);
 }
 
@@ -214,8 +216,10 @@
 .plugins-domain-card {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
-  background: var(--card-bg);
+  border-radius: 18px;
+  background: var(--glass-sheen), var(--card-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid var(--card-border);
   box-shadow: var(--shadow-sm), var(--card-highlight);
   overflow: hidden;

@@ -255,6 +255,7 @@
     "accentColor": "테마 강조 색상",
     "accentColorDesc": "선호하는 강조 색상을 선택하면 모든 컨트롤과 글로우 효과에 즉시 적용됩니다",
     "accentViolet": "바이올렛",
+    "accentFuyukawa": "후유카와 스노우",
     "accentCyan": "아크틱 시안",
     "accentAmber": "솔라 앰버",
     "accentBlue": "코발트 블루",
@@ -3840,7 +3841,9 @@
     "actionSplitLinesQueue": "{{count}}줄 분할 넣기",
     "actionSplitLinesQueueTip": "비어 있지 않은 {{count}}개 줄을 개별 항목으로 큐에 추가",
     "queueHotkeyAutoFill": "붙여넣기 큐: 원클릭 Tab 자동 연속 입력",
-    "actionPinImageWithShortcut": "핀 ({{shortcut}})"
+    "actionPinImageWithShortcut": "핀 ({{shortcut}})",
+    "expandDetailPane": "미리보기 및 작업 패널 펼치기",
+    "collapseDetailPane": "컴팩트 단일 열 모드로 전환"
   },
   "clipboardPage": {
     "overviewGroup": "영구 클립보드 기록",

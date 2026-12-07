@@ -255,6 +255,7 @@
     "accentColor": "Akzentfarbe",
     "accentColorDesc": "Wählen Sie Ihre bevorzugte Akzentfarbe, um alle Steuerelemente und Leuchteffekte direkt anzupassen",
     "accentViolet": "Violett",
+    "accentFuyukawa": "Fuyukawa-Schnee",
     "accentCyan": "Arktis-Cyan",
     "accentAmber": "Solar-Bernstein",
     "accentBlue": "Kobaltblau",
@@ -3840,7 +3841,9 @@
     "actionSplitLinesQueue": "{{count}} Zeilen teilen",
     "actionSplitLinesQueueTip": "{{count}} nicht-leere Zeilen getrennt in die Einfüge-Warteschlange einreihen",
     "queueHotkeyAutoFill": "Einfüge-Warteschlange: Ein-Klick-Tab-Ausfüllen",
-    "actionPinImageWithShortcut": "Anpinnen ({{shortcut}})"
+    "actionPinImageWithShortcut": "Anpinnen ({{shortcut}})",
+    "expandDetailPane": "Vorschau- und Aktionsbereich erweitern",
+    "collapseDetailPane": "In den kompakten Einspaltenmodus wechseln"
   },
   "clipboardPage": {
     "overviewGroup": "Dauerhafter Zwischenablage-Verlauf",

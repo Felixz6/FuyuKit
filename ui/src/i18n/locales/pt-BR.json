@@ -255,6 +255,7 @@
     "accentColor": "Cor de destaque do tema",
     "accentColorDesc": "Escolha sua cor de destaque preferida para estilizar instantaneamente todos os controles e efeitos",
     "accentViolet": "Violeta",
+    "accentFuyukawa": "Neve Fuyukawa",
     "accentCyan": "Ciano Ártico",
     "accentAmber": "Âmbar Solar",
     "accentBlue": "Azul Cobalto",
@@ -3840,7 +3841,9 @@
     "actionSplitLinesQueue": "Dividir {{count}} linhas",
     "actionSplitLinesQueueTip": "Dividir {{count}} linhas não vazias na fila de colagem",
     "queueHotkeyAutoFill": "Fila de colagem: preenchimento automático com Tab",
-    "actionPinImageWithShortcut": "Fixar ({{shortcut}})"
+    "actionPinImageWithShortcut": "Fixar ({{shortcut}})",
+    "expandDetailPane": "Expandir painel de visualização e ações",
+    "collapseDetailPane": "Alternar para o modo compacto de coluna única"
   },
   "clipboardPage": {
     "overviewGroup": "Histórico Persistente da Área de Transferência",

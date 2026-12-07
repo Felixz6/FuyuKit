@@ -255,6 +255,7 @@
     "accentColor": "Colore principale del tema",
     "accentColorDesc": "Seleziona il colore principale preferito per personalizzare all'istante tutti i controlli e gli effetti luminosi",
     "accentViolet": "Viola",
+    "accentFuyukawa": "Neve Fuyukawa",
     "accentCyan": "Ciano artico",
     "accentAmber": "Ambra solare",
     "accentBlue": "Blu cobalto",
@@ -3840,7 +3841,9 @@
     "actionSplitLinesQueue": "Dividi {{count}} righe",
     "actionSplitLinesQueueTip": "Dividi {{count}} righe non vuote nella coda di incollaggio",
     "queueHotkeyAutoFill": "Coda di incollaggio: Compilazione automatica Tab con un clic",
-    "actionPinImageWithShortcut": "Appunta ({{shortcut}})"
+    "actionPinImageWithShortcut": "Appunta ({{shortcut}})",
+    "expandDetailPane": "Espandi riquadro anteprima e azioni",
+    "collapseDetailPane": "Passa alla modalità compatta a colonna singola"
   },
   "clipboardPage": {
     "overviewGroup": "Cronologia Appunti persistente",

@@ -14,13 +14,10 @@
   gap: 16px;
   padding: 22px 24px 18px;
   margin-bottom: 24px;
-  border-radius: 12px;
-  background-color: var(--card-bg);
-  background-image: radial-gradient(
-    420px 140px at 8% -20%,
-    color-mix(in srgb, var(--primary) 8%, transparent) 0%,
-    transparent 70%
-  );
+  border-radius: 18px;
+  background: var(--glass-sheen), var(--card-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid var(--card-border);
   box-shadow: var(--shadow-sm), var(--card-highlight);
   overflow: hidden;
@@ -319,8 +316,10 @@
   flex-direction: column;
   gap: 12px;
   padding: 16px;
-  border-radius: 12px;
-  background: var(--card-bg);
+  border-radius: 18px;
+  background: var(--glass-sheen), var(--card-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid var(--card-border);
   box-shadow: var(--shadow-sm), var(--card-highlight);
 }
@@ -490,29 +489,22 @@
   justify-content: space-between;
   gap: 14px;
   padding: 16px 18px;
-  border-radius: 12px;
-  background-color: var(--card-bg);
-  background-image: radial-gradient(
-    320px 120px at 96% 0%,
-    color-mix(in srgb, var(--primary) 9%, transparent) 0%,
-    transparent 74%
-  );
-  border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--card-border));
+  border-radius: 18px;
+  background: var(--glass-sheen), var(--card-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--card-border);
   box-shadow: var(--shadow-sm), var(--card-highlight);
   box-sizing: border-box;
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .about-portal-card:hover {
-  border-color: color-mix(in srgb, var(--primary) 40%, var(--card-border));
+  border-color: color-mix(in srgb, var(--primary) 34%, var(--card-border));
 }
 
 .about-stats-card {
-  background-image: radial-gradient(
-    320px 120px at 96% 0%,
-    color-mix(in srgb, var(--primary) 7%, color-mix(in srgb, var(--success) 5%, transparent)) 0%,
-    transparent 74%
-  );
+  background: var(--glass-sheen), var(--card-bg);
 }
 
 .about-portal-card__main {
@@ -602,8 +594,10 @@
 
 /* ── 可折叠技术栈卡片 ──────────────────────────────────────────────────────── */
 .about-tech-details {
-  border-radius: 12px;
-  background: var(--card-bg);
+  border-radius: 18px;
+  background: var(--glass-sheen), var(--card-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid var(--card-border);
   box-shadow: var(--shadow-sm), var(--card-highlight);
   overflow: hidden;

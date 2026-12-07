@@ -34,12 +34,13 @@ import {
 import './TitleBar.css';
 
 const ACCENT_PRESETS = [
-  { id: 'blue',   labelKey: 'general.accentBlue',   color: '#3b82f6' },
-  { id: 'cyan',   labelKey: 'general.accentCyan',   color: '#06b6d4' },
-  { id: 'amber',  labelKey: 'general.accentAmber',  color: '#f59e0b' },
-  { id: 'mint',   labelKey: 'general.accentMint',   color: '#10b981' },
-  { id: 'coral',  labelKey: 'general.accentCoral',  color: '#f43f5e' },
-  { id: 'violet', labelKey: 'general.accentViolet', color: '#8b5cf6' },
+  { id: 'blue',     labelKey: 'general.accentBlue',     color: '#007aff' },
+  { id: 'cyan',     labelKey: 'general.accentCyan',     color: '#06b6d4' },
+  { id: 'amber',    labelKey: 'general.accentAmber',    color: '#f59e0b' },
+  { id: 'mint',     labelKey: 'general.accentMint',     color: '#10b981' },
+  { id: 'coral',    labelKey: 'general.accentCoral',    color: '#f43f5e' },
+  { id: 'violet',   labelKey: 'general.accentViolet',   color: '#8b5cf6' },
+  { id: 'fuyukawa', labelKey: 'general.accentFuyukawa', color: '#e07a9f' },
 ] as const;
 
 export interface TitleBarProps {

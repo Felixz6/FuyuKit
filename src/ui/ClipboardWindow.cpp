@@ -770,7 +770,7 @@ bool ClipboardWindow::captureCurrentBoundsAsFixed() {
     const unsigned dpi = tools3000::core::dpi::effectiveDpiForMonitor(mon);
     const float scale = tools3000::core::dpi::scaleForDpi(dpi);
 
-    const int dipW = std::clamp(static_cast<int>(std::lround(physW / scale)), 560, 2400);
+    const int dipW = std::clamp(static_cast<int>(std::lround(physW / scale)), 360, 2400);
     const int dipH = std::clamp(static_cast<int>(std::lround(physH / scale)), 420, 1600);
     const int availW = (std::max)(1, static_cast<int>(work.right - work.left) - physW);
     const int availH = (std::max)(1, static_cast<int>(work.bottom - work.top) - physH);
@@ -813,8 +813,8 @@ void ClipboardWindow::resetPlacementToDefault() {
     auto& mgr = tools3000::clipboard::ClipboardManager::instance();
     auto s = mgr.getSettings();
     s.windowPositionMode = "follow_mouse";
-    s.windowWidthDip = 760;
-    s.windowHeightDip = 560;
+    s.windowWidthDip = 400;
+    s.windowHeightDip = 600;
     s.hasFixedAnchor = false;
     s.fixedX = 0;
     s.fixedY = 0;
@@ -837,6 +837,55 @@ void ClipboardWindow::applyPlacementSettingsNow() {
     if (!m_hwnd || !IsWindow(m_hwnd)) return;
     if (isVisible()) {
         updatePlacement();
+    }
+    notifyWindowStateToWeb();
+}
+
+void ClipboardWindow::setWindowWidthDip(int widthDip) {
+    const int clampedDip = std::clamp(widthDip, 360, 2400);
+    auto& mgr = tools3000::clipboard::ClipboardManager::instance();
+    auto s = mgr.getSettings();
+    s.windowWidthDip = clampedDip;
+    mgr.updateSettings(s);
+
+    if (!m_hwnd || !IsWindow(m_hwnd)) {
+        notifyWindowStateToWeb();
+        return;
+    }
+
+    if (IsZoomed(m_hwnd)) {
+        ShowWindow(m_hwnd, SW_RESTORE);
+        m_maximized = false;
+    }
+
+    RECT rc{};
+    if (GetWindowRect(m_hwnd, &rc)) {
+        HMONITOR mon = MonitorFromWindow(m_hwnd, MONITOR_DEFAULTTONEAREST);
+        if (!mon) mon = tools3000::core::dpi::activeMonitor();
+        const RECT work = tools3000::core::dpi::workArea(mon);
+        const unsigned dpi = tools3000::core::dpi::effectiveDpiForMonitor(mon);
+        const float scale = tools3000::core::dpi::scaleForDpi(dpi);
+        const int workW = (std::max)(360, static_cast<int>(work.right - work.left));
+        const int newPhysW = std::clamp(tools3000::core::dpi::scaleMetric(clampedDip, scale),
+                                        tools3000::core::dpi::scaleMetric(360, scale), workW);
+        const int curPhysH = rc.bottom - rc.top;
+        // 锚定窗口左边缘不动向右展开/收起详情翼，与 WebView2 左上角 (0,0) 表面坐标系完全重合，彻底杜绝 DWM 错位闪跳
+        int newLeft = rc.left;
+        if (newLeft + newPhysW > work.right) {
+            newLeft = work.right - newPhysW;
+        }
+        if (newLeft < work.left) {
+            newLeft = work.left;
+        }
+        const HWND zInsertAfter = (m_pinned || !m_focusActivated.load(std::memory_order_acquire)) ? HWND_TOPMOST : HWND_TOP;
+        SetWindowPos(m_hwnd, zInsertAfter, newLeft, rc.top, newPhysW, curPhysH, SWP_NOACTIVATE);
+        if (m_controller) {
+            RECT clientRc{};
+            GetClientRect(m_hwnd, &clientRc);
+            m_controller->put_Bounds(clientRc);
+        }
+        tools3000::core::WinUtils::applyUniversalRoundedCorners(
+            m_hwnd, newPhysW, curPhysH, tools3000::core::dpi::scaleMetric(16, scale));
     }
     notifyWindowStateToWeb();
 }
@@ -916,8 +965,8 @@ bool ClipboardWindow::createWindow(HINSTANCE hInstance) {
         LR_DEFAULTCOLOR | LR_SHARED));
     RegisterClassExW(&wc);
 
-    const int targetW = tools3000::core::dpi::scaleMetric(760, scale);
-    const int targetH = tools3000::core::dpi::scaleMetric(560, scale);
+    const int targetW = tools3000::core::dpi::scaleMetric(400, scale);
+    const int targetH = tools3000::core::dpi::scaleMetric(600, scale);
     const int x = work.left + (work.right - work.left - targetW) / 2;
     const int y = work.top + static_cast<int>((work.bottom - work.top - targetH) * 0.38);
 
@@ -1295,6 +1344,19 @@ void ClipboardWindow::initializeWebView2() {
                                                 sendReply({{"success", true}, {"pinned", m_pinned}, {"maximized", m_maximized}});
                                                 return S_OK;
                                             }
+                                            if (method == "clipboard.setWindowWidthDip") {
+                                                const auto params = parsed.value("params", json::object());
+                                                const int targetWidthDip = params.value("widthDip", 400);
+                                                sendReply({{"success", true}, {"widthDip", std::clamp(targetWidthDip, 360, 2400)}});
+                                                if (generation == m_generation.load()) {
+                                                    tools3000::core::MainThreadDispatcher::instance().post([this, generation, targetWidthDip]() {
+                                                        if (generation == m_generation.load()) {
+                                                            setWindowWidthDip(targetWidthDip);
+                                                        }
+                                                    });
+                                                }
+                                                return S_OK;
+                                            }
                                             if (method == "clipboard.toggleMaximize") {
                                                 const bool targetMax = (m_hwnd && IsWindow(m_hwnd)) ? !IsZoomed(m_hwnd) : !m_maximized;
                                                 sendReply({{"success", true}, {"pinned", m_pinned}, {"maximized", targetMax}});
@@ -1519,7 +1581,7 @@ LRESULT CALLBACK ClipboardWindow::windowProc(HWND hwnd, UINT uMsg, WPARAM wParam
                 auto* mmi = reinterpret_cast<MINMAXINFO*>(lParam);
                 if (mmi) {
                     const float scale = tools3000::core::dpi::scaleForWindow(hwnd);
-                    mmi->ptMinTrackSize.x = tools3000::core::dpi::scaleMetric(560, scale);
+                    mmi->ptMinTrackSize.x = tools3000::core::dpi::scaleMetric(360, scale);
                     mmi->ptMinTrackSize.y = tools3000::core::dpi::scaleMetric(420, scale);
                 }
                 return 0;
@@ -1574,7 +1636,7 @@ LRESULT CALLBACK ClipboardWindow::windowProc(HWND hwnd, UINT uMsg, WPARAM wParam
                         const float scale = tools3000::core::dpi::scaleForDpi(dpi);
                         const int physW = rc.right - rc.left;
                         const int physH = rc.bottom - rc.top;
-                        const int dipW = std::clamp(static_cast<int>(std::lround(physW / scale)), 560, 2400);
+                        const int dipW = std::clamp(static_cast<int>(std::lround(physW / scale)), 360, 2400);
                         const int dipH = std::clamp(static_cast<int>(std::lround(physH / scale)), 420, 1600);
 
                         if (s.windowPositionMode == "remember_last") {

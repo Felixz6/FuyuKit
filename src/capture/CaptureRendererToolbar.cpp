@@ -149,11 +149,21 @@ void CaptureRenderer::drawToolbar(const D2D1_RECT_F& selectionRect, CaptureState
     m_renderTarget->CreateSolidColorBrush(pal.accentBorder, activeBorderBrush.GetAddressOf());
     m_renderTarget->CreateSolidColorBrush(pal.accentText, activeIconBrush.GetAddressOf());
 
-    // 完成按钮：立体翡翠绿胶囊与内高光
-    m_renderTarget->CreateSolidColorBrush(D2D1::ColorF(0.06f, 0.72f, 0.45f, 0.96f), confirmBrush.GetAddressOf());
-    m_renderTarget->CreateSolidColorBrush(D2D1::ColorF(0.05f, 0.64f, 0.39f, 1.0f), confirmHoverBrush.GetAddressOf());
+    // 完成按钮：随当前主题强调色自适应的立体微晶胶囊与内高光
+    const float accentLum = 0.2126f * pal.accent.r + 0.7152f * pal.accent.g + 0.0722f * pal.accent.b;
+    const D2D1_COLOR_F confirmBaseColor = D2D1::ColorF(pal.accent.r, pal.accent.g, pal.accent.b, 0.96f);
+    const D2D1_COLOR_F confirmHoverColor = D2D1::ColorF(
+        std::clamp(pal.accent.r * 0.90f, 0.0f, 1.0f),
+        std::clamp(pal.accent.g * 0.90f, 0.0f, 1.0f),
+        std::clamp(pal.accent.b * 0.90f, 0.0f, 1.0f),
+        1.0f);
+    const D2D1_COLOR_F confirmIconColor = accentLum > 0.72f
+        ? D2D1::ColorF(15.0f / 255.0f, 23.0f / 255.0f, 42.0f / 255.0f, 0.96f)
+        : D2D1::ColorF(1.0f, 1.0f, 1.0f, 1.0f);
+    m_renderTarget->CreateSolidColorBrush(confirmBaseColor, confirmBrush.GetAddressOf());
+    m_renderTarget->CreateSolidColorBrush(confirmHoverColor, confirmHoverBrush.GetAddressOf());
     m_renderTarget->CreateSolidColorBrush(D2D1::ColorF(1.0f, 1.0f, 1.0f, 0.28f), confirmHighlightBrush.GetAddressOf());
-    m_renderTarget->CreateSolidColorBrush(D2D1::ColorF(1.0f, 1.0f, 1.0f, 1.0f), confirmIconBrush.GetAddressOf());
+    m_renderTarget->CreateSolidColorBrush(confirmIconColor, confirmIconBrush.GetAddressOf());
 
     m_renderTarget->CreateSolidColorBrush(pal.dangerSoftBg, dangerHoverBrush.GetAddressOf());
     m_renderTarget->CreateSolidColorBrush(pal.dangerText, dangerIconBrush.GetAddressOf());
@@ -514,18 +524,38 @@ void CaptureRenderer::drawToolbar(const D2D1_RECT_F& selectionRect, CaptureState
 
                 if (isConfirm) {
                     const bool isRecordStart = (button.command == ToolbarCommand::RecordStartConfirm);
-                    // 录制启动采用温润珊瑚绯红微晶胶囊，截图确认保持翡翠绿微晶胶囊
+                    // 录制启动采用温润珊瑚绯红微晶胶囊，截图确认跟随主题强调色生成微晶立体胶囊
+                    const D2D1_COLOR_F accentTop = isHovered
+                        ? D2D1::ColorF(
+                            std::clamp(pal.accent.r * 0.96f + 0.04f, 0.0f, 1.0f),
+                            std::clamp(pal.accent.g * 0.96f + 0.04f, 0.0f, 1.0f),
+                            std::clamp(pal.accent.b * 0.96f + 0.04f, 0.0f, 1.0f),
+                            1.0f)
+                        : D2D1::ColorF(
+                            std::clamp(pal.accent.r * 0.94f + 0.06f, 0.0f, 1.0f),
+                            std::clamp(pal.accent.g * 0.94f + 0.06f, 0.0f, 1.0f),
+                            std::clamp(pal.accent.b * 0.94f + 0.06f, 0.0f, 1.0f),
+                            0.98f);
+                    const D2D1_COLOR_F accentBot = isHovered
+                        ? D2D1::ColorF(
+                            std::clamp(pal.accent.r * 0.82f, 0.0f, 1.0f),
+                            std::clamp(pal.accent.g * 0.82f, 0.0f, 1.0f),
+                            std::clamp(pal.accent.b * 0.82f, 0.0f, 1.0f),
+                            1.0f)
+                        : D2D1::ColorF(
+                            std::clamp(pal.accent.r * 0.88f, 0.0f, 1.0f),
+                            std::clamp(pal.accent.g * 0.88f, 0.0f, 1.0f),
+                            std::clamp(pal.accent.b * 0.88f, 0.0f, 1.0f),
+                            0.98f);
                     D2D1_GRADIENT_STOP cStops[2] = {
                         {0.0f, isRecordStart
                             ? (isHovered ? D2D1::ColorF(251.0f / 255.0f, 75.0f / 255.0f, 102.0f / 255.0f, 1.0f)
                                          : D2D1::ColorF(244.0f / 255.0f, 63.0f / 255.0f, 94.0f / 255.0f, 0.96f))
-                            : (isHovered ? D2D1::ColorF(0.08f, 0.76f, 0.47f, 1.0f)
-                                         : D2D1::ColorF(0.10f, 0.80f, 0.50f, 0.98f))},
+                            : accentTop},
                         {1.0f, isRecordStart
                             ? (isHovered ? D2D1::ColorF(216.0f / 255.0f, 24.0f / 255.0f, 66.0f / 255.0f, 1.0f)
                                          : D2D1::ColorF(225.0f / 255.0f, 29.0f / 255.0f, 72.0f / 255.0f, 0.96f))
-                            : (isHovered ? D2D1::ColorF(0.03f, 0.58f, 0.35f, 1.0f)
-                                         : D2D1::ColorF(0.04f, 0.64f, 0.39f, 0.98f))}
+                            : accentBot}
                     };
                     ComPtr<ID2D1GradientStopCollection> cStopCol;
                     ComPtr<ID2D1LinearGradientBrush> cGrad;

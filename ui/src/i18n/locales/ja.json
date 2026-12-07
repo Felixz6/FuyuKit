@@ -255,6 +255,7 @@
     "accentColor": "アクセントカラー",
     "accentColorDesc": "好みのアクセントカラーを選択し、全コントロールと光彩エフェクトへ即座に反映します",
     "accentViolet": "バイオレット",
+    "accentFuyukawa": "冬川スノー",
     "accentCyan": "アークティックシアン",
     "accentAmber": "ソーラーアンバー",
     "accentBlue": "コバルトブルー",
@@ -3840,7 +3841,9 @@
     "actionSplitLinesQueue": "{{count}} 行に分割",
     "actionSplitLinesQueueTip": "{{count}} 行の非空行を行ごとに貼り付けキューへ投入",
     "queueHotkeyAutoFill": "ペーストキュー：ワンクリック Tab 連続入力",
-    "actionPinImageWithShortcut": "ピン留め ({{shortcut}})"
+    "actionPinImageWithShortcut": "ピン留め ({{shortcut}})",
+    "expandDetailPane": "プレビューと操作パネルを展開",
+    "collapseDetailPane": "コンパクトな1列モードに切り替え"
   },
   "clipboardPage": {
     "overviewGroup": "永続クリップボード履歴",

@@ -255,6 +255,7 @@
     "accentColor": "Theme Accent Color",
     "accentColorDesc": "Select your preferred brand accent color to instantly style all controls and glowing effects",
     "accentViolet": "Violet",
+    "accentFuyukawa": "Fuyukawa Snow",
     "accentCyan": "Arctic Cyan",
     "accentAmber": "Solar Amber",
     "accentBlue": "Cobalt Blue",
@@ -3840,7 +3841,9 @@
     "actionSplitLinesQueue": "Split {{count}} Lines",
     "actionSplitLinesQueueTip": "Split {{count}} non-empty lines into Paste Queue",
     "queueHotkeyAutoFill": "Paste Queue: One-Click Tab Auto-Fill",
-    "actionPinImageWithShortcut": "Pin ({{shortcut}})"
+    "actionPinImageWithShortcut": "Pin ({{shortcut}})",
+    "expandDetailPane": "Expand preview & actions pane",
+    "collapseDetailPane": "Switch to compact single-column mode"
   },
   "clipboardPage": {
     "overviewGroup": "Persistent Clipboard History",

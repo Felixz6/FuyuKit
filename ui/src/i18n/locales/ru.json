@@ -255,6 +255,7 @@
     "accentColor": "Акцентный цвет темы",
     "accentColorDesc": "Выберите акцентный цвет для мгновенного обновления элементов управления и подсветки",
     "accentViolet": "Фиолетовый",
+    "accentFuyukawa": "Снег Фуюкава",
     "accentCyan": "Арктический циан",
     "accentAmber": "Солнечный янтарь",
     "accentBlue": "Кобальтовый синий",
@@ -3840,7 +3841,9 @@
     "actionSplitLinesQueue": "По строкам ({{count}})",
     "actionSplitLinesQueueTip": "Разбить {{count}} непустых строк в очередь вставки",
     "queueHotkeyAutoFill": "Очередь вставки: автозаполнение с Tab",
-    "actionPinImageWithShortcut": "Закрепить ({{shortcut}})"
+    "actionPinImageWithShortcut": "Закрепить ({{shortcut}})",
+    "expandDetailPane": "Развернуть панель просмотра и действий",
+    "collapseDetailPane": "Переключиться в компактный одноколоночный режим"
   },
   "clipboardPage": {
     "overviewGroup": "Постоянная история буфера обмена",

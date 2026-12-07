@@ -68,8 +68,8 @@ public:
 
     struct PlacementInput {
         std::string mode = "follow_mouse";  // "follow_mouse" | "remember_last" | "fixed"
-        int widthDip = 760;
-        int heightDip = 560;
+        int widthDip = 400;
+        int heightDip = 600;
         bool hasAnchor = false;
         int anchorX = 0;
         int anchorY = 0;
@@ -94,7 +94,7 @@ public:
         const std::string& activeMonitorDevice) noexcept {
         ResolvedPlacement out{};
         if (monitors.empty()) {
-            out.rect = RECT{100, 100, 100 + std::clamp(input.widthDip, 560, 2400),
+            out.rect = RECT{100, 100, 100 + std::clamp(input.widthDip, 360, 2400),
                             100 + std::clamp(input.heightDip, 420, 1600)};
             out.targetDpi = 96;
             return out;
@@ -146,12 +146,12 @@ public:
         const RECT work = targetMon->workArea;
         const unsigned dpi = (targetMon->dpi >= 72) ? targetMon->dpi : 96u;
         const float scale = tools3000::core::dpi::scaleForDpi(dpi);
-        const int minW = tools3000::core::dpi::scaleMetric(560, scale);
+        const int minW = tools3000::core::dpi::scaleMetric(360, scale);
         const int minH = tools3000::core::dpi::scaleMetric(420, scale);
         const int workW = (std::max)(minW, static_cast<int>(work.right - work.left));
         const int workH = (std::max)(minH, static_cast<int>(work.bottom - work.top));
 
-        const int desiredDipW = std::clamp(input.widthDip, 560, 2400);
+        const int desiredDipW = std::clamp(input.widthDip, 360, 2400);
         const int desiredDipH = std::clamp(input.heightDip, 420, 1600);
         int targetW = std::clamp(tools3000::core::dpi::scaleMetric(desiredDipW, scale), minW, workW);
         int targetH = std::clamp(tools3000::core::dpi::scaleMetric(desiredDipH, scale), minH, workH);
@@ -192,8 +192,11 @@ public:
     /// 在「固定当前位置与大小」与「跟随当前显示器」之间一键切换（供浮窗标题栏按钮调用）
     bool toggleFixedPlacement();
 
-    /// 重置剪贴板窗口位置与尺寸为出厂默认（760x560 DIP + 跟随当前显示器）
+    /// 重置剪贴板窗口位置与尺寸为出厂默认（400x600 DIP 紧凑单列 + 跟随当前显示器）
     void resetPlacementToDefault();
+
+    /// 平滑调整剪贴板窗口逻辑宽度（用于单列窄窗与双栏详情模式一键切换）
+    void setWindowWidthDip(int widthDip);
 
     /// 当设置页修改了位置模式/固定坐标/尺寸后，若窗口正可见则立即实时生效
     void applyPlacementSettingsNow();

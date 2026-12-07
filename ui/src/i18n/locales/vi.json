@@ -255,6 +255,7 @@
     "accentColor": "Màu nhấn chủ đề",
     "accentColorDesc": "Chọn màu nhấn thương hiệu yêu thích để áp dụng ngay cho mọi điều khiển và hiệu ứng phát sáng",
     "accentViolet": "Tím Violet",
+    "accentFuyukawa": "Tuyết Fuyukawa",
     "accentCyan": "Xanh lơ Bắc Cực",
     "accentAmber": "Vàng hổ phách",
     "accentBlue": "Xanh Cobalt",
@@ -3840,7 +3841,9 @@
     "actionSplitLinesQueue": "Tách {{count}} dòng",
     "actionSplitLinesQueueTip": "Tách {{count}} dòng không trống thành các mục riêng vào Hàng đợi dán",
     "queueHotkeyAutoFill": "Hàng đợi dán: Tự động điền Tab một lần nhấp",
-    "actionPinImageWithShortcut": "Ghim ảnh ({{shortcut}})"
+    "actionPinImageWithShortcut": "Ghim ảnh ({{shortcut}})",
+    "expandDetailPane": "Mở rộng bảng xem trước và thao tác",
+    "collapseDetailPane": "Chuyển sang chế độ một cột gọn nhẹ"
   },
   "clipboardPage": {
     "overviewGroup": "Lịch sử Bảng nhớ tạm bền vững",

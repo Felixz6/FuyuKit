@@ -3636,7 +3636,7 @@ void MessageBridge::registerBuiltinHandlers() {
             "systemLanguage", "rawSystemLanguage", "resolvedLanguage"
         };
         static const std::unordered_set<std::string> accents = {
-            "violet", "cyan", "amber", "blue", "mint", "coral"
+            "violet", "cyan", "amber", "blue", "mint", "coral", "fuyukawa"
         };
         if (!params.is_object() || params.empty()) {
             return {{"success", false}, {"error", "no settings supplied"}};

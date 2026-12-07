@@ -255,6 +255,7 @@
     "accentColor": "Color de énfasis",
     "accentColorDesc": "Elige tu color de énfasis preferido para aplicarlo al instante en controles y reflejos",
     "accentViolet": "Violeta",
+    "accentFuyukawa": "Nieve Fuyukawa",
     "accentCyan": "Cian ártico",
     "accentAmber": "Ámbar solar",
     "accentBlue": "Azul cobalto",
@@ -3840,7 +3841,9 @@
     "actionSplitLinesQueue": "Dividir {{count}} líneas",
     "actionSplitLinesQueueTip": "Dividir {{count}} líneas no vacías en la cola de pegado",
     "queueHotkeyAutoFill": "Cola de pegado: autorrelleno con Tab",
-    "actionPinImageWithShortcut": "Fijar ({{shortcut}})"
+    "actionPinImageWithShortcut": "Fijar ({{shortcut}})",
+    "expandDetailPane": "Expandir panel de vista previa y acciones",
+    "collapseDetailPane": "Cambiar al modo compacto de una columna"
   },
   "clipboardPage": {
     "overviewGroup": "Historial Persistente del Portapapeles",

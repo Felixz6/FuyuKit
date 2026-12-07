@@ -45,6 +45,7 @@ import {
   isEscapeKeyEvent,
 } from './utils/settingsEscapePolicy';
 import { AppToaster } from './components/AppToaster';
+import { initLensMotion } from './utils/lensMotion';
 import { useTranslation } from 'react-i18next';
 import './App.css';
 
@@ -224,6 +225,9 @@ function App() {
       // 忽略本地存储保存异常
     }
   }, []);
+
+  // 挂载 Lens 液态阻尼弹簧与方向性光学反光引擎（静止自动停帧，0 空载 CPU/GPU）
+  useEffect(() => initLensMotion(), []);
 
   // 响应宿主 SettingsWindow::navigateTo("/about") 驱动的 Hash 路由直达，并在消费后清理 hash 保障二次点击仍可触发
   useEffect(() => {

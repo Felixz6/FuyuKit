@@ -983,8 +983,8 @@ bool ClipboardManager::initialize(HINSTANCE hInstance, const std::filesystem::pa
         loaded.windowPositionMode != "fixed") {
         loaded.windowPositionMode = "follow_mouse";
     }
-    loaded.windowWidthDip = std::clamp(cfg.get<int>("/clipboard/windowWidthDip", 760), 560, 2400);
-    loaded.windowHeightDip = std::clamp(cfg.get<int>("/clipboard/windowHeightDip", 560), 420, 1600);
+    loaded.windowWidthDip = std::clamp(cfg.get<int>("/clipboard/windowWidthDip", 400), 360, 2400);
+    loaded.windowHeightDip = std::clamp(cfg.get<int>("/clipboard/windowHeightDip", 600), 420, 1600);
     loaded.hasFixedAnchor = cfg.get<bool>("/clipboard/hasFixedAnchor", false);
     loaded.fixedX = cfg.get<int>("/clipboard/fixedX", 0);
     loaded.fixedY = cfg.get<int>("/clipboard/fixedY", 0);
@@ -1184,7 +1184,7 @@ bool ClipboardManager::updateSettings(const ClipboardSettings& next) {
         clamped.windowPositionMode != "fixed") {
         clamped.windowPositionMode = "follow_mouse";
     }
-    clamped.windowWidthDip = std::clamp(clamped.windowWidthDip, 560, 2400);
+    clamped.windowWidthDip = std::clamp(clamped.windowWidthDip, 360, 2400);
     clamped.windowHeightDip = std::clamp(clamped.windowHeightDip, 420, 1600);
     clamped.fixedRelX = std::clamp(clamped.fixedRelX, 0.0, 1.0);
     clamped.fixedRelY = std::clamp(clamped.fixedRelY, 0.0, 1.0);

@@ -255,6 +255,7 @@
     "accentColor": "Kolor akcentu motywu",
     "accentColorDesc": "Wybierz preferowany kolor akcentu, aby natychmiast dopasować wygląd wszystkich kontrolek i efektów poświaty",
     "accentViolet": "Fiolet",
+    "accentFuyukawa": "Śnieg Fuyukawa",
     "accentCyan": "Arktyczny cyjan",
     "accentAmber": "Słoneczny bursztyn",
     "accentBlue": "Kobaltowy błękit",
@@ -3840,7 +3841,9 @@
     "actionSplitLinesQueue": "Podziel wiersze ({{count}})",
     "actionSplitLinesQueueTip": "Podziel niepuste wiersze ({{count}}) na osobne elementy w kolejce wklejania",
     "queueHotkeyAutoFill": "Kolejka wklejania: Automatyczne wypełnianie z Tab",
-    "actionPinImageWithShortcut": "Przypnij obraz ({{shortcut}})"
+    "actionPinImageWithShortcut": "Przypnij obraz ({{shortcut}})",
+    "expandDetailPane": "Rozwiń panel podglądu i akcji",
+    "collapseDetailPane": "Przełącz na kompaktowy tryb jednokolumnowy"
   },
   "clipboardPage": {
     "overviewGroup": "Trwała historia Schowka",

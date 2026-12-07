@@ -61,8 +61,11 @@ import {
   Plus,
   Split,
   ArrowRightToLine,
+  PanelLeftOpen,
+  PanelLeftClose,
 } from 'lucide-react';
 import { CodeBadge } from './components/UIKit';
+import { initLensMotion } from './utils/lensMotion';
 import {
   applyClipboardItemClick,
   applyClipboardSelectAll,
@@ -186,18 +189,9 @@ type FilterKind = 'all' | 'pinned' | 'text' | 'image' | 'files' | 'color';
 type MergeSeparator = '\n' | '\n\n' | ' ';
 
 const BLOBS_BASE_URL = 'https://clipboard-blobs.tools3000.local/';
-const THUMB_DIMENSION_THRESHOLD = 360;
 
 function buildClipboardBlobUrl(imageFile: string): string {
   return `${BLOBS_BASE_URL}${encodeURIComponent(imageFile)}`;
-}
-
-function buildClipboardThumbUrl(imageFile: string, width: number, height: number): string {
-  if ((width > THUMB_DIMENSION_THRESHOLD || height > THUMB_DIMENSION_THRESHOLD) && /\.png$/i.test(imageFile)) {
-    const thumbFile = `${imageFile.slice(0, -4)}_thumb.jpg`;
-    return `${BLOBS_BASE_URL}${encodeURIComponent(thumbFile)}`;
-  }
-  return buildClipboardBlobUrl(imageFile);
 }
 
 function formatBytesCompact(bytes: number): string {
@@ -239,6 +233,21 @@ export const ClipboardApp: FC = () => {
   const [loading, setLoading] = useState(false);
   const [windowPinned, setWindowPinned] = useState(false);
   const [windowMaximized, setWindowMaximized] = useState(false);
+  const [isCompactMode, setIsCompactMode] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 620 : true,
+  );
+
+  useEffect(() => {
+    return initLensMotion();
+  }, []);
+
+  useEffect(() => {
+    const onResize = () => {
+      setIsCompactMode(window.innerWidth < 620);
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
   const [fixedPlacementLocked, setFixedPlacementLocked] = useState(false);
   const [boundsLocked, setBoundsLocked] = useState(false);
   const [hidePinnedInOtherCategories, setHidePinnedInOtherCategories] = useState(false);
@@ -837,6 +846,15 @@ export const ClipboardApp: FC = () => {
       // 静默兜底
     }
   }, []);
+
+  const handleToggleDetailPane = useCallback(async () => {
+    const nextWidthDip = isCompactMode ? 780 : 400;
+    try {
+      await bridgeRequest('clipboard.setWindowWidthDip', { widthDip: nextWidthDip }, { silent: true });
+    } catch {
+      // 静默兜底
+    }
+  }, [isCompactMode]);
 
   const handleHeaderMouseDown = useCallback((e: ReactMouseEvent<HTMLElement>) => {
     if (boundsLocked || e.button !== 0 || e.detail >= 2) return;
@@ -1590,7 +1608,7 @@ export const ClipboardApp: FC = () => {
 
   return (
     <div
-      className={`clip-popup${windowMaximized ? ' clip-popup--maximized' : ''}${boundsLocked ? ' clip-popup--locked' : ''}`}
+      className={`clip-popup${isCompactMode ? ' clip-popup--compact' : ''}${windowMaximized ? ' clip-popup--maximized' : ''}${boundsLocked ? ' clip-popup--locked' : ''}`}
       onKeyDown={handleKeyDown}
     >
       {!windowMaximized && !boundsLocked && (
@@ -1606,6 +1624,8 @@ export const ClipboardApp: FC = () => {
         </>
       )}
 
+      <div className="clip-popup__shell">
+        <div className="clip-popup__main-pane">
       <header
         className="clip-popup__header"
         onMouseDown={handleHeaderMouseDown}
@@ -1641,6 +1661,29 @@ export const ClipboardApp: FC = () => {
         </div>
 
         <div className="clip-popup__win-controls">
+          <button
+            type="button"
+            className={`clip-popup__win-btn${!isCompactMode ? ' clip-popup__win-btn--pinned' : ''}`}
+            onClick={() => void handleToggleDetailPane()}
+            aria-pressed={!isCompactMode}
+            title={
+              isCompactMode
+                ? t('clipboard.expandDetailPane', 'Expand preview & actions pane')
+                : t('clipboard.collapseDetailPane', 'Switch to compact single-column mode')
+            }
+            aria-label={
+              isCompactMode
+                ? t('clipboard.expandDetailPane', 'Expand preview & actions pane')
+                : t('clipboard.collapseDetailPane', 'Switch to compact single-column mode')
+            }
+          >
+            {isCompactMode ? (
+              <PanelLeftOpen size={15} strokeWidth={2} aria-hidden="true" />
+            ) : (
+              <PanelLeftClose size={15} strokeWidth={2.2} aria-hidden="true" />
+            )}
+          </button>
+
           <button
             type="button"
             className={`clip-popup__win-btn${fixedPlacementLocked ? ' clip-popup__win-btn--pinned' : ''}`}
@@ -1803,7 +1846,8 @@ export const ClipboardApp: FC = () => {
         </div>
       </div>
 
-      {/* 自定义收藏分组栏 */}
+      {/* 自定义收藏分组栏（仅在存在自建分组或正在新建时显示，避免展开时列表跳动） */}
+      {(groups.length > 0 || creatingGroup) && (
       <div className="clip-popup__groups-bar" onMouseDown={handleHeaderMouseDown}>
         <button
           type="button"
@@ -1935,6 +1979,7 @@ export const ClipboardApp: FC = () => {
           </button>
         )}
       </div>
+      )}
 
       {/* 粘贴队列实时控制条（录制中或队列非空时展示） */}
       {queueState.active && (
@@ -2178,8 +2223,7 @@ export const ClipboardApp: FC = () => {
         </div>
       )}
 
-      <main className="clip-popup__body">
-        <section className="clip-popup__list" role="listbox" aria-label={t('clipboard.listAria', 'Clipboard history list')}>
+      <section className="clip-popup__list" role="listbox" aria-label={t('clipboard.listAria', 'Clipboard history list')}>
           {items.length === 0 ? (
             <div className="clip-popup__empty">
               <ClipboardList size={28} strokeWidth={1.8} aria-hidden="true" />
@@ -2274,6 +2318,69 @@ export const ClipboardApp: FC = () => {
                       {groupLabel && <span className="clip-popup__group-tag">{groupLabel}</span>}
                     </span>
                     <span className="clip-popup__item-badges">
+                      <span
+                        className="clip-popup__item-quick-actions"
+                        data-no-item-drag="true"
+                        onMouseDown={(e) => e.stopPropagation()}
+                      >
+                        {item.kind === 'image' && (
+                          <span
+                            role="button"
+                            tabIndex={-1}
+                            className="clip-popup__quick-btn"
+                            title={t('clipboard.actionPinImage', 'Pin')}
+                            aria-label={t('clipboard.actionPinImage', 'Pin')}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void handlePinImageAction(item);
+                            }}
+                          >
+                            <StickyNote size={13} aria-hidden="true" />
+                          </span>
+                        )}
+                        <span
+                          role="button"
+                          tabIndex={-1}
+                          className={`clip-popup__quick-btn${item.pinned ? ' clip-popup__quick-btn--active' : ''}`}
+                          title={item.pinned ? t('clipboard.actionUnpin', 'Unpin') : t('clipboard.actionPin', 'Pin')}
+                          aria-label={item.pinned ? t('clipboard.actionUnpin', 'Unpin') : t('clipboard.actionPin', 'Pin')}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void handleTogglePin(item);
+                          }}
+                        >
+                          <Pin size={13} aria-hidden="true" />
+                        </span>
+                        {isCompactMode && (
+                          <span
+                            role="button"
+                            tabIndex={-1}
+                            className="clip-popup__quick-btn"
+                            title={t('clipboard.expandDetailPane', 'Expand preview & actions pane')}
+                            aria-label={t('clipboard.expandDetailPane', 'Expand preview & actions pane')}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setFocusIndexOnly(idx);
+                              void handleToggleDetailPane();
+                            }}
+                          >
+                            <PanelLeftOpen size={13} aria-hidden="true" />
+                          </span>
+                        )}
+                        <span
+                          role="button"
+                          tabIndex={-1}
+                          className="clip-popup__quick-btn clip-popup__quick-btn--danger"
+                          title={t('clipboard.actionDelete', 'Delete')}
+                          aria-label={t('clipboard.actionDelete', 'Delete')}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void handleDelete(item);
+                          }}
+                        >
+                          <Trash2 size={13} aria-hidden="true" />
+                        </span>
+                      </span>
                       {queuedPos > 0 && (
                         <span
                           className="clip-popup__queued-pill"
@@ -2284,11 +2391,12 @@ export const ClipboardApp: FC = () => {
                       )}
                       {item.copyCount > 1 && <CodeBadge>{`x${item.copyCount}`}</CodeBadge>}
                       {item.pinned && <Pin size={13} strokeWidth={2.4} className="clip-popup__pin-dot" aria-hidden="true" />}
+                      <span className="clip-popup__item-time">{formatRelativeTime(item.updatedAt)}</span>
                       <GripVertical size={13} strokeWidth={2} className="clip-popup__item-drag-grip" aria-hidden="true" />
                     </span>
                   </div>
 
-                  <div className="clip-popup__item-preview">
+                  <div className={`clip-popup__item-preview${item.kind === 'image' ? ' clip-popup__item-preview--image' : ''}`}>
                     {item.kind === 'color' && item.colorHex && (
                       <span
                         className="clip-popup__color-swatch"
@@ -2299,34 +2407,18 @@ export const ClipboardApp: FC = () => {
                     {item.kind === 'image' && item.imageFile && (
                       <img
                         className="clip-popup__thumb"
-                        src={buildClipboardThumbUrl(item.imageFile, item.imageWidth, item.imageHeight)}
+                        src={buildClipboardBlobUrl(item.imageFile)}
                         alt={item.preview}
                         loading="lazy"
                         decoding="async"
                         draggable={false}
-                        onError={(e) => {
-                          const img = e.currentTarget;
-                          if (img.dataset.fallbackApplied === '1') return;
-                          img.dataset.fallbackApplied = '1';
-                          const fullUrl = buildClipboardBlobUrl(item.imageFile);
-                          if (img.src !== fullUrl) {
-                            img.src = fullUrl;
-                          }
-                        }}
                       />
                     )}
-                    <span className="clip-popup__text-snippet">
-                      {item.kind === 'color' ? `${item.colorHex}  ${item.preview}` : item.preview}
-                    </span>
-                  </div>
-
-                  <div className="clip-popup__item-meta">
-                    <span>
-                      {item.kind === 'image'
-                        ? `${item.imageWidth}x${item.imageHeight} · ${formatBytesCompact(item.byteSize)}`
-                        : `${item.charCount} ${t('clipboard.charsUnit', 'chars')}`}
-                    </span>
-                    <span>{formatRelativeTime(item.updatedAt)}</span>
+                    {!(item.kind === 'image' && item.imageFile) && (
+                      <span className="clip-popup__text-snippet">
+                        {item.kind === 'color' ? `${item.colorHex}  ${item.preview}` : item.preview}
+                      </span>
+                    )}
                   </div>
                 </button>
               );
@@ -2334,10 +2426,27 @@ export const ClipboardApp: FC = () => {
           )}
         </section>
 
+      <footer className="clip-popup__footer">
+        <div className="clip-popup__hints">
+          <span className="clip-popup__hint">
+            <CodeBadge>Enter</CodeBadge>
+            <span>{t('clipboard.hintPaste', 'Paste')}</span>
+          </span>
+          <span className="clip-popup__hint">
+            <CodeBadge>Esc</CodeBadge>
+            <span>{t('clipboard.hintClose', 'Close')}</span>
+          </span>
+        </div>
+        <span className="clip-popup__footer-count">
+          {t('clipboard.totalCountBadge', { count: totalCount, defaultValue: `${totalCount} items` })}
+        </span>
+      </footer>
+        </div>
+
         <aside className="clip-popup__detail">
           {selectedItem ? (
             <>
-              <div className="clip-popup__detail-meta-bar">
+              <div className="clip-popup__detail-meta-bar" onMouseDown={handleHeaderMouseDown}>
                 <div className="clip-popup__detail-meta-left">
                   {renderSourceAppBadge(selectedItem.sourceApp)}
                   {selectedItem.hasRichText && (
@@ -2577,37 +2686,7 @@ export const ClipboardApp: FC = () => {
             </div>
           )}
         </aside>
-      </main>
-
-      <footer className="clip-popup__footer">
-        <div className="clip-popup__hints">
-          <span className="clip-popup__hint">
-            <CodeBadge>Alt+1..9</CodeBadge>
-            <span>{t('clipboard.hintQuickPaste', 'Quick Paste')}</span>
-          </span>
-          <span className="clip-popup__hint">
-            <CodeBadge>Enter</CodeBadge>
-            <span>{t('clipboard.hintPaste', 'Paste')}</span>
-          </span>
-          <span className="clip-popup__hint">
-            <CodeBadge>Shift+Enter</CodeBadge>
-            <span>{t('clipboard.hintPlainText', 'Plain Text')}</span>
-          </span>
-          <span className="clip-popup__hint">
-            <CodeBadge>Ctrl/Shift+Click</CodeBadge>
-            <span>{t('clipboard.hintMultiSelect', 'Multi-Select')}</span>
-          </span>
-          <span className="clip-popup__hint">
-            <CodeBadge>{t('clipboard.hintDragKey', 'Drag')}</CodeBadge>
-            <span>{t('clipboard.hintDragPaste', 'Drop to Paste')}</span>
-          </span>
-          <span className="clip-popup__hint">
-            <CodeBadge>Esc</CodeBadge>
-            <span>{t('clipboard.hintClose', 'Close')}</span>
-          </span>
-        </div>
-        <span>{t('clipboard.persistedBadge', 'Persisted Across Reboots')}</span>
-      </footer>
+      </div>
     </div>
   );
 };

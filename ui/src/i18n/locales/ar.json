@@ -255,6 +255,7 @@
     "accentColor": "لون التمييز للمظهر",
     "accentColorDesc": "اختر لون التمييز المفضل لديك لتطبيقه فوراً على جميع عناصر التحكم والتأثيرات المتوهجة",
     "accentViolet": "بنفسجي",
+    "accentFuyukawa": "ثلج فويوكاوا",
     "accentCyan": "سماوي قطبي",
     "accentAmber": "كهرماني شمسي",
     "accentBlue": "أزرق كوبالت",
@@ -3840,7 +3841,9 @@
     "actionSplitLinesQueue": "تقسيم {{count}} سطر",
     "actionSplitLinesQueueTip": "تقسيم {{count}} سطر غير فارغ إلى قائمة انتظار اللصق",
     "queueHotkeyAutoFill": "قائمة انتظار اللصق: تعبئة تلقائية بـ Tab بنقرة واحدة",
-    "actionPinImageWithShortcut": "تثبيت على الشاشة ({{shortcut}})"
+    "actionPinImageWithShortcut": "تثبيت على الشاشة ({{shortcut}})",
+    "expandDetailPane": "توسيع لوحة المعاينة والإجراءات",
+    "collapseDetailPane": "التبديل إلى الوضع المدمج بعمود واحد"
   },
   "clipboardPage": {
     "overviewGroup": "سجل الحافظة الدائم",

@@ -255,6 +255,7 @@
     "accentColor": "Tema Vurgu Rengi",
     "accentColorDesc": "Tüm denetimleri ve parlama efektlerini anında biçimlendirmek için tercih ettiğiniz marka vurgu rengini seçin",
     "accentViolet": "Menekşe",
+    "accentFuyukawa": "Fuyukawa Karı",
     "accentCyan": "Kutup Camgöbeği",
     "accentAmber": "Güneş Kehribarı",
     "accentBlue": "Kobalt Mavisi",
@@ -3840,7 +3841,9 @@
     "actionSplitLinesQueue": "{{count}} Satıra Böl",
     "actionSplitLinesQueueTip": "{{count}} boş olmayan satırı Yapıştırma Sırasına böl",
     "queueHotkeyAutoFill": "Yapıştırma Sırası: Tek Tıkla Tab Otomatik Doldurma",
-    "actionPinImageWithShortcut": "Ekrana Sabitle ({{shortcut}})"
+    "actionPinImageWithShortcut": "Ekrana Sabitle ({{shortcut}})",
+    "expandDetailPane": "Önizleme ve işlem panelini genişlet",
+    "collapseDetailPane": "Kompakt tek sütun moduna geç"
   },
   "clipboardPage": {
     "overviewGroup": "Kalıcı Pano Geçmişi",

@@ -255,6 +255,7 @@
     "accentColor": "Warna Aksen Tema",
     "accentColorDesc": "Pilih warna aksen merek pilihan Anda untuk langsung menerapkannya ke semua kontrol dan efek bercahaya",
     "accentViolet": "Ungu Violet",
+    "accentFuyukawa": "Salju Fuyukawa",
     "accentCyan": "Sian Arktik",
     "accentAmber": "Kuning Ambar",
     "accentBlue": "Biru Kobalt",
@@ -3840,7 +3841,9 @@
     "actionSplitLinesQueue": "Pisah {{count}} Baris",
     "actionSplitLinesQueueTip": "Pisahkan {{count}} baris tidak kosong ke dalam Antrean Tempel",
     "queueHotkeyAutoFill": "Antrean Tempel: Isi Otomatis Tab Sekali Klik",
-    "actionPinImageWithShortcut": "Semat Layar ({{shortcut}})"
+    "actionPinImageWithShortcut": "Semat Layar ({{shortcut}})",
+    "expandDetailPane": "Expand preview & actions pane",
+    "collapseDetailPane": "Switch to compact single-column mode"
   },
   "clipboardPage": {
     "overviewGroup": "Riwayat Papan Klip Persisten",

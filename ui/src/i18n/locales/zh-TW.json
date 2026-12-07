@@ -255,6 +255,7 @@
     "accentColor": "主題強調色",
     "accentColorDesc": "選擇您喜愛的主題強調色，即時套用至全應用程式元件與發光動效",
     "accentViolet": "魅紫",
+    "accentFuyukawa": "冬川粉藍",
     "accentCyan": "極光青",
     "accentAmber": "曜石金",
     "accentBlue": "深海藍",
@@ -3840,7 +3841,9 @@
     "actionSplitLinesQueue": "按行拆入 ({{count}})",
     "actionSplitLinesQueueTip": "將 {{count}} 行非空白文字按行拆分為獨立項目載入貼上佇列",
     "queueHotkeyAutoFill": "貼上佇列：一鍵 Tab 自動連填表單",
-    "actionPinImageWithShortcut": "貼圖 ({{shortcut}})"
+    "actionPinImageWithShortcut": "貼圖 ({{shortcut}})",
+    "expandDetailPane": "向右展開預覽與操作欄",
+    "collapseDetailPane": "收合為精簡單欄模式"
   },
   "clipboardPage": {
     "overviewGroup": "持久化剪貼簿歷史",

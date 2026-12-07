@@ -19,13 +19,13 @@
 }
 
 .general-fm__segmented {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 3px;
-  flex: 1 1 320px;
+  flex: 1 1 360px;
   padding: 3px;
-  border-radius: 9px;
+  border-radius: 11px;
   background: var(--well-bg);
   border: 1px solid var(--well-border);
   box-shadow: var(--well-shadow);
@@ -35,22 +35,21 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex: 1 1 auto;
   gap: 6px;
   min-width: 0;
-  padding: 6px 10px;
-  border-radius: 6px;
+  padding: 5.5px 12px;
+  border-radius: 8px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--text-secondary);
   font-family: inherit;
   font-size: 0.84rem;
-  font-weight: 550;
+  font-weight: 500;
   line-height: 1.4;
   cursor: pointer;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  transition: background 140ms ease, color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+  transition: background 150ms var(--ease-smooth), color 140ms ease, box-shadow 150ms ease, transform 140ms var(--ease-spring);
 }
 
 .general-fm__seg-label {
@@ -59,28 +58,30 @@
   text-overflow: ellipsis;
 }
 
+/* Apple 分段控制器保持纯粹文字，去除冗余状态绿点 */
 .general-fm__seg-dot {
+  display: none;
+}
+
+.general-fm__seg-dot.is-warn {
+  display: inline-block;
   width: 6px;
   height: 6px;
   border-radius: 50%;
   flex-shrink: 0;
-  background: var(--success);
-}
-
-.general-fm__seg-dot.is-warn {
   background: var(--warning);
 }
 
 .general-fm__seg-btn:hover:not(.is-active):not(:disabled) {
   color: var(--text-primary);
-  background: var(--ghost-hover-bg);
+  background: transparent;
 }
 
 .general-fm__seg-btn.is-active {
   background: var(--thumb-bg);
   border-color: var(--thumb-border);
   color: var(--text-primary);
-  font-weight: 650;
+  font-weight: 600;
   box-shadow: var(--thumb-shadow);
 }
 
@@ -104,20 +105,24 @@
   }
 }
 
+/* 平铺克制状态行，去除绿色大横幅与多层嵌套卡片 */
 .general-fm__status-bar {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 9px 12px;
-  margin-bottom: 10px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--success) 6%, var(--well-bg));
-  border: 1px solid color-mix(in srgb, var(--success) 24%, var(--well-border));
+  gap: 5px;
+  padding: 2px 0 10px;
+  margin-bottom: 6px;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--hairline);
 }
 
 .general-fm__status-bar.is-warning {
-  background: color-mix(in srgb, var(--warning) 8%, var(--well-bg));
-  border-color: color-mix(in srgb, var(--warning) 34%, var(--well-border));
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--warning) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warning) 28%, transparent);
 }
 
 .general-fm__status-main {
@@ -132,8 +137,8 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 8px;
-  border-radius: 999px;
+  padding: 0;
+  border-radius: 0;
   font-size: 0.83rem;
   font-weight: 600;
   line-height: 1.4;
@@ -141,12 +146,12 @@
 }
 
 .general-fm__status-pill.is-ok {
-  background: color-mix(in srgb, var(--success) 14%, transparent);
+  background: transparent;
   color: var(--success);
 }
 
 .general-fm__status-pill.is-warn {
-  background: color-mix(in srgb, var(--warning) 16%, transparent);
+  background: transparent;
   color: var(--warning);
 }
 
@@ -190,40 +195,45 @@
   color: var(--primary);
 }
 
+/* 去除套娃子卡片与蓝色 Sparkles 胶囊，回归 Apple 纯净扁平信息流 */
 .general-fm__auto-panel {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: var(--well-bg);
-  border: 1px solid var(--well-border);
+  gap: 6px;
+  padding: 4px 0 2px;
+  border-radius: 0;
+  background: transparent;
+  border: none;
 }
 
 .general-fm__auto-header {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
 .general-fm__auto-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
-  border-radius: 999px;
+  gap: 4px;
+  padding: 0;
+  border-radius: 0;
   font-size: 0.83rem;
-  font-weight: 600;
+  font-weight: 550;
   line-height: 1.4;
-  background: color-mix(in srgb, var(--primary) 12%, transparent);
-  color: var(--primary);
-  border: 1px solid color-mix(in srgb, var(--primary) 26%, transparent);
+  background: transparent;
+  color: var(--text-muted);
+  border: none;
+}
+
+.general-fm__auto-pill svg {
+  display: none;
 }
 
 .general-fm__auto-name {
-  font-size: 0.92rem;
-  font-weight: 650;
+  font-size: 0.88rem;
+  font-weight: 600;
   line-height: 1.4;
   color: var(--text-primary);
 }
@@ -253,27 +263,27 @@
 .general-fm__preset-card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 11px 12px;
-  border-radius: 10px;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 8px;
   border: 1px solid var(--card-border);
-  background: var(--well-bg);
+  background: transparent;
   color: var(--text-primary);
   font-family: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease;
+  transition: border-color 140ms ease, background 140ms ease;
 }
 
 .general-fm__preset-card:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--primary) 40%, var(--card-border));
-  background: var(--card-hover);
+  border-color: color-mix(in srgb, var(--text-muted) 30%, var(--card-border));
+  background: var(--ghost-hover-bg);
 }
 
 .general-fm__preset-card.is-active {
   border-color: var(--primary);
-  background: color-mix(in srgb, var(--primary) 6%, var(--card-bg));
-  box-shadow: 0 0 0 2px var(--primary-dim);
+  background: var(--primary-dim);
+  box-shadow: none;
 }
 
 .general-fm__preset-card.is-missing {
@@ -350,10 +360,10 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: var(--well-bg);
-  border: 1px solid var(--well-border);
+  padding: 6px 0 2px;
+  border-radius: 0;
+  background: transparent;
+  border: none;
 }
 
 .general-fm__field {
