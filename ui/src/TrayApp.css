@@ -182,20 +182,29 @@ html[data-surface="tray"] #root {
   opacity: 0.65;
 }
 
-.tray-footer-btn--admin {
+.tray-footer-btn--settings {
   flex: 1 1 auto;
   min-width: 0;
-  text-align: start;
-  background: var(--tray-bento-well);
+  justify-content: center;
+  background: var(--glass-sheen), color-mix(in srgb, var(--card-bg) 78%, transparent);
   border-color: var(--tray-bento-border);
+  box-shadow: var(--shadow-sm), var(--glass-specular);
+  color: var(--tray-text);
+  font-weight: 600;
+}
+
+.tray-footer-btn--settings:hover:not(:disabled) {
+  border-color: var(--primary-dim);
+  background: var(--glass-sheen), color-mix(in srgb, var(--card-bg) 95%, transparent);
 }
 
 .tray-footer-btn--exit {
   flex: 0 0 auto;
   justify-content: center;
-  padding: 0 11px;
-  border-color: color-mix(in srgb, var(--danger) 20%, transparent);
-  background: color-mix(in srgb, var(--danger) 6%, transparent);
+  padding: 0 12px;
+  border-color: color-mix(in srgb, var(--danger) 28%, transparent);
+  background: color-mix(in srgb, var(--danger) 8%, color-mix(in srgb, var(--card-bg) 60%, transparent));
+  box-shadow: var(--glass-specular);
 }
 
 /* 纯透明度淡入：严禁在顶层布局容器叠加 transform: scale()，杜绝任何几何测量误差 */
@@ -231,12 +240,41 @@ html[data-surface="tray"] #root {
   color: var(--tray-text);
 }
 
+.tray-header__admin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--tray-shortcut-border);
+  background: color-mix(in srgb, var(--card-bg) 68%, transparent);
+  color: var(--tray-text-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.tray-header__admin-pill:hover:not(:disabled) {
+  border-color: var(--primary-dim);
+  color: var(--tray-text);
+}
+
+.tray-header__admin-pill--active {
+  border-color: color-mix(in srgb, var(--primary) 35%, transparent);
+  background: color-mix(in srgb, var(--primary) 12%, color-mix(in srgb, var(--card-bg) 72%, transparent));
+  color: var(--primary);
+}
+
 .tray-header__badge {
   display: inline-flex;
   align-items: center;
   padding: 1px 7px;
-  border-radius: 6px;
-  background: var(--tray-shortcut-bg);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card-bg) 68%, transparent);
   border: 1px solid var(--tray-shortcut-border);
   color: var(--tray-text-secondary);
   font-size: 12px;
@@ -248,93 +286,183 @@ html[data-surface="tray"] #root {
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
- * Bento Module Control Center
+ * 2x2 High-Frequency Quick Action Tiles (Control Center Hero)
+ * ───────────────────────────────────────────────────────────────────────────── */
+.tray-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.tray-quick-tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 9px;
+  min-width: 0;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--card-border) 88%, rgba(255, 255, 255, 0.4));
+  background: var(--glass-sheen), color-mix(in srgb, var(--card-bg) 76%, transparent);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-sm), var(--glass-specular);
+  color: var(--tray-text);
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, background 180ms ease, box-shadow 200ms ease;
+}
+
+.tray-quick-tile:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--primary) 52%, transparent);
+  background: var(--glass-sheen), color-mix(in srgb, var(--card-bg) 94%, transparent);
+  box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--primary) 34%, transparent), var(--shadow-sm), var(--glass-specular);
+}
+
+.tray-quick-tile__icon-wrap {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 88%, #ffffff 12%), var(--primary));
+  color: #ffffff;
+  box-shadow: 0 3px 10px -4px color-mix(in srgb, var(--primary) 55%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+.tray-quick-tile__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.tray-quick-tile__label {
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.4;
+  color: var(--tray-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tray-quick-tile__key {
+  align-self: flex-start;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--tray-text-secondary);
+  white-space: nowrap;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * Bento Module Control Center (High-Contrast Active vs Idle)
  * ───────────────────────────────────────────────────────────────────────────── */
 .tray-control-center {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
-  padding: 4px;
-  border-radius: 10px;
-  background: var(--tray-bento-well);
+  gap: 5px;
+  padding: 5px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--card-bg) 42%, transparent);
   border: 1px solid var(--tray-bento-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
 .tray-pill {
+  position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 5px;
-  padding: 5.5px 6.5px;
+  justify-content: center;
+  gap: 4px;
+  padding: 7px 4px 6px;
   min-width: 0;
-  border-radius: 7px;
+  border-radius: 10px;
   border: 1px solid transparent;
-  background: var(--tray-tile-idle-bg);
+  background: color-mix(in srgb, var(--well-bg) 52%, transparent);
   color: var(--tray-text-muted);
   font-size: 12px;
   line-height: 1.4;
   font-weight: 500;
+  opacity: 0.62;
   cursor: pointer;
   user-select: none;
-  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease, transform 0.1s ease;
+  transition: background 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, color 180ms ease, box-shadow 200ms ease, opacity 180ms ease;
   font-family: inherit;
   box-sizing: border-box;
-  text-align: start;
+  text-align: center;
   outline: none;
 }
 
 .tray-pill--wide {
   grid-column: 1 / -1;
-  gap: 7px;
-  padding: 6.5px 9px;
-  font-size: 12.5px;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 6px 9px;
+  text-align: start;
 }
 
 .tray-pill:hover {
-  background: var(--tray-tile-hover-bg);
+  opacity: 0.92;
+  background: var(--glass-sheen), color-mix(in srgb, var(--card-bg) 72%, transparent);
   color: var(--tray-text);
 }
 
-.tray-pill:active {
-  transform: scale(0.985);
-}
-
 .tray-pill--active {
-  background: var(--tray-tile-active-bg);
-  border-color: var(--tray-tile-active-border);
-  box-shadow: var(--tray-tile-active-shadow);
+  opacity: 1;
+  background: var(--glass-sheen), color-mix(in srgb, var(--card-bg) 86%, transparent);
+  border-color: color-mix(in srgb, var(--primary) 42%, rgba(255, 255, 255, 0.4));
+  box-shadow: 0 4px 12px -6px color-mix(in srgb, var(--primary) 34%, transparent), var(--glass-specular);
   color: var(--tray-text);
   font-weight: 600;
 }
 
 .tray-pill--active:hover {
-  background: var(--tray-tile-active-bg);
-  border-color: var(--primary-dim);
+  opacity: 1;
+  background: var(--glass-sheen), color-mix(in srgb, var(--card-bg) 96%, transparent);
+  border-color: color-mix(in srgb, var(--primary) 62%, transparent);
 }
 
 .tray-pill__icon-wrap {
-  width: 18px;
-  height: 18px;
-  border-radius: 5px;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  background: var(--tray-icon-well-idle);
-  transition: background 0.15s ease, color 0.15s ease;
+  background: color-mix(in srgb, var(--text-muted) 12%, transparent);
+  transition: background 180ms ease, color 180ms ease, box-shadow 180ms ease;
 }
 
 .tray-pill--active .tray-pill__icon-wrap {
-  background: transparent;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 88%, #ffffff 12%), var(--primary));
+  box-shadow: 0 2px 8px -3px color-mix(in srgb, var(--primary) 55%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 
 .tray-pill__icon {
   flex-shrink: 0;
   color: var(--tray-text-muted);
-  transition: color 0.15s ease;
+  transition: color 150ms ease;
 }
 
 .tray-pill--active .tray-pill__icon {
-  color: var(--primary);
+  color: #ffffff;
+}
+
+.tray-pill--wide .tray-pill__label {
+  flex: 1;
 }
 
 .tray-pill__copy {
@@ -593,6 +721,19 @@ html[data-surface="tray"] #root {
   display: flex;
   flex-direction: column;
   gap: 1px;
+}
+
+.tray-menu__group--glass {
+  margin-top: 8px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--glass-sheen), color-mix(in srgb, var(--card-bg) 72%, transparent);
+  border: 1px solid var(--tray-bento-border);
+  box-shadow: var(--glass-specular);
+}
+
+.tray-pin-section {
+  margin-top: 8px;
 }
 
 .tray-menu__item {

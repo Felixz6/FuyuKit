@@ -80,9 +80,16 @@ const JELLY_SELECTOR = [
   '.titlebar__pill-btn',
   '.plugins-page__filter-pill',
   '.activity-range-switch__btn',
+  '.tm-seg-btn',
+  '.tm-action-btn',
+  '.tm-perf-item',
+  '.tray-quick-tile',
+  '.tray-pill',
+  '.tray-footer-btn',
+  '.tray-header__admin-pill',
 ].join(',');
 
-const SPECULAR_SELECTOR = '.uikit-card, .plugins-domain-card, .history-card, .about-showcase-card, .about-story-card, .about-portal-card, .about-tech-details, .sidebar__item--active, .uikit-btn--secondary, .uikit-btn--primary';
+const SPECULAR_SELECTOR = '.uikit-card, .plugins-domain-card, .history-card, .about-showcase-card, .about-story-card, .about-portal-card, .about-tech-details, .sidebar__item--active, .uikit-btn--secondary, .uikit-btn--primary, .tm-spark-card, .tm-perf-item, .tm-action-btn, .tray-quick-tile, .tray-pill--active';
 
 const BEAM_SELECTOR = [
   '.sidebar__item',
@@ -93,6 +100,11 @@ const BEAM_SELECTOR = [
   '.uikit-btn--secondary',
   '.plugins-page__filter-pill',
   '.activity-range-switch__btn',
+  '.tm-seg-btn',
+  '.tm-action-btn',
+  '.tm-perf-item',
+  '.tray-quick-tile',
+  '.tray-pill',
 ].join(',');
 
 export function initLensMotion(): () => void {
