@@ -112,6 +112,7 @@ private:
     void pushGroupsNow();
     void pushQueueStateNow();
     void pushWindowStateNow();
+    void setWindowWidthDip(int widthDip);
     void pushQueryAsync(const std::string& query, const std::string& kind,
                         const std::string& groupId, bool excludePinned, uint64_t reqSeq);
     void pushIncrementalAppMeta(const std::vector<std::string>& rawSourceApps, size_t maxMissingExtractPerCall = 0);

@@ -43,8 +43,8 @@ struct ClipboardPopupPolicy {
 
     struct PlacementInput {
         std::string mode = "follow_mouse";  // "follow_mouse" | "remember_last" | "fixed"
-        int widthDip = 760;
-        int heightDip = 560;
+        int widthDip = 400;
+        int heightDip = 600;
         bool hasAnchor = false;
         int anchorX = 0;
         int anchorY = 0;
@@ -69,7 +69,7 @@ struct ClipboardPopupPolicy {
         const std::string& activeMonitorDevice) noexcept {
         ResolvedPlacement out{};
         if (monitors.empty()) {
-            out.rect = RECT{100, 100, 100 + std::clamp(input.widthDip, 560, 2400),
+            out.rect = RECT{100, 100, 100 + std::clamp(input.widthDip, 360, 2400),
                             100 + std::clamp(input.heightDip, 420, 1600)};
             out.targetDpi = 96;
             return out;
@@ -121,12 +121,12 @@ struct ClipboardPopupPolicy {
         const RECT work = targetMon->workArea;
         const unsigned dpi = (targetMon->dpi >= 72) ? targetMon->dpi : 96u;
         const float scale = tools3000::core::dpi::scaleForDpi(dpi);
-        const int minW = tools3000::core::dpi::scaleMetric(560, scale);
+        const int minW = tools3000::core::dpi::scaleMetric(360, scale);
         const int minH = tools3000::core::dpi::scaleMetric(420, scale);
         const int workW = (std::max)(minW, static_cast<int>(work.right - work.left));
         const int workH = (std::max)(minH, static_cast<int>(work.bottom - work.top));
 
-        const int desiredDipW = std::clamp(input.widthDip, 560, 2400);
+        const int desiredDipW = std::clamp(input.widthDip, 360, 2400);
         const int desiredDipH = std::clamp(input.heightDip, 420, 1600);
         int targetW = std::clamp(tools3000::core::dpi::scaleMetric(desiredDipW, scale), minW, workW);
         int targetH = std::clamp(tools3000::core::dpi::scaleMetric(desiredDipH, scale), minH, workH);

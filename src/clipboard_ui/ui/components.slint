@@ -53,14 +53,21 @@ export component WinIconButton inherits Rectangle {
 
     width: 30px;
     height: 30px;
-    border-radius: 8px;
+    border-radius: 9px;
     background: root.danger && ta.has-hover
         ? ThemeTokens.danger-soft-bg
         : root.active
             ? ThemeTokens.accent-pill-bg
-            : (ta.has-hover ? ThemeTokens.pill-hover : transparent);
-    border-width: root.active ? 1px : 0px;
-    border-color: ThemeTokens.accent-subtle-border;
+            : (ta.has-hover ? ThemeTokens.pill-hover : ThemeTokens.pill-bg);
+    border-width: 1px;
+    border-color: root.danger && ta.has-hover
+        ? ThemeTokens.danger-border
+        : root.active
+            ? ThemeTokens.accent-subtle-border
+            : (ta.has-hover ? ThemeTokens.border-strong : ThemeTokens.border-subtle);
+
+    animate background { duration: 160ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+    animate border-color { duration: 160ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
 
     VectorIcon {
         x: (parent.width - self.width) / 2;
@@ -110,14 +117,20 @@ export component FilterPill inherits Rectangle {
     background: root.recording
         ? ThemeTokens.danger-soft-bg
         : root.active
-            ? ThemeTokens.accent-pill-bg
+            ? ThemeTokens.accent-pill-fill
             : (ta.has-hover ? ThemeTokens.pill-hover : ThemeTokens.pill-bg);
     border-width: 1px;
     border-color: root.recording
         ? ThemeTokens.danger-border
         : root.active
-            ? ThemeTokens.accent-border
-            : ThemeTokens.border-subtle;
+            ? ThemeTokens.accent
+            : (ta.has-hover ? ThemeTokens.border-strong : ThemeTokens.border-subtle);
+    drop-shadow-blur: root.active ? 10px : 0px;
+    drop-shadow-offset-y: root.active ? 2px : 0px;
+    drop-shadow-color: root.active ? ThemeTokens.accent-glow : transparent;
+
+    animate background { duration: 180ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+    animate border-color { duration: 180ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
 
     HorizontalLayout {
         padding-left: root.has-icon ? 8px : 11px;
@@ -132,7 +145,7 @@ export component FilterPill inherits Rectangle {
             icon-color: root.recording
                 ? ThemeTokens.danger
                 : root.active
-                    ? ThemeTokens.accent
+                    ? ThemeTokens.text-on-accent
                     : ThemeTokens.text-secondary;
         }
 
@@ -143,7 +156,7 @@ export component FilterPill inherits Rectangle {
             color: root.recording
                 ? ThemeTokens.danger
                 : root.active
-                    ? ThemeTokens.accent
+                    ? ThemeTokens.text-on-accent
                     : ThemeTokens.text-primary;
             vertical-alignment: center;
         }

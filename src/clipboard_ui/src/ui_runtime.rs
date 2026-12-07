@@ -673,9 +673,10 @@ fn clone_window() -> Option<ClipboardPopupWindow> {
 }
 
 fn apply_i18n_and_theme_to_window(win: &ClipboardPopupWindow) {
-    let (dark, accent_col, font_family, is_rtl, locale, total_count, settings, queue, sel_cnt) =
+    let (dark, accent_col, is_fuyukawa, font_family, is_rtl, locale, total_count, settings, queue, sel_cnt) =
         match with_state(|st| {
             let accent_col = resolve_accent_color(&st.accent_color, st.dark);
+            let is_fuyukawa = st.accent_color.trim().eq_ignore_ascii_case("fuyukawa");
             let font_family = st
                 .locale
                 .lang
@@ -684,6 +685,7 @@ fn apply_i18n_and_theme_to_window(win: &ClipboardPopupWindow) {
             (
                 st.dark,
                 accent_col,
+                is_fuyukawa,
                 font_family,
                 st.locale.is_rtl,
                 st.locale.clone(),
@@ -700,6 +702,7 @@ fn apply_i18n_and_theme_to_window(win: &ClipboardPopupWindow) {
     let tokens = win.global::<ThemeTokens>();
     tokens.invoke_sync_palette(dark);
     tokens.set_accent(accent_col);
+    tokens.set_is_fuyukawa(is_fuyukawa);
     tokens.set_font_family(SharedString::from(font_family));
     tokens.set_is_rtl(is_rtl);
 
@@ -1433,6 +1436,10 @@ fn wire_window_callbacks(win: &ClipboardPopupWindow) {
 
     win.on_toggle_maximize(|| {
         emit_host_action(json!({"action": "toggleMaximize"}));
+    });
+
+    win.on_toggle_detail_pane(|target_width_dip| {
+        emit_host_action(json!({"action": "setWindowWidth", "widthDip": target_width_dip}));
     });
 
     win.on_close_window(|| {
@@ -2516,7 +2523,7 @@ fn finalize_hwnd_setup(win: &ClipboardPopupWindow) {
 
     if let Some((rect, dark, no_activate, pinned, maximized, show_start)) = pending {
         win.window().with_winit_window(|ww| {
-            ww.set_min_inner_size(Some(LogicalSize::new(560.0_f64, 420.0_f64)));
+            ww.set_min_inner_size(Some(LogicalSize::new(360.0_f64, 420.0_f64)));
         });
         set_no_activate_mode(hwnd, no_activate);
         set_window_topmost(hwnd, true);

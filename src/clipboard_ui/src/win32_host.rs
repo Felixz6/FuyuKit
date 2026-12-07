@@ -61,7 +61,7 @@ const WM_IME_STARTCOMPOSITION_MSG: u32 = 0x010D;
 const WM_IME_ENDCOMPOSITION_MSG: u32 = 0x010E;
 const MK_LBUTTON_MASK: usize = 0x0001;
 
-const MIN_WINDOW_WIDTH_DIP: i32 = 560;
+const MIN_WINDOW_WIDTH_DIP: i32 = 360;
 const MIN_WINDOW_HEIGHT_DIP: i32 = 420;
 
 static CLIP_NO_ACTIVATE_MODE: AtomicBool = AtomicBool::new(true);

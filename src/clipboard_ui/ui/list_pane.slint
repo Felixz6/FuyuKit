@@ -49,20 +49,20 @@ export component ClipListCard inherits Rectangle {
     callback card-drag-start(int) -> bool;
     callback card-context-menu(int, length, length);
 
-    height: 116px;
+    height: root.item.kind == "image" ? 182px : 96px;
     background: transparent;
 
     card-box := Rectangle {
-        // 右侧预留 14px 独立滚动条槽位（RTL 自动镜像至左侧），彻底杜绝滚动条压住卡片选中蓝框产生叠线
+        // 右侧预留 14px 独立滚动条槽位（RTL 自动镜像至左侧），彻底杜绝滚动条压住卡片选中框产生叠线
         x: ThemeTokens.is-rtl ? 14px : 0px;
         y: 4px;
         width: max(160px, parent.width - 14px);
         height: parent.height - 8px;
-        border-radius: 10px;
+        border-radius: 14px;
         clip: true;
         opacity: root.item.dragging ? 0.72 : 1.0;
         background: root.item.selected
-            ? ThemeTokens.bg-elevated
+            ? ThemeTokens.card-hover
             : (card-ta.has-hover ? ThemeTokens.card-hover : ThemeTokens.card-bg);
         border-width: root.item.selected ? 1.5px : 1px;
         border-color: root.item.selected
@@ -70,6 +70,21 @@ export component ClipListCard inherits Rectangle {
             : root.item.checked
                 ? ThemeTokens.accent-subtle-border
                 : (card-ta.has-hover ? ThemeTokens.border-strong : ThemeTokens.border-subtle);
+        drop-shadow-blur: root.item.selected ? 14px : (card-ta.has-hover ? 10px : 4px);
+        drop-shadow-offset-y: root.item.selected || card-ta.has-hover ? 3px : 1px;
+        drop-shadow-color: root.item.selected ? ThemeTokens.accent-glow : ThemeTokens.scrim;
+
+        animate background { duration: 160ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+        animate border-color { duration: 160ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+
+        // 顶部 1px 玻璃镜面高光边
+        Rectangle {
+            x: 1px;
+            y: 0px;
+            width: max(0px, parent.width - 2px);
+            height: 1px;
+            background: ThemeTokens.glass-specular;
+        }
 
         // 勾选态侧边 3px 主题强调竖条（严格随阿拉伯语 RTL 自动镜像）
         if root.item.checked : Rectangle {
@@ -360,6 +375,15 @@ export component ClipListCard inherits Rectangle {
                         icon-color: ThemeTokens.accent;
                     }
 
+                    if root.item.meta-right != "" : Text {
+                        text: root.item.meta-right;
+                        font-family: ThemeTokens.mono-font-family;
+                        font-size: 12px;
+                        font-weight: 500;
+                        color: ThemeTokens.text-secondary;
+                        vertical-alignment: center;
+                    }
+
                     VectorIcon {
                         y: (parent.height - self.height) / 2;
                         icon-source: LucideIcons.grip-vertical;
@@ -370,49 +394,33 @@ export component ClipListCard inherits Rectangle {
                 }
             }
 
-            // ── Row 2: 预览主体（图片缩略图 / 色块 / 2 行文本预览） ──
+            // ── Row 2: 预览主体（全宽清晰大图 / 色块 / 3 行文本预览） ──
             Rectangle {
                 vertical-stretch: 1;
                 background: transparent;
                 clip: true;
 
-                if root.item.kind == "image" : HorizontalLayout {
-                    spacing: 10px;
-                    alignment: start;
+                if root.item.kind == "image" : Rectangle {
+                    width: 100%;
+                    height: 100%;
+                    border-radius: 10px;
+                    background: ThemeTokens.bg-surface;
+                    border-width: 1px;
+                    border-color: ThemeTokens.border-subtle;
+                    clip: true;
 
-                    Rectangle {
-                        width: 56px;
-                        height: 40px;
-                        y: (parent.height - self.height) / 2;
-                        border-radius: 6px;
-                        background: ThemeTokens.bg-surface;
-                        border-width: 1px;
-                        border-color: ThemeTokens.border-subtle;
-                        clip: true;
-
-                        if root.item.has-thumb : Image {
-                            width: 100%;
-                            height: 100%;
-                            source: root.item.thumb;
-                            image-fit: cover;
-                        }
-                        if !root.item.has-thumb : VectorIcon {
-                            x: (parent.width - self.width) / 2;
-                            y: (parent.height - self.height) / 2;
-                            icon-source: LucideIcons.image;
-                            icon-size: 18px;
-                            icon-color: ThemeTokens.text-muted;
-                        }
+                    if root.item.has-thumb : Image {
+                        width: 100%;
+                        height: 100%;
+                        source: root.item.thumb;
+                        image-fit: contain;
                     }
-
-                    Text {
-                        horizontal-stretch: 1;
-                        text: root.item.preview;
-                        font-size: 13px;
-                        font-weight: 500;
-                        color: ThemeTokens.text-primary;
-                        vertical-alignment: center;
-                        overflow: elide;
+                    if !root.item.has-thumb : VectorIcon {
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        icon-source: LucideIcons.image;
+                        icon-size: 22px;
+                        icon-color: ThemeTokens.text-muted;
                     }
                 }
 
@@ -471,30 +479,6 @@ export component ClipListCard inherits Rectangle {
                     overflow: elide;
                     vertical-alignment: top;
                     horizontal-alignment: ThemeTokens.is-rtl ? right : left;
-                }
-            }
-
-            // ── Row 3: 底部元信息（尺寸/大小/字符数 + 相对时间） ──
-            HorizontalLayout {
-                height: 18px;
-                alignment: space-between;
-
-                Text {
-                    text: root.item.meta-left;
-                    font-size: 12px;
-                    font-weight: 500;
-                    color: ThemeTokens.text-secondary;
-                    vertical-alignment: center;
-                    overflow: elide;
-                }
-
-                Text {
-                    text: root.item.meta-right;
-                    font-family: ThemeTokens.mono-font-family;
-                    font-size: 12px;
-                    font-weight: 500;
-                    color: ThemeTokens.text-secondary;
-                    vertical-alignment: center;
                 }
             }
         }

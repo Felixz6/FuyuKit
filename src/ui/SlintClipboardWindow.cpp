@@ -1376,7 +1376,7 @@ bool SlintClipboardWindow::captureCurrentBoundsAsFixed() {
     if (!mon || !GetMonitorInfoW(mon, &mi)) return false;
     const unsigned dpi = tools3000::core::dpi::effectiveDpiForMonitor(mon);
     const float scale = tools3000::core::dpi::scaleForDpi(dpi);
-    const int dipW = std::clamp(static_cast<int>(std::lround(physW / scale)), 560, 2400);
+    const int dipW = std::clamp(static_cast<int>(std::lround(physW / scale)), 360, 2400);
     const int dipH = std::clamp(static_cast<int>(std::lround(physH / scale)), 420, 1600);
     const double workW = (std::max)(1.0, static_cast<double>(mi.rcWork.right - mi.rcWork.left - physW));
     const double workH = (std::max)(1.0, static_cast<double>(mi.rcWork.bottom - mi.rcWork.top - physH));
@@ -1423,8 +1423,8 @@ bool SlintClipboardWindow::toggleFixedPlacement() {
 void SlintClipboardWindow::resetPlacementToDefault() {
     auto s = tools3000::clipboard::ClipboardManager::instance().getSettings();
     s.windowPositionMode = "follow_mouse";
-    s.windowWidthDip = 760;
-    s.windowHeightDip = 560;
+    s.windowWidthDip = 400;
+    s.windowHeightDip = 600;
     s.hasFixedAnchor = false;
     s.fixedX = 0;
     s.fixedY = 0;
@@ -1435,6 +1435,50 @@ void SlintClipboardWindow::resetPlacementToDefault() {
     m_maximized = false;
     (void)tools3000::clipboard::ClipboardManager::instance().updateSettings(s);
     applyPlacementSettingsNow();
+}
+
+void SlintClipboardWindow::setWindowWidthDip(int widthDip) {
+    const int clampedDip = std::clamp(widthDip, 360, 2400);
+    auto& mgr = tools3000::clipboard::ClipboardManager::instance();
+    auto s = mgr.getSettings();
+    s.windowWidthDip = clampedDip;
+    (void)mgr.updateSettings(s);
+
+    if (!m_runtimeInitialized || !m_api.applyBounds) {
+        pushWindowStateNow();
+        return;
+    }
+
+    const HWND hwnd = m_hwnd.load(std::memory_order_acquire);
+    RECT rc{};
+    if (!hwnd || !IsWindow(hwnd) || !GetWindowRect(hwnd, &rc)) {
+        applyPlacementSettingsNow();
+        return;
+    }
+
+    HMONITOR mon = MonitorFromRect(&rc, MONITOR_DEFAULTTONEAREST);
+    if (!mon) mon = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+    if (!mon) mon = tools3000::core::dpi::activeMonitor();
+    const RECT work = tools3000::core::dpi::workArea(mon);
+    const unsigned dpi = tools3000::core::dpi::effectiveDpiForMonitor(mon);
+    const float scale = tools3000::core::dpi::scaleForDpi(dpi);
+    const int minPhysW = tools3000::core::dpi::scaleMetric(360, scale);
+    const int workW = (std::max)(minPhysW, static_cast<int>(work.right - work.left));
+    const int newPhysW = std::clamp(tools3000::core::dpi::scaleMetric(clampedDip, scale), minPhysW, workW);
+    const int curPhysH = rc.bottom - rc.top;
+
+    // 锚定左边缘不动向右延展/收起，与 Slint 同进程同步渲染实现真正 0 闪烁
+    int newLeft = rc.left;
+    if (newLeft + newPhysW > work.right) {
+        newLeft = work.right - newPhysW;
+    }
+    if (newLeft < work.left) {
+        newLeft = work.left;
+    }
+
+    m_maximized = false;
+    m_api.applyBounds(newLeft, rc.top, newLeft + newPhysW, rc.top + curPhysH, 0);
+    pushWindowStateNow();
 }
 
 void SlintClipboardWindow::applyPlacementSettingsNow() {
@@ -1709,7 +1753,7 @@ void SlintClipboardWindow::handleUiActionOnMainThread(const std::string& actionJ
             const float scale = tools3000::core::dpi::scaleForDpi(dpi);
             if (right - left >= 300 && bottom - top >= 240) {
                 auto s = mgr.getSettings();
-                const int dipW = std::clamp(static_cast<int>(std::lround((right - left) / scale)), 560, 2400);
+                const int dipW = std::clamp(static_cast<int>(std::lround((right - left) / scale)), 360, 2400);
                 const int dipH = std::clamp(static_cast<int>(std::lround((bottom - top) / scale)), 420, 1600);
                 if (s.windowPositionMode == "remember_last" ||
                     (s.windowPositionMode == "fixed" && !s.lockWindowBounds)) {
@@ -1780,6 +1824,10 @@ void SlintClipboardWindow::handleUiActionOnMainThread(const std::string& actionJ
     }
     if (action == "toggleMaximize") {
         toggleMaximize();
+        return;
+    }
+    if (action == "setWindowWidth") {
+        setWindowWidthDip(msg.value("widthDip", 400));
         return;
     }
     if (action == "toggleFixedPlacement") {

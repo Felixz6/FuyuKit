@@ -9,6 +9,7 @@ import { Palette } from "std-widgets.slint";
 export global ThemeTokens {
     in-out property <bool> dark: false;
     in-out property <color> accent: #3b82f6;
+    in-out property <bool> is-fuyukawa: false;
     in-out property <string> font-family: "Microsoft YaHei UI";
     in-out property <string> mono-font-family: "Cascadia Mono";
     in-out property <bool> is-rtl: false;
@@ -42,24 +43,34 @@ export global ThemeTokens {
         ? root.accent.brighter(0.10)
         : root.accent-hover;
 
-    // 建筑级中性三层表面（对齐 Studio Alabaster 浅色 / Obsidian Atelier 深色）
-    out property <color> bg-base: root.dark ? #111216 : #fafafa;
-    out property <color> bg-surface: root.dark ? #0b0c0f : #f2f3f5;
-    out property <color> bg-elevated: root.dark ? #1c1e26 : #ffffff;
-    out property <color> card-bg: root.dark ? #17191f : #ffffff;
-    out property <color> card-hover: root.dark ? #1e212a : #f8f9fb;
-    out property <color> input-bg: root.dark ? #181a22 : #f0f1f4;
-    out property <color> input-bg-focused: root.dark ? #1f222c : #ffffff;
-    out property <color> pill-bg: root.dark ? #1c1f28 : #f4f5f7;
-    out property <color> pill-hover: root.dark ? #262936 : #e9ebef;
-    out property <color> keycap-bg: root.dark ? #222530 : #eceef2;
-    out property <color> keycap-border: root.dark ? #ffffff1e : #18181b1a;
-    out property <color> badge-bg: root.dark ? #ffffff12 : #18181b0c;
+    // Apple 液态玻璃画布与多层通透表面（冬川粉蓝专属粉蓝微光渐层 + 标准色冷白/曜石玻璃）
+    out property <brush> glass-canvas: root.is-fuyukawa
+        ? (root.dark
+            ? @linear-gradient(138deg, #271825 0%, #111520 50%, #122132 100%)
+            : @linear-gradient(138deg, #fdebf3 0%, #f9fcff 50%, #e4f3ff 100%))
+        : (root.dark
+            ? @linear-gradient(138deg, #151822 0%, #0e1017 55%, #121622 100%)
+            : @linear-gradient(138deg, #f5f8fc 0%, #fafbfd 52%, #f1f5fb 100%));
+    out property <brush> accent-pill-fill: @linear-gradient(180deg, root.accent.brighter(0.14) 0%, root.accent 100%);
+    out property <color> glass-specular: root.dark ? #ffffff18 : #ffffffb8;
 
-    // 边框与分割线
-    out property <color> border-outer: root.dark ? #ffffff1f : #d4d4d8;
-    out property <color> border-subtle: root.dark ? #ffffff14 : #e4e4e7;
-    out property <color> border-strong: root.dark ? #ffffff24 : #d1d5db;
+    out property <color> bg-base: root.dark ? #11131a : #f8fafd;
+    out property <color> bg-surface: root.dark ? #0e1017cc : #f1f5fa99;
+    out property <color> bg-elevated: root.dark ? #171a24b8 : #ffffffa8;
+    out property <color> card-bg: root.dark ? #1a1e2ac4 : #ffffffc8;
+    out property <color> card-hover: root.dark ? #232838e6 : #ffffffee;
+    out property <color> input-bg: root.dark ? #151824c8 : #ffffffb8;
+    out property <color> input-bg-focused: root.dark ? #1e2230f0 : #fffffff2;
+    out property <color> pill-bg: root.dark ? #1c202cb8 : #ffffffa6;
+    out property <color> pill-hover: root.dark ? #272c3ce0 : #ffffffeb;
+    out property <color> keycap-bg: root.dark ? #ffffff14 : #ffffffcc;
+    out property <color> keycap-border: root.dark ? #ffffff22 : #18181b1a;
+    out property <color> badge-bg: root.dark ? #ffffff14 : #18181b0c;
+
+    // 边框与分割线（细腻晶体描边）
+    out property <color> border-outer: root.dark ? #ffffff26 : #d5dce6;
+    out property <color> border-subtle: root.dark ? #ffffff18 : #dfe6f0cc;
+    out property <color> border-strong: root.dark ? #ffffff30 : #c5d0df;
 
     // 文本阶梯（WCAG AA，严格遵守字号 >= 12px、字重 >= 500）
     out property <color> text-primary: root.dark ? #f4f4f6 : #18181b;
