@@ -60,7 +60,8 @@
     "window_manager": "Fensterverwaltung",
     "keyboard_remapper": "Tastaturbelegung",
     "hotkeys": "Tastenkürzel",
-    "task_manager": "Task Manager"
+    "task_manager": "Task Manager",
+    "downloader": "Download Manager"
   },
   "navSubtitle": {
     "stats": "Tastatur- und Mausaktivitätsstatistiken",
@@ -89,7 +90,8 @@
     "window_manager": "Visuelles SnapZones-Tiling, Arbeitsbereiche, Fenster-Schnellwechsel & schlanke Fensterwerkzeuge",
     "keyboard_remapper": "Tasten & Tastenkürzel neu belegen, Programme/CLI-Tools lautlos starten und CapsLock als Navigationsebene nutzen",
     "hotkeys": "Tastenkürzel einsehen, anpassen, Konflikte prüfen und bestimmte Apps zentral ausschließen",
-    "task_manager": "Modern Liquid Glass process manager, live performance graphs, ports & file locks"
+    "task_manager": "Modern Liquid Glass process manager, live performance graphs, ports & file locks",
+    "downloader": "Multi-segment resumable download engine and browser download takeover"
   },
   "extension": {
     "statusRunning": "Wird ausgeführt",
@@ -571,6 +573,10 @@
       "task_manager": {
         "name": "Task Manager",
         "description": "Native C++20 process manager, per-core CPU/Memory/Disk/Network/GPU graphs, TCP/UDP port inspection & File Locksmith integration with zero background residency."
+      },
+      "downloader": {
+        "name": "Download Manager",
+        "description": "Powered by Mister Download Manager multi-segment engine with native browser download takeover, crash-safe resume, and speed limiting."
       }
     },
     "title": "Plugins & Erweiterungen",
@@ -2022,7 +2028,8 @@
     "kw_window_manager": "fensterverwaltung snapzones fancyzones powertoys kacheln raster arbeitsbereiche schnellwechsel immer im vordergrund anheften deckkraft alt ziehen fokusrahmen monitor infobereich",
     "kw_keyboard_remapper": "tastaturbelegung neubelegung taste tastenkürzel kombination programm cli nircmd capslock ijkl vim hjkl esdf pfeil app profil",
     "kw_hotkeys": "tastenkürzel hotkey tastenkombi konflikt neubelegung weichen ausschließen umgehen ssms emacs",
-    "kw_task_manager": "task manager process performance cpu memory disk network gpu port connection efficiency mode tree argus"
+    "kw_task_manager": "task manager process performance cpu memory disk network gpu port connection efficiency mode tree argus",
+    "kw_downloader": "download manager multi segment resume browser takeover speed limit idm mdm"
   },
   "onboarding": {
     "welcomeTitle": "Willkommen bei FuyuKit",
@@ -5066,5 +5073,72 @@
       "idle": "Low",
       "unknown": "Unknown"
     }
+  },
+  "downloader": {
+    "heroTitle": "Multi-Segment Download Manager",
+    "heroDesc": "Powered by Mister Download Manager (GPL-3.0) with native Chrome / Edge / Firefox takeover",
+    "openWindow": "Open Download Manager",
+    "windowTitle": "FuyuKit Download Manager",
+    "browserSectionTitle": "Browser Download Takeover (Priority)",
+    "browserSectionDesc": "Intercept browser downloads with full Cookie, Referer, and User-Agent passthrough.",
+    "browserHostStatus": "Native Messaging Host Status",
+    "browserHostFound": "Native host binary ready beside application",
+    "browserHostMissing": "misterdownloadmanager-nmhost.exe not found yet; rebuild deployment bundle",
+    "registered": "Registered",
+    "notRegistered": "Not Registered",
+    "registerNow": "Register Browsers",
+    "repairHost": "Repair",
+    "refreshStatus": "Refresh",
+    "installExtensionTitle": "Install Browser Extension",
+    "installExtensionDesc": "Install from Chrome Web Store (Chrome/Edge/Brave), Firefox Add-ons, or load the bundled unpacked folder.",
+    "chromeEdgeStore": "Chrome / Edge Store",
+    "firefoxStore": "Firefox Add-ons",
+    "openLocalExtension": "Unpacked Extension Folder",
+    "connectedBrowsers": "Connected Browsers",
+    "connectedBrowsersDesc": "Browsers whose extension has successfully handshaked with FuyuKit.",
+    "enableBrowserIntegration": "Enable Browser Integration",
+    "enableBrowserIntegrationDesc": "Automatically intercept matching file downloads started in connected browsers.",
+    "silentBrowserCapture": "Start Intercepted Downloads Immediately",
+    "silentBrowserCaptureDesc": "When enabled, skip the confirmation dialog and start downloading to the default folder right away.",
+    "captureMinKb": "Minimum Takeover File Size (KB)",
+    "captureMinKbDesc": "Files smaller than this threshold stay with the browser (0 = take all sizes).",
+    "engineSectionTitle": "Download Engine",
+    "engineSectionDesc": "Configure save location, concurrent tasks, segmented connections, and speed limit.",
+    "defaultSaveDir": "Default Save Folder",
+    "defaultSaveDirDesc": "Where newly created downloads are saved by default.",
+    "maxConnections": "Connections per Download",
+    "maxConnectionsDesc": "Number of parallel HTTP/FTP segments per file (1 to 32, default 8).",
+    "maxConcurrent": "Max Concurrent Downloads",
+    "maxConcurrentDesc": "Maximum number of active tasks running simultaneously.",
+    "globalSpeedLimit": "Global Speed Limit (KB/s)",
+    "globalSpeedLimitDesc": "Set 0 for unlimited bandwidth.",
+    "saveFailed": "Failed to save downloader settings",
+    "browserActionFailed": "Browser registration failed",
+    "browserActionSuccess": "Browser integration updated",
+    "newDownload": "New Download",
+    "filter_all": "All Downloads",
+    "filter_active": "Active",
+    "filter_completed": "Completed",
+    "filter_failed": "Failed",
+    "emptyTitle": "No downloads yet",
+    "emptyDesc": "Click New Download or trigger any download in Chrome / Edge / Firefox with browser takeover enabled.",
+    "statusCompleted": "Completed",
+    "statusFailed": "Failed",
+    "pause": "Pause",
+    "resume": "Resume",
+    "openFile": "Open File",
+    "showInFolder": "Show in Folder",
+    "remove": "Remove from list",
+    "urlLabel": "Download URL",
+    "urlRequired": "Please enter a valid HTTP/HTTPS/FTP URL",
+    "addFailed": "Failed to add download",
+    "fileNameLabel": "File Name (Optional)",
+    "saveDirLabel": "Save Folder",
+    "connectionsLabel": "Parallel Connections (1-32)",
+    "startDownload": "Start Download",
+    "browserHandoffTitle": "Browser Download Captured",
+    "fileSize": "Size",
+    "downloadLater": "Add Paused",
+    "browseFolder": "Browse"
   }
 }

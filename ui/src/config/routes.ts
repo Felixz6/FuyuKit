@@ -27,6 +27,7 @@ import {
   TextCursorInput,
   LockOpen,
   Activity,
+  Download,
   LayoutGrid,
   Command,
   Puzzle,
@@ -53,6 +54,7 @@ export type BuiltinNavId =
   | 'dialog_enhancer'
   | 'file_locksmith'
   | 'task_manager'
+  | 'downloader'
   | 'remote_boost'
   | 'picasa_viewer'
   | 'stats'
@@ -75,7 +77,7 @@ export interface RouteItemConfig {
   toneEnd: string;       // 精工 Squircle 模块徽标渐变终止色
   canvasWidth?: PageCanvasWidth; // 内容画布语义天花板: reading (960px) / workspace (1280px)
   fallbackLabel?: string;
-  requiresPlugin?: 'gesture' | 'capture' | 'search' | 'clipboard' | 'text_expander' | 'window_manager' | 'keyboard_remapper' | 'dialogenhancer' | 'dialog_enhancer' | 'file_locksmith' | 'task_manager' | 'keycast' | 'spotlight' | 'remote_boost' | 'picasa_viewer';
+  requiresPlugin?: 'gesture' | 'capture' | 'search' | 'clipboard' | 'text_expander' | 'window_manager' | 'keyboard_remapper' | 'dialogenhancer' | 'dialog_enhancer' | 'file_locksmith' | 'task_manager' | 'downloader' | 'keycast' | 'spotlight' | 'remote_boost' | 'picasa_viewer';
 }
 
 export const APP_ROUTES: readonly RouteItemConfig[] = [
@@ -101,6 +103,7 @@ export const APP_ROUTES: readonly RouteItemConfig[] = [
   { id: 'dialog_enhancer', labelKey: 'nav.dialog_enhancer', subtitleKey: 'navSubtitle.dialog_enhancer', category: 'core_tools', icon: FolderSymlink, toneStart: '#3b82f6', toneEnd: '#2563eb', canvasWidth: 'reading', requiresPlugin: 'dialogenhancer' },
   { id: 'file_locksmith', labelKey: 'nav.file_locksmith', subtitleKey: 'navSubtitle.file_locksmith', category: 'core_tools', icon: LockOpen, toneStart: '#f59e0b', toneEnd: '#ea580c', canvasWidth: 'reading', requiresPlugin: 'file_locksmith' },
   { id: 'task_manager', labelKey: 'nav.task_manager', subtitleKey: 'navSubtitle.task_manager', category: 'core_tools', icon: Activity, toneStart: '#0ea5e9', toneEnd: '#2563eb', canvasWidth: 'reading', requiresPlugin: 'task_manager' },
+  { id: 'downloader', labelKey: 'nav.downloader', subtitleKey: 'navSubtitle.downloader', category: 'core_tools', icon: Download, toneStart: '#10b981', toneEnd: '#0ea5e9', canvasWidth: 'reading', requiresPlugin: 'downloader' },
   { id: 'picasa_viewer', labelKey: 'nav.picasa_viewer', subtitleKey: 'navSubtitle.picasa_viewer', category: 'core_tools', icon: ImageIcon, toneStart: '#f97316', toneEnd: '#ea580c', canvasWidth: 'reading', requiresPlugin: 'picasa_viewer' },
   // 4. 演示教学与远程协助专享
   { id: 'keycast', labelKey: 'nav.keycast', subtitleKey: 'navSubtitle.keycast', category: 'core_tools', icon: Keyboard, toneStart: '#eab308', toneEnd: '#ca8a04', canvasWidth: 'reading', requiresPlugin: 'keycast' },
@@ -138,7 +141,7 @@ export const PLUGIN_DOMAIN_GROUPS: readonly PluginDomainGroupMeta[] = [
   {
     id: 'file_system',
     titleKey: 'plugins.domainFileSystem',
-    pluginIds: ['search', 'dialog_enhancer', 'file_locksmith', 'task_manager', 'picasa_viewer', 'quick_look'],
+    pluginIds: ['search', 'dialog_enhancer', 'file_locksmith', 'task_manager', 'downloader', 'picasa_viewer', 'quick_look'],
   },
   {
     id: 'present_remote',

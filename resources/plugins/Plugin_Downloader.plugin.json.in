@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 2,
+  "abiVersion": 1,
+  "id": "downloader",
+  "name": "Downloader",
+  "version": "@PROJECT_VERSION@",
+  "minimumHostVersion": "1.0.0",
+  "entryPoint": "CreatePlugin",
+  "executionModel": "trusted-native-in-process",
+  "capabilities": ["multi-segment-download", "browser-takeover", "resume-download"],
+  "permissions": ["network", "file-write", "registry-hkcu", "launch-process"]
+}

@@ -66,6 +66,7 @@ const SIDEBAR_KEYWORD_KEYS: Partial<Record<NavId, string>> = {
   dialog_enhancer: 'sidebar.kw_dialog_enhancer',
   file_locksmith: 'sidebar.kw_file_locksmith',
   task_manager: 'sidebar.kw_task_manager',
+  downloader: 'sidebar.kw_downloader',
   remote_boost: 'sidebar.kw_remote_boost',
   picasa_viewer: 'sidebar.kw_picasa_viewer',
   stats: 'sidebar.kw_stats',

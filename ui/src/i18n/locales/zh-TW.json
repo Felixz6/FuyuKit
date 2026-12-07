@@ -60,7 +60,8 @@
     "window_manager": "視窗管理",
     "keyboard_remapper": "鍵盤映射",
     "hotkeys": "快速鍵一覽",
-    "task_manager": "任务管理器"
+    "task_manager": "任务管理器",
+    "downloader": "下载管理器"
   },
   "navSubtitle": {
     "stats": "按鍵與滑鼠活動使用統計",
@@ -89,7 +90,8 @@
     "window_manager": "磁吸分屏、工作區快照、視窗速切與 5 項輕量視窗工具",
     "keyboard_remapper": "單鍵與快捷鍵自由改鍵、靜默帶參啟動外部程式，並內建 CapsLock 引導導覽層",
     "hotkeys": "統一檢視、自訂快速鍵、偵測衝突與設定排除應用",
-    "task_manager": "现代液态玻璃进程管理、实时性能曲线、端口连接与文件占用解锁"
+    "task_manager": "现代液态玻璃进程管理、实时性能曲线、端口连接与文件占用解锁",
+    "downloader": "多线程断点续传下载引擎与浏览器下载接管"
   },
   "extension": {
     "statusRunning": "執行中",
@@ -571,6 +573,10 @@
       "task_manager": {
         "name": "任务管理器",
         "description": "原生 C++20 进程管理、CPU 每核/内存/磁盘/网络/GPU 实时曲线、TCP/UDP 端口反查与文件占用联动解锁，关闭零常驻。"
+      },
+      "downloader": {
+        "name": "下载管理器",
+        "description": "集成 Mister Download Manager 多线程分段下载引擎，支持浏览器下载自动接管、断点续传与限速管理。"
       }
     },
     "title": "功能模組與擴充外掛",
@@ -2022,7 +2028,8 @@
     "kw_window_manager": "視窗管理 分屏 磁吸 版面 工作區 快速切換 置頂 透明度 拖曳 焦點邊框 多螢幕 系統列 救援 snapzones fancyzones powertoys",
     "kw_keyboard_remapper": "鍵盤映射 改鍵 單鍵 快捷鍵 組合鍵 啟動程式 命令列 靜默執行 nircmd capslock 引導層 方向鍵 分應用",
     "kw_hotkeys": "快速鍵 熱鍵 衝突 綁定 重綁 避讓 讓位 免打擾 shortcut hotkey keybind conflict",
-    "kw_task_manager": "任务管理器 进程 性能 cpu 内存 磁盘 网络 gpu 端口 连接 效率模式 进程树 argus task manager"
+    "kw_task_manager": "任务管理器 进程 性能 cpu 内存 磁盘 网络 gpu 端口 连接 效率模式 进程树 argus task manager",
+    "kw_downloader": "下载管理器 多线程 断点续传 浏览器接管 限速 idm mdm download browser"
   },
   "onboarding": {
     "welcomeTitle": "歡迎使用 FuyuKit",
@@ -5066,5 +5073,72 @@
       "idle": "低",
       "unknown": "未知"
     }
+  },
+  "downloader": {
+    "heroTitle": "多线程下载管理器",
+    "heroDesc": "基于 Mister Download Manager (GPL-3.0) 内核，原生支持 Chrome / Edge / Firefox 浏览器下载接管",
+    "openWindow": "打开下载管理器",
+    "windowTitle": "FuyuKit 下载管理器",
+    "browserSectionTitle": "浏览器下载接管（优先核心）",
+    "browserSectionDesc": "自动拦截浏览器触发的文件下载，完整透传 Cookie、Referer 与 User-Agent。",
+    "browserHostStatus": "原生通信宿主状态",
+    "browserHostFound": "浏览器原生通信宿主已就绪",
+    "browserHostMissing": "未检测到 misterdownloadmanager-nmhost.exe，请先完成打包部署",
+    "registered": "已注册",
+    "notRegistered": "未注册",
+    "registerNow": "一键注册浏览器",
+    "repairHost": "修复注册",
+    "refreshStatus": "刷新状态",
+    "installExtensionTitle": "安装浏览器接管扩展",
+    "installExtensionDesc": "可从 Chrome 商店（支持 Chrome / Edge / Brave）、Firefox 附加组件商店安装，或直接加载内置离线扩展目录。",
+    "chromeEdgeStore": "Chrome / Edge 商店",
+    "firefoxStore": "Firefox 商店",
+    "openLocalExtension": "打开本地扩展目录",
+    "connectedBrowsers": "已握手浏览器",
+    "connectedBrowsersDesc": "以下浏览器中的扩展已成功与 FuyuKit 建立通信连接。",
+    "enableBrowserIntegration": "启用浏览器下载接管",
+    "enableBrowserIntegrationDesc": "开启后将自动拦截已连接浏览器中符合规则的文件下载。",
+    "silentBrowserCapture": "接管后直接开始下载",
+    "silentBrowserCaptureDesc": "开启后跳过新建确认弹窗，直接使用默认目录开始多线程下载。",
+    "captureMinKb": "最小接管文件体积 (KB)",
+    "captureMinKbDesc": "小于此体积的文件保留由浏览器自行下载（0 表示不限制）。",
+    "engineSectionTitle": "下载引擎参数",
+    "engineSectionDesc": "配置默认保存位置、最大并发任务数、单任务分段连接数与全局限速。",
+    "defaultSaveDir": "默认保存目录",
+    "defaultSaveDirDesc": "新建或浏览器接管的下载文件默认保存路径。",
+    "maxConnections": "单任务并发连接数",
+    "maxConnectionsDesc": "单个文件同时建立的 HTTP/FTP 分段连接数量（1 至 32，默认 8）。",
+    "maxConcurrent": "最大同时下载任务数",
+    "maxConcurrentDesc": "同时处于活跃下载状态的任务上限。",
+    "globalSpeedLimit": "全局下载限速 (KB/s)",
+    "globalSpeedLimitDesc": "设为 0 表示不限制下载带宽。",
+    "saveFailed": "保存下载管理器设置失败",
+    "browserActionFailed": "浏览器接管注册操作失败",
+    "browserActionSuccess": "浏览器接管配置已更新",
+    "newDownload": "新建下载",
+    "filter_all": "全部任务",
+    "filter_active": "进行中",
+    "filter_completed": "已完成",
+    "filter_failed": "下载失败",
+    "emptyTitle": "暂无下载任务",
+    "emptyDesc": "点击右上角新建下载，或在已启用接管的 Chrome / Edge / Firefox 中触发任意下载。",
+    "statusCompleted": "已完成",
+    "statusFailed": "失败",
+    "pause": "暂停",
+    "resume": "继续",
+    "openFile": "打开文件",
+    "showInFolder": "打开所在文件夹",
+    "remove": "从列表移除",
+    "urlLabel": "下载链接",
+    "urlRequired": "请输入有效的 HTTP / HTTPS / FTP 下载链接",
+    "addFailed": "创建下载任务失败",
+    "fileNameLabel": "文件名（留空自动识别）",
+    "saveDirLabel": "保存目录",
+    "connectionsLabel": "分段并发连接数 (1-32)",
+    "startDownload": "开始下载",
+    "browserHandoffTitle": "已捕获浏览器下载",
+    "fileSize": "文件大小",
+    "downloadLater": "暂停入队",
+    "browseFolder": "选择文件夹"
   }
 }

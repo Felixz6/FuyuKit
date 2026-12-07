@@ -577,10 +577,23 @@ target_link_libraries(Plugin_DialogEnhancer PRIVATE Tools3000Core
 )
 set_target_properties(Plugin_DialogEnhancer PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugins")
 
+# ── 3.8. Plugin_Downloader (动态库 — 基于 Mister Download Manager 引擎与浏览器接管) ──
+add_library(Plugin_Downloader SHARED
+    src/downloader/DownloaderBridge.cpp
+    src/downloader/PluginEntry.cpp
+)
+tools3000_add_version_resource(Plugin_Downloader "Tools3000 Download Manager Plugin" "Plugin_Downloader.dll" VFT_DLL)
+tools3000_add_plugin_manifest(Plugin_Downloader)
+target_compile_definitions(Plugin_Downloader PRIVATE PLUGIN_EXPORTS)
+target_include_directories(Plugin_Downloader PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(Plugin_Downloader PRIVATE Tools3000Core nlohmann_json::nlohmann_json spdlog::spdlog shell32 user32)
+set_target_properties(Plugin_Downloader PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugins")
+
 # ── 4. Tools3000 Host (可执行文件) ─────────────────────────────────────────────
 set(HOST_OTHER_SOURCES
     src/main.cpp
     src/ui/SlintClipboardWindow.cpp
+    src/ui/DownloaderWindow.cpp
     src/ui/FileLocksmithWindow.cpp
     src/ui/KeyboardPipeline.cpp
     src/ui/QuickLookWindow.cpp
@@ -604,7 +617,7 @@ target_link_libraries(Tools3000 PRIVATE "${RUST_CLIPBOARD_LIB}" "${RUST_KBD_REMA
 # A runnable host build must contain the same validated plugin bundle that the
 # installer ships. Depending on every plugin also prevents stale DLLs from a
 # previous build being paired with missing or outdated manifests.
-add_dependencies(Tools3000 Plugin_Gesture Plugin_Capture Plugin_Keycast Plugin_Search Plugin_DialogEnhancer)
+add_dependencies(Tools3000 Plugin_Gesture Plugin_Capture Plugin_Keycast Plugin_Search Plugin_DialogEnhancer Plugin_Downloader)
 
 add_custom_command(TARGET Tools3000 POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:Tools3000>/plugins"
@@ -628,6 +641,10 @@ add_custom_command(TARGET Tools3000 POST_BUILD
         "$<TARGET_FILE:Plugin_DialogEnhancer>" "$<TARGET_FILE_DIR:Tools3000>/plugins/$<TARGET_FILE_NAME:Plugin_DialogEnhancer>"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "$<TARGET_FILE_DIR:Plugin_DialogEnhancer>/Plugin_DialogEnhancer.plugin.json" "$<TARGET_FILE_DIR:Tools3000>/plugins/Plugin_DialogEnhancer.plugin.json"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "$<TARGET_FILE:Plugin_Downloader>" "$<TARGET_FILE_DIR:Tools3000>/plugins/$<TARGET_FILE_NAME:Plugin_Downloader>"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "$<TARGET_FILE_DIR:Plugin_Downloader>/Plugin_Downloader.plugin.json" "$<TARGET_FILE_DIR:Tools3000>/plugins/Plugin_Downloader.plugin.json"
     COMMAND powershell -NoProfile -ExecutionPolicy Bypass -File "${CMAKE_SOURCE_DIR}/scripts/sync-delayed-dlls.ps1"
         -TargetDir "$<TARGET_FILE_DIR:Tools3000>"
         -SearchDirs "${CMAKE_SOURCE_DIR}/vcpkg_installed/${VCPKG_TARGET_TRIPLET}/$<$<CONFIG:Debug>:debug/>bin;${CMAKE_BINARY_DIR}/vcpkg_installed/${VCPKG_TARGET_TRIPLET}/$<$<CONFIG:Debug>:debug/>bin;$<TARGET_FILE_DIR:Plugin_Capture>"
@@ -681,6 +698,7 @@ if(TOOLS3000_ENABLE_PCH)
         Plugin_Keycast
         Plugin_Search
         Plugin_DialogEnhancer
+        Plugin_Downloader
         Tools3000
         Tools3000_Service
     )
@@ -1070,7 +1088,7 @@ endif()
 
 # ── 安装规则 ──────────────────────────────────────────────────────────────────
 install(TARGETS Tools3000 Tools3000_Service Tools3000Core RUNTIME DESTINATION bin)
-install(TARGETS Plugin_Gesture Plugin_Capture Plugin_Keycast Plugin_Search Plugin_DialogEnhancer RUNTIME DESTINATION bin/plugins)
+install(TARGETS Plugin_Gesture Plugin_Capture Plugin_Keycast Plugin_Search Plugin_DialogEnhancer Plugin_Downloader RUNTIME DESTINATION bin/plugins)
 install(DIRECTORY "${CMAKE_SOURCE_DIR}/resources/" DESTINATION bin/resources
     PATTERN "*.py" EXCLUDE
     PATTERN "*.ps1" EXCLUDE
