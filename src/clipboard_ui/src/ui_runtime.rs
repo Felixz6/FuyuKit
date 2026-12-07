@@ -3498,16 +3498,18 @@ pub fn apply_bounds(left: i32, top: i32, right: i32, bottom: i32, maximized: boo
         if let Some(hwnd) = extract_win32_hwnd(w.window()) {
             if maximized {
                 set_window_maximized(hwnd, true);
-                apply_popup_chrome(hwnd, dark, 12, true);
+                apply_popup_chrome(hwnd, dark, 16, true);
             } else {
-                if is_window_maximized(hwnd) {
+                let was_max = is_window_maximized(hwnd);
+                if was_max {
                     set_window_maximized(hwnd, false);
                 }
-                let w_px = (right - left).max(300) as u32;
-                let h_px = (bottom - top).max(240) as u32;
-                w.window().set_size(slint::PhysicalSize::new(w_px, h_px));
+                // 单次原子 SetWindowPos 直接通知 winit/Slint 更新尺寸，去掉冗余 set_size 与非最大化切换时的 apply_popup_chrome 强刷，彻底消除展开/收起闪烁
                 apply_window_rect_two_stage(hwnd, left, top, right, bottom, pinned || !w.get_window_focused());
-                apply_popup_chrome(hwnd, dark, 12, false);
+                if was_max {
+                    apply_popup_chrome(hwnd, dark, 16, false);
+                }
+                w.window().request_redraw();
             }
         }
     });

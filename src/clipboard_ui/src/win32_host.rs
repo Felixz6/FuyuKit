@@ -1092,8 +1092,9 @@ unsafe fn clip_subclass_proc_inner(
             }
         }
         WM_ERASEBKGND => {
-            // Win10 / 慢机 / 深色模式首帧零白闪/零黑框铁律：用与 ThemeTokens.bg-base 严丝合缝的纯色画刷填充客户区
-            if wparam.0 != 0 {
+            // 程序化展开/收起缩放期间绝不擦白客户区，直接由 softbuffer 整帧覆盖，彻底消除白闪；
+            // 仅在冷启首帧等非程序化缩放场景下用与主题一致的底色兜底。
+            if !CLIP_APPLYING_PROGRAMMATIC_BOUNDS.load(Ordering::Acquire) && wparam.0 != 0 {
                 let hdc = HDC(wparam.0 as *mut c_void);
                 let mut rc = RECT::default();
                 if GetClientRect(hwnd, &mut rc).is_ok() {
