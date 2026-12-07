@@ -1,4 +1,4 @@
-﻿# -----------------------------------------------------------------------------
+# -----------------------------------------------------------------------------
 # test_capture_recording_e2e.ps1 — Tools3000 截图·贴图·录屏·倒计时·演播室全链路端到端门禁
 # -----------------------------------------------------------------------------
 # @t3k-e2e-id: capture-recording
@@ -10,7 +10,7 @@
 # @t3k-e2e-args: -ExePath {EXE}
 # @t3k-e2e-desc: 截图、贴图、录屏、倒计时与演播室全链路端到端门禁
 # -----------------------------------------------------------------------------
-# 在隔离沙箱目录中拉起真实的 Tools3000.exe 进程，通过操作系统级窗口交互与真实文件/剪贴板检视验证：
+# 在隔离沙箱目录中拉起真实的 FuyuKit.exe 进程，通过操作系统级窗口交互与真实文件/剪贴板检视验证：
 # [1/6] 区域框选截图 + 矩形标注 + Enter 确认 -> PNG 文件尺寸/头签名校验 + 系统剪贴板位图校验
 # [2/6] 区域截图一键贴图置顶 (ToolbarCommand::PinWindow) -> Tools3000_PinWindow 可见性、尺寸与关闭回收校验
 # [3/6] 区域录屏启动 -> 60FPS 圆形倒计时窗 (Tools3000_RecordingCountdown) 可见性与 WDA_NONE 防隐身断言
@@ -32,14 +32,14 @@ Write-Host "====================================================================
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 
 if ([string]::IsNullOrWhiteSpace($ExePath)) {
-    $candidate1 = Join-Path $ProjectRoot "deploy_dist\Tools3000.exe"
-    $candidate2 = Join-Path $ProjectRoot "build\bin\Release\Tools3000.exe"
+    $candidate1 = Join-Path $ProjectRoot "deploy_dist\FuyuKit.exe"
+    $candidate2 = Join-Path $ProjectRoot "build\bin\Release\FuyuKit.exe"
     if (Test-Path -LiteralPath $candidate1) {
         $ExePath = $candidate1
     } elseif (Test-Path -LiteralPath $candidate2) {
         $ExePath = $candidate2
     } else {
-        Write-Host "[ERROR] 未找到 Tools3000.exe，请先执行编译或部署！" -ForegroundColor Red
+        Write-Host "[ERROR] 未找到 FuyuKit.exe，请先执行编译或部署！" -ForegroundColor Red
         exit 1
     }
 }
@@ -371,7 +371,7 @@ try {
 
     $proc = [System.Diagnostics.Process]::Start($psi)
     if (-not $proc -or $proc.HasExited) {
-        throw "待测进程 Tools3000.exe 启动失败！"
+        throw "待测进程 FuyuKit.exe 启动失败！"
     }
     $targetPid = [uint32]$proc.Id
     Write-Host "[OK] 隔离待测实例已启动 (PID: $targetPid, 截图热键=$($SelectedHotkeys[0].Text), 录屏热键=$($SelectedHotkeys[1].Text))" -ForegroundColor Green

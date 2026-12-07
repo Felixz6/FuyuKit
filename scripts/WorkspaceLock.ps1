@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Tools3000 工作区级单飞互斥锁 (Workspace Single-Flight Pipeline Lock)
 
@@ -7,7 +7,7 @@
     Tools3000 进程互杀与 E2E 门禁雪崩重跑。
 
     设计特性:
-      1. 使用 Windows 内核具名互斥体 (Local\Tools3000_PipelineLock_<repoHash>)：
+      1. 使用 Windows 内核具名互斥体 (Local\FuyuKit_PipelineLock_<repoHash>)：
          即使持有锁的进程被强制终止 (taskkill / 断电 / 崩溃)，内核也会自动释放锁，
          下次获取时触发 AbandonedMutexException 自动自愈，绝不遗留僵尸死锁；
       2. 合法父子重入：release.ps1 持锁后通过环境变量 TOOLS3000_PIPELINE_LOCK_TOKEN
@@ -48,7 +48,7 @@ function Enter-WorkspacePipelineLock {
     )
 
     $repoHash = Get-WorkspaceLockHash -ProjectRoot $ProjectRoot
-    $mutexName = "Local\Tools3000_PipelineLock_$repoHash"
+    $mutexName = "Local\FuyuKit_PipelineLock_$repoHash"
     $metaPath = Join-Path $ProjectRoot ".tools3000-pipeline.lock.json"
 
     # 1. 检查合法父子重入令牌 (如 release.ps1 -> deploy.ps1)

@@ -321,11 +321,23 @@ std::filesystem::path WinUtils::getAppDataDirectory() {
         ec.clear();
     }
 
-    // 2. 标准系统模式：回退到 %LOCALAPPDATA%\Tools3000
+    // 2. 标准系统模式：%LOCALAPPDATA%\FuyuKit（若首次迁移且存在旧 %LOCALAPPDATA%\Tools3000，无损复制配置）
     wchar_t path[MAX_PATH] = {};
     if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_LOCAL_APPDATA, nullptr, 0, path))) {
-        auto dir = resolveTrustedDirectoryPath(std::filesystem::path(path) / L"Tools3000");
+        auto dir = resolveTrustedDirectoryPath(std::filesystem::path(path) / L"FuyuKit");
         std::filesystem::create_directories(dir, ec);
+        std::error_code migEc;
+        const auto targetCfg = dir / L"config" / L"config.json";
+        if (!std::filesystem::exists(targetCfg, migEc)) {
+            const auto legacyRoot = std::filesystem::path(path) / L"Tools3000";
+            if (std::filesystem::is_directory(legacyRoot, migEc)) {
+                std::filesystem::copy(
+                    legacyRoot, dir,
+                    std::filesystem::copy_options::recursive |
+                        std::filesystem::copy_options::skip_existing,
+                    migEc);
+            }
+        }
         return resolveTrustedDirectoryPath(dir);
     }
     return resolveTrustedDirectoryPath(exeDir / L"data");
@@ -395,7 +407,7 @@ bool WinUtils::shouldTrimProcess(std::wstring_view exeName) {
     }
 
     // 严格排除全盘搜索常驻服务，保障 286MB 核心索引与 SQLite 内存页安全 (零堆内存分配比对)
-    if (equalsIgnoreCase(exeName, L"Tools3000_Service.exe")) {
+    if (equalsIgnoreCase(exeName, L"FuyuKit_Service.exe")) {
         return false;
     }
 
@@ -434,7 +446,7 @@ bool WinUtils::trimWorkingSet(bool force, bool allowHddEviction) {
 
     // 1. 先紧缩 UCRT 与全部 Win32 进程堆；
     //    机械硬盘 (HDD) 专项保护：后台自动修剪（即使 force=true 绕过节流）默认 allowHddEviction=false，
-    //    仅做进程堆紧缩，绝不把 Tools3000.exe 与 msedgewebview2.exe 驱逐至机械盘 pagefile.sys，
+    //    仅做进程堆紧缩，绝不把 FuyuKit.exe 与 msedgewebview2.exe 驱逐至机械盘 pagefile.sys，
     //    彻底避免下一次呼出瞬间触发机械盘硬缺页卡顿；仅用户显式手动「立即清理内存」传入 allowHddEviction=true。
     compactProcessHeaps();
     static const bool s_systemDriveRotational = []() noexcept {
@@ -4990,7 +5002,7 @@ void WinUtils::syncApplicationShortcuts(bool forceRefresh) {
         return;
     }
 
-    const std::wstring aumid = L"Yy1.Tools3000";
+    const std::wstring aumid = L"Felixz6.FuyuKit";
     bool anyUpdated = false;
 
     // 1. 获取用户及公共目录下的开始菜单与桌面路径
@@ -5007,8 +5019,8 @@ void WinUtils::syncApplicationShortcuts(bool forceRefresh) {
             const std::filesystem::path baseDir(folderPath);
 
             std::filesystem::path toolsLnk = (csidl == CSIDL_PROGRAMS || csidl == CSIDL_COMMON_PROGRAMS)
-                ? (baseDir / L"Tools3000" / L"Tools3000.lnk")
-                : (baseDir / L"Tools3000.lnk");
+                ? (baseDir / L"FuyuKit" / L"FuyuKit.lnk")
+                : (baseDir / L"FuyuKit.lnk");
 
             std::error_code ec;
             if (std::filesystem::exists(toolsLnk, ec) && !ec) {
@@ -5019,12 +5031,12 @@ void WinUtils::syncApplicationShortcuts(bool forceRefresh) {
         }
     }
 
-    // 2. 同步刷新用户已固定在任务栏上的 Tools3000.lnk 快捷方式图标
+    // 2. 同步刷新用户已固定在任务栏上的 FuyuKit.lnk 快捷方式图标
     wchar_t appDataPath[MAX_PATH]{};
     if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_APPDATA, nullptr, SHGFP_TYPE_CURRENT, appDataPath))) {
         const std::filesystem::path pinnedTaskBarLnk =
             std::filesystem::path(appDataPath) / L"Microsoft" / L"Internet Explorer" /
-            L"Quick Launch" / L"User Pinned" / L"TaskBar" / L"Tools3000.lnk";
+            L"Quick Launch" / L"User Pinned" / L"TaskBar" / L"FuyuKit.lnk";
         std::error_code ec;
         if (std::filesystem::exists(pinnedTaskBarLnk, ec) && !ec) {
             if (syncSingleShortcutMetadata(pinnedTaskBarLnk.wstring(), aumid, forceRefresh)) {

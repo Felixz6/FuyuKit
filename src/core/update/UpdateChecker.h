@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "core/utils/Export.h"
 #include "core/Tools3000Version.h"
@@ -101,7 +101,7 @@ public:
 
     /// Returns a verbatim JSON preview of the exact decoupled gateway URLs & state
     /// that this installation would send (for Settings -> General -> Privacy transparency UI).
-    /// Strictly read-only: never starts Tools3000_Service.exe or loads OCR models.
+    /// Strictly read-only: never starts FuyuKit_Service.exe or loads OCR models.
     std::string getPrivacyPingPreviewJsonString() const;
 
     /// Ensures /app/firstSeenUnix is recorded once for 72h steady-state gating.

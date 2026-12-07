@@ -315,7 +315,7 @@ pub fn execute_index_status(
         idle.insert(
             "message",
             JsonValue::String(
-                "Tools3000_SearchService is currently stopped (DEMAND_START). It will start automatically on the first search query."
+                "FuyuKit_SearchService is currently stopped (DEMAND_START). It will start automatically on the first search query."
                     .to_string(),
             ),
         );

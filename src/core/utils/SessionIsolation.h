@@ -55,8 +55,8 @@ public:
     static DWORD currentSessionId() noexcept;
 
     /// 构建会话级单实例互斥体名称：
-    /// - 正常启动：Local\Tools3000_SingleInstance_Mutex（同会话严格单实例，跨会话独立并行）
-    /// - 生命周期门禁：Local\Tools3000_LifecycleTest_<pid>
+    /// - 正常启动：Local\FuyuKit_SingleInstance_Mutex（同会话严格单实例，跨会话独立并行）
+    /// - 生命周期门禁：Local\FuyuKit_LifecycleTest_<pid>
     static std::wstring buildSingleInstanceMutexName(bool lifecycleTestInstance,
                                                      DWORD processId) ;
 

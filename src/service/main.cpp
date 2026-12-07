@@ -50,7 +50,7 @@
 #include "db/SearchHistoryManager.h"
 #include "db/DatabaseManager.h"
 
-#define SERVICE_NAME L"Tools3000_SearchService"
+#define SERVICE_NAME L"FuyuKit_SearchService"
 
 SERVICE_STATUS        g_ServiceStatus = {0};
 SERVICE_STATUS_HANDLE g_StatusHandle = NULL;
@@ -785,7 +785,7 @@ LRESULT CALLBACK HotplugSinkWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 
 void DeviceHotplugWatcherThread() {
     const HINSTANCE hInst = GetModuleHandleW(nullptr);
-    constexpr const wchar_t* kClassName = L"Tools3000_ServiceHotplugSink";
+    constexpr const wchar_t* kClassName = L"FuyuKit_ServiceHotplugSink";
 
     WNDCLASSEXW wc{};
     wc.cbSize = sizeof(wc);
@@ -1473,14 +1473,14 @@ void InitLogger() {
         PWSTR programData = nullptr;
         if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_ProgramData, KF_FLAG_CREATE, nullptr,
                                            &programData)) && programData) {
-            logDir = std::filesystem::path(programData) / L"Tools3000" / L"logs";
+            logDir = std::filesystem::path(programData) / L"FuyuKit" / L"logs";
             CoTaskMemFree(programData);
         } else {
-            logDir = std::filesystem::temp_directory_path() / L"Tools3000" / L"logs";
+            logDir = std::filesystem::temp_directory_path() / L"FuyuKit" / L"logs";
         }
         std::filesystem::create_directories(logDir);
         auto file_sink = std::make_shared<WideServiceRotatingFileSink>(
-            logDir / L"Tools3000_Service.log", 5 * 1024 * 1024, 3);
+            logDir / L"FuyuKit_Service.log", 5 * 1024 * 1024, 3);
         spdlog::sinks_init_list sink_list = { console_sink, file_sink };
         auto logger = std::make_shared<spdlog::logger>("service", sink_list.begin(), sink_list.end());
         spdlog::set_default_logger(logger);
@@ -3323,7 +3323,7 @@ void IPCServerThread() {
         recordPersistedUsns(rawParsers);
         const ParserMemoryBreakdown loadStats = collectParserMemoryBreakdown(initialParsers);
         spdlog::info(
-            "Loaded database snapshot from Tools3000.db in {} ms (mapped={} MB, privateIndex={} MB, deltaRecs={}, allMapped={}, needsV3Upgrade={})",
+            "Loaded database snapshot from FuyuKit.db in {} ms (mapped={} MB, privateIndex={} MB, deltaRecs={}, allMapped={}, needsV3Upgrade={})",
             loadElapsedMs,
             loadStats.totalMappedBaselineBytes / (1024ULL * 1024ULL),
             loadStats.totalPrivateIndexBytes / (1024ULL * 1024ULL),
@@ -3587,15 +3587,15 @@ static SingleInstanceLockResult AcquireSingleInstanceLock() {
     }
 
     if (isolatedPortable && !isolatedToken.empty()) {
-        const std::wstring mutexName = L"Local\\Tools3000_Service_Instance_" + isolatedToken;
+        const std::wstring mutexName = L"Local\\FuyuKit_Service_Instance_" + isolatedToken;
         lock = CreateMutexW(nullptr, TRUE, mutexName.c_str());
     } else {
-        // Primary cross-session singleton lock (`HIGH-10`): `Global\Tools3000_Service_Instance`.
-        // Gracefully falls back to `Local\Tools3000_Service_Instance` on `ERROR_ACCESS_DENIED`
+        // Primary cross-session singleton lock (`HIGH-10`): `Global\FuyuKit_Service_Instance`.
+        // Gracefully falls back to `Local\FuyuKit_Service_Instance` on `ERROR_ACCESS_DENIED`
         // for unprivileged debug/portable runs.
-        lock = CreateMutexW(nullptr, TRUE, L"Global\\Tools3000_Service_Instance");
+        lock = CreateMutexW(nullptr, TRUE, L"Global\\FuyuKit_Service_Instance");
         if (!lock && GetLastError() == ERROR_ACCESS_DENIED) {
-            lock = CreateMutexW(nullptr, TRUE, L"Local\\Tools3000_Service_Instance");
+            lock = CreateMutexW(nullptr, TRUE, L"Local\\FuyuKit_Service_Instance");
         }
     }
 
@@ -3615,7 +3615,7 @@ int main(int argc, char** argv) {
     InitLogger();
     const auto lockResult = AcquireSingleInstanceLock();
     if (lockResult == SingleInstanceLockResult::AlreadyRunning) {
-        spdlog::info("Another Tools3000_Service instance is already running, exiting.");
+        spdlog::info("Another FuyuKit_Service instance is already running, exiting.");
         return 0;
     }
     if (lockResult == SingleInstanceLockResult::Failed) return 1;

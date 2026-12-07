@@ -124,8 +124,8 @@ function requestLiveStackDumpAsync(pid, onComplete) {
   // 必须异步派发触发器，绝不阻塞 Node.js 事件循环，确保子进程向 stderr 管道写出完整
   // 多线程符号化栈回溯（可能 >4KB）时父进程持续抽干管道，彻底杜绝匿名管道满载互锁。
   const psCmd =
-    `$req = [System.Threading.EventWaitHandle]::OpenExisting('Local\\Tools3000TestStackDump_${pid}'); ` +
-    `$done = $null; try { $done = [System.Threading.EventWaitHandle]::OpenExisting('Local\\Tools3000TestStackDumpDone_${pid}') } catch {}; ` +
+    `$req = [System.Threading.EventWaitHandle]::OpenExisting('Local\\FuyuKitTestStackDump_${pid}'); ` +
+    `$done = $null; try { $done = [System.Threading.EventWaitHandle]::OpenExisting('Local\\FuyuKitTestStackDumpDone_${pid}') } catch {}; ` +
     `[void]$req.Set(); if ($done) { [void]$done.WaitOne(${STACK_DUMP_WAIT_MS}) } else { Start-Sleep -Milliseconds 1200 }`;
   let finished = false;
   const doneOnce = () => {
@@ -559,7 +559,7 @@ function splitArgTokens(template) {
 async function executeE2eUnit(unit, { projectRoot, exePath }) {
   const resolvedExe = exePath
     ? path.resolve(projectRoot, exePath)
-    : path.join(projectRoot, 'deploy_dist', 'Tools3000.exe');
+    : path.join(projectRoot, 'deploy_dist', 'FuyuKit.exe');
   const binDir = path.dirname(resolvedExe);
 
   if (!fs.existsSync(resolvedExe)) {

@@ -369,7 +369,7 @@ ScmEndpointResult startScmServiceAndWait(DWORD& error) {
     }
     struct ScmGuard { SC_HANDLE value; ~ScmGuard() { if (value) CloseServiceHandle(value); } } scmGuard{scm};
 
-    SC_HANDLE service = OpenServiceW(scm, L"Tools3000_SearchService",
+    SC_HANDLE service = OpenServiceW(scm, L"FuyuKit_SearchService",
                                      SERVICE_START | SERVICE_QUERY_STATUS);
     bool canStart = true;
     if (!service) {
@@ -378,7 +378,7 @@ ScmEndpointResult startScmServiceAndWait(DWORD& error) {
             return ScmEndpointResult::AllowPortableFallback;
         }
         if (tools3000::search::scmOpenShouldRetryQueryOnly(error)) {
-            service = OpenServiceW(scm, L"Tools3000_SearchService", SERVICE_QUERY_STATUS);
+            service = OpenServiceW(scm, L"FuyuKit_SearchService", SERVICE_QUERY_STATUS);
             if (!service) {
                 error = GetLastError();
                 LOG_WARN("SearchPlugin: 无法查询 SCM 搜索服务，回退便携进程, error={}", error);
@@ -560,9 +560,9 @@ static bool ensureSearchServiceRunning() {
     std::lock_guard<std::mutex> launchGuard(launchMutex);
 
     const std::wstring launchMutexName = g_forcePortableService
-        ? (L"Local\\Tools3000SearchLaunch-" +
+        ? (L"Local\\FuyuKitSearchLaunch-" +
            tools3000::core::WinUtils::utf8ToWstring(g_searchPipeToken))
-        : (L"Local\\Tools3000SearchLaunch-" + g_searchClientSid);
+        : (L"Local\\FuyuKitSearchLaunch-" + g_searchClientSid);
     HANDLE processLaunchMutex = CreateMutexW(nullptr, FALSE, launchMutexName.c_str());
     if (!processLaunchMutex) return false;
     struct LaunchMutexGuard {
@@ -596,7 +596,7 @@ static bool ensureSearchServiceRunning() {
     // SCM 明确不存在、无法启动或已停止后，才允许便携进程回退。
     // 统一经 WinUtils::getExeDirectory() 展开受信任物理目录（兼容 Scoop current Junction 且无 MAX_PATH 限制）。
     const std::filesystem::path exeDir = tools3000::core::WinUtils::getExeDirectory();
-    std::filesystem::path serviceExe = exeDir / L"Tools3000_Service.exe";
+    std::filesystem::path serviceExe = exeDir / L"FuyuKit_Service.exe";
     std::error_code ec;
 
     if (std::filesystem::exists(serviceExe, ec)) {
@@ -2372,7 +2372,7 @@ public:
 
         mb.registerHandler("search.getExternalCliInfo", [](const nlohmann::json&) -> nlohmann::json {
             const std::filesystem::path exeDir = tools3000::core::WinUtils::getExeDirectory();
-            const std::filesystem::path companion = exeDir / L"tools3000-cli.exe";
+            const std::filesystem::path companion = exeDir / L"fuyukit-cli.exe";
             std::error_code ec;
             bool installed = std::filesystem::exists(companion, ec);
             std::filesystem::path resolved = companion;
@@ -2380,7 +2380,7 @@ public:
                 // 开发态回退探测 build/bin/Release 与 Cargo 产物路径
                 const std::filesystem::path parent2 = exeDir.parent_path().parent_path();
                 const std::filesystem::path devCargo =
-                    parent2 / L"src" / L"cli" / L"target" / L"x86_64-pc-windows-msvc" / L"release" / L"tools3000-cli.exe";
+                    parent2 / L"src" / L"cli" / L"target" / L"x86_64-pc-windows-msvc" / L"release" / L"fuyukit-cli.exe";
                 if (std::filesystem::exists(devCargo, ec)) {
                     resolved = devCargo;
                     installed = true;

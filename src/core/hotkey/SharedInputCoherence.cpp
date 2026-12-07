@@ -21,7 +21,7 @@ SharedInputCoherence& SharedInputCoherence::instance() {
 }
 
 std::wstring SharedInputCoherence::mappingNameForHostPid(DWORD hostPid) {
-    return L"Local\\Tools3000_InputCoherence_" + std::to_wstring(hostPid);
+    return L"Local\\FuyuKit_InputCoherence_" + std::to_wstring(hostPid);
 }
 
 bool SharedInputCoherence::ensureHostCreated() {

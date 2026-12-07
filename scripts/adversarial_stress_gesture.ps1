@@ -1,4 +1,4 @@
-﻿# ─────────────────────────────────────────────────────────────────────────────
+# ─────────────────────────────────────────────────────────────────────────────
 # adversarial_stress_gesture.ps1 — 对抗性极限压力与失效模式检验工具
 # ─────────────────────────────────────────────────────────────────────────────
 # 目标：
@@ -21,7 +21,7 @@ Write-Host "====================================================================
 
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 if ([string]::IsNullOrWhiteSpace($ExePath)) {
-    $ExePath = Join-Path $ProjectRoot "build\bin\Release\Tools3000.exe"
+    $ExePath = Join-Path $ProjectRoot "build\bin\Release\FuyuKit.exe"
 }
 $ExePath = (Resolve-Path -LiteralPath $ExePath).Path
 Write-Host "[INFO] 待测程序: $ExePath" -ForegroundColor Gray

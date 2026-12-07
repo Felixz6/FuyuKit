@@ -68,9 +68,9 @@ if (-not (Test-Path -LiteralPath $ExpectedSetupExe)) {
 }
 
 $SignedReleaseInputs = @(
-    "deploy_dist\Tools3000.exe",
-    "deploy_dist\Tools3000_Service.exe",
-    "deploy_dist\Tools3000Core.dll",
+    "deploy_dist\FuyuKit.exe",
+    "deploy_dist\FuyuKit_Service.exe",
+    "deploy_dist\FuyuKitCore.dll",
     $ExpectedSetupExe
 ) + @(Get-ChildItem "deploy_dist\plugins\Plugin_*.dll" -File | Select-Object -ExpandProperty FullName)
 foreach ($SignedInput in $SignedReleaseInputs) {
@@ -82,7 +82,7 @@ foreach ($SignedInput in $SignedReleaseInputs) {
 Write-Host "[OK] 自有二进制与安装包 Authenticode 签名验证通过" -ForegroundColor Green
 
 # 强校验：提取生成 EXE 的二进制版本元数据，必须与 VERSION 文件 100% 精确一致
-$BuiltExe = "deploy_dist\Tools3000.exe"
+$BuiltExe = "deploy_dist\FuyuKit.exe"
 if (-not (Test-Path -LiteralPath $BuiltExe)) { throw "未找到编译产物: $BuiltExe" }
 $VersionInfo = (Get-Item -LiteralPath $BuiltExe).VersionInfo
 $ExeVersion = $VersionInfo.ProductVersion

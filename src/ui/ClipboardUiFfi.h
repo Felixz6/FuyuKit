@@ -1,6 +1,6 @@
 #pragma once
 // ─────────────────────────────────────────────────────────────────────────────
-// ClipboardUiFfi.h — Tools3000_ClipboardUi.dll C ABI 函数指针表（延迟 LoadLibraryW 绑定）
+// ClipboardUiFfi.h — FuyuKit_ClipboardUi.dll C ABI 函数指针表（延迟 LoadLibraryW 绑定）
 // ─────────────────────────────────────────────────────────────────────────────
 
 #ifndef TOOLS3000_UI_CLIPBOARDUIFI_H

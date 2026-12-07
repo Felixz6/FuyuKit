@@ -100,7 +100,7 @@ inline bool isNonProductionBinary(const std::filesystem::path& exePath) {
 inline std::optional<std::filesystem::path> getInstalledProductionExecutable() {
     const wchar_t* programFiles = _wgetenv(L"ProgramFiles");
     if (programFiles) {
-        std::filesystem::path prodPath = std::filesystem::path(programFiles) / L"Tools3000" / L"Tools3000.exe";
+        std::filesystem::path prodPath = std::filesystem::path(programFiles) / L"FuyuKit" / L"FuyuKit.exe";
         std::error_code ec;
         if (std::filesystem::exists(prodPath, ec)) {
             return prodPath;

@@ -30,7 +30,7 @@ enum class ActionType {
     ShellCommand    // 执行 CMD / PowerShell 命令行（支持跟随窗口上下文工作路径）
 };
 
-/// 内置命令枚举（单一事实源下沉至 Tools3000Core.dll，此处通过类型别名 100% 源码兼容导出）
+/// 内置命令枚举（单一事实源下沉至 FuyuKitCore.dll，此处通过类型别名 100% 源码兼容导出）
 using BuiltinCommand = tools3000::core::BuiltinCommand;
 using tools3000::core::kMaxBuiltinCommand;
 using tools3000::core::isValidBuiltinCommandIndex;

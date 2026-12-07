@@ -2289,7 +2289,7 @@ bool QuickLookWindow::createWindow(HINSTANCE hInstance) {
         return false;
     }
 
-    tools3000::core::WinUtils::setWindowAppUserModelId(m_hwnd, L"Yy1.Tools3000");
+    tools3000::core::WinUtils::setWindowAppUserModelId(m_hwnd, L"Felixz6.FuyuKit");
 
     if (wc.hIcon) {
         SendMessageW(m_hwnd, WM_SETICON, ICON_BIG, (LPARAM)wc.hIcon);
@@ -2308,7 +2308,7 @@ bool QuickLookWindow::createWindow(HINSTANCE hInstance) {
     tools3000::core::WinUtils::applyUniversalRoundedCorners(m_hwnd, targetW, targetH, radius);
 
     SetWindowLongPtrW(m_hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
-    tools3000::core::WinUtils::setWindowAppUserModelId(m_hwnd, L"Yy1.Tools3000");
+    tools3000::core::WinUtils::setWindowAppUserModelId(m_hwnd, L"Felixz6.FuyuKit");
     return true;
 }
 

@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
 Tools3000 官方 CLI 安装管理工具 (Official CLI Installer & Lifecycle Manager)
 
@@ -41,7 +41,7 @@ Set-Location $ScriptDir
 
 $TraceID = [guid]::NewGuid().ToString("N").Substring(0, 8)
 $OutputDir = Join-Path $ScriptDir "Output"
-$DeployDistExe = Join-Path $ScriptDir "deploy_dist\Tools3000.exe"
+$DeployDistExe = Join-Path $ScriptDir "deploy_dist\FuyuKit.exe"
 
 function Get-NativeHostArch {
     $rawArch = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
@@ -163,9 +163,9 @@ if ($Portable) {
 
 function Unregister-PicasaViewerAssociations {
     $ViewerCandidates = @(
-        (Join-Path $ScriptDir "Tools3000_Picasa_Viewer.exe"),
-        (Join-Path $ScriptDir "deploy_dist\Tools3000_Picasa_Viewer.exe"),
-        (Join-Path (Resolve-InstalledAppDirectory) "Tools3000_Picasa_Viewer.exe")
+        (Join-Path $ScriptDir "FuyuKit_Picasa_Viewer.exe"),
+        (Join-Path $ScriptDir "deploy_dist\FuyuKit_Picasa_Viewer.exe"),
+        (Join-Path (Resolve-InstalledAppDirectory) "FuyuKit_Picasa_Viewer.exe")
     ) | Select-Object -Unique
     foreach ($Candidate in $ViewerCandidates) {
         if ($Candidate -and (Test-Path -LiteralPath $Candidate -PathType Leaf)) {
@@ -233,7 +233,7 @@ function Unregister-PicasaViewerAssociations {
     foreach ($RegPath in @(
         "HKCU:\Software\Tools3000\PicasaViewer",
         "HKCU:\Software\Classes\Tools3000.PicasaViewer",
-        "HKCU:\Software\Classes\Applications\Tools3000_Picasa_Viewer.exe"
+        "HKCU:\Software\Classes\Applications\FuyuKit_Picasa_Viewer.exe"
     )) {
         if (Test-Path -LiteralPath $RegPath) {
             Remove-Item -LiteralPath $RegPath -Recurse -Force -ErrorAction SilentlyContinue
@@ -244,16 +244,16 @@ function Unregister-PicasaViewerAssociations {
 # 2. 卸载模式
 if ($Uninstall) {
     Write-CliLog "正在检索系统中的 Tools3000 安装实例..." "INFO"
-    $ActiveProcs = Get-Process -Name "Tools3000", "Tools3000_Service", "Tools3000_Picasa_Viewer" -ErrorAction SilentlyContinue
+    $ActiveProcs = Get-Process -Name "Tools3000", "FuyuKit_Service", "FuyuKit_Picasa_Viewer" -ErrorAction SilentlyContinue
     if ($ActiveProcs) {
         Write-CliLog "检测到运行中的实例，正在极速终止进程树..." "INFO"
-        taskkill.exe /F /T /IM Tools3000.exe 2>$null | Out-Null
-        taskkill.exe /F /T /IM Tools3000_Service.exe 2>$null | Out-Null
-        taskkill.exe /F /T /IM Tools3000_Picasa_Viewer.exe 2>$null | Out-Null
+        taskkill.exe /F /T /IM FuyuKit.exe 2>$null | Out-Null
+        taskkill.exe /F /T /IM FuyuKit_Service.exe 2>$null | Out-Null
+        taskkill.exe /F /T /IM FuyuKit_Picasa_Viewer.exe 2>$null | Out-Null
     }
-    $svc = Get-Service -Name "Tools3000_SearchService" -ErrorAction SilentlyContinue
+    $svc = Get-Service -Name "FuyuKit_SearchService" -ErrorAction SilentlyContinue
     if ($svc -and $svc.Status -ne [System.ServiceProcess.ServiceControllerStatus]::Stopped) {
-        Stop-Service -Name "Tools3000_SearchService" -Force -NoWait -ErrorAction SilentlyContinue
+        Stop-Service -Name "FuyuKit_SearchService" -Force -NoWait -ErrorAction SilentlyContinue
     }
     $UninstallKeys = @(
         "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Tools3000_is1",
@@ -298,9 +298,9 @@ if ($Uninstall) {
         }
     } else {
         Write-CliLog "未在系统中检测到 Tools3000 安装程序，执行绿色/便携与残留深度清理..." "WARN"
-        $svc = Get-Service -Name "Tools3000_SearchService" -ErrorAction SilentlyContinue
+        $svc = Get-Service -Name "FuyuKit_SearchService" -ErrorAction SilentlyContinue
         if ($svc) {
-            sc.exe delete Tools3000_SearchService 2>$null | Out-Null
+            sc.exe delete FuyuKit_SearchService 2>$null | Out-Null
         }
         try {
             $ts = New-Object -ComObject "Schedule.Service"
@@ -320,9 +320,9 @@ if ($Uninstall) {
     }
     if (-not $KeepPersonalData) {
         @(
-            (Join-Path $env:LOCALAPPDATA "Tools3000"),
+            (Join-Path $env:LOCALAPPDATA "FuyuKit"),
             (Join-Path $env:APPDATA "Tools3000"),
-            (Join-Path $env:ProgramData "Tools3000")
+            (Join-Path $env:ProgramData "FuyuKit")
         ) | ForEach-Object {
             if (Test-Path -LiteralPath $_) {
                 Remove-Item -LiteralPath $_ -Recurse -Force -ErrorAction SilentlyContinue
@@ -403,10 +403,10 @@ Write-CliLog "启动安装进程: $SetupExe" "INFO"
 Write-CliLog "参数: $($InstallArgs -join ' ')" "INFO"
 
 # 执行安装前预先安全终止正在运行的旧实例，杜绝安装包文件锁定
-sc.exe stop Tools3000_SearchService 2>$null | Out-Null
-taskkill /F /T /IM Tools3000.exe 2>$null | Out-Null
-taskkill /F /T /IM Tools3000_Service.exe 2>$null | Out-Null
-taskkill /F /T /IM Tools3000_Picasa_Viewer.exe 2>$null | Out-Null
+sc.exe stop FuyuKit_SearchService 2>$null | Out-Null
+taskkill /F /T /IM FuyuKit.exe 2>$null | Out-Null
+taskkill /F /T /IM FuyuKit_Service.exe 2>$null | Out-Null
+taskkill /F /T /IM FuyuKit_Picasa_Viewer.exe 2>$null | Out-Null
 Start-Sleep -Milliseconds 400
 
 
@@ -448,7 +448,7 @@ public class ShellIconCache {
 
         if ($Launch) {
             $ResolvedInstallDir = if ($Dir) { [System.IO.Path]::GetFullPath($Dir) } else { Resolve-InstalledAppDirectory }
-            $TargetExe = Join-Path $ResolvedInstallDir "Tools3000.exe"
+            $TargetExe = Join-Path $ResolvedInstallDir "FuyuKit.exe"
             if (Test-Path $TargetExe) {
                 Write-CliLog "正在启动应用: $TargetExe" "INFO"
                 $launched = $false

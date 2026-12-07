@@ -755,7 +755,7 @@ FeedbackBundlePreview FeedbackDiagnosticService::buildDiagnosticPreview(
         PWSTR programData = nullptr;
         if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_ProgramData, 0, nullptr, &programData)) && programData) {
             const std::filesystem::path svcLogPath =
-                std::filesystem::path(programData) / L"Tools3000" / L"logs" / L"Tools3000_Service.log";
+                std::filesystem::path(programData) / L"FuyuKit" / L"logs" / L"FuyuKit_Service.log";
             CoTaskMemFree(programData);
             const std::string rawSvc = readTailLinesUtf8(svcLogPath, maxLogLines);
             if (!rawSvc.empty()) {

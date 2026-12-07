@@ -1,4 +1,4 @@
-﻿# -----------------------------------------------------------------------------
+# -----------------------------------------------------------------------------
 # test_memory_lifecycle_e2e.ps1 — Tools3000 全进程树资源与功能闭环实机压测门禁
 # -----------------------------------------------------------------------------
 # 验证项:
@@ -18,11 +18,11 @@ $ErrorActionPreference = "Stop"
 
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 if ([string]::IsNullOrWhiteSpace($ExePath)) {
-    $c1 = Join-Path $ProjectRoot "build\bin\Release\Tools3000.exe"
-    $c2 = Join-Path $ProjectRoot "deploy_dist\Tools3000.exe"
+    $c1 = Join-Path $ProjectRoot "build\bin\Release\FuyuKit.exe"
+    $c2 = Join-Path $ProjectRoot "deploy_dist\FuyuKit.exe"
     if (Test-Path -LiteralPath $c1) { $ExePath = $c1 }
     elseif (Test-Path -LiteralPath $c2) { $ExePath = $c2 }
-    else { throw "未找到 Tools3000.exe，请先编译 Release。" }
+    else { throw "未找到 FuyuKit.exe，请先编译 Release。" }
 }
 $ExePath = (Resolve-Path -LiteralPath $ExePath).Path
 $BaselineScript = Join-Path $PSScriptRoot "collect-performance-baseline.ps1"

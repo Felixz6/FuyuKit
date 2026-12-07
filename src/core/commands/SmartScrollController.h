@@ -1,6 +1,6 @@
 #pragma once
 // ─────────────────────────────────────────────────────────────────────────────
-// SmartScrollController — 世界级跨应用智能滚顶 / 滚底策略引擎 (Tools3000Core.dll)
+// SmartScrollController — 世界级跨应用智能滚顶 / 滚底策略引擎 (FuyuKitCore.dll)
 //
 // 多策略分层执行（零连坐超时护栏）：
 //   Layer 1: Windows UI Automation (IUIAutomationScrollPattern，40ms/60ms 超时护栏)

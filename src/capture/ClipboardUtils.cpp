@@ -581,7 +581,7 @@ bool ClipboardUtils::copyImageToClipboard(const cv::Mat& image,
         bypassEv.width = static_cast<uint32_t>(image.cols);
         bypassEv.height = static_cast<uint32_t>(image.rows);
         bypassEv.pngBytes = *activePngPtr;
-        bypassEv.sourceApp = "Tools3000.exe";
+        bypassEv.sourceApp = "FuyuKit.exe";
         tools3000::core::EventBus::instance().publish(bypassEv);
     }
 

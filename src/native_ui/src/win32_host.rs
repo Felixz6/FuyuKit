@@ -29,24 +29,27 @@ use windows::Win32::Graphics::Gdi::{
     RedrawWindow, SetWindowRgn, HRGN, MONITORINFO, MONITOR_DEFAULTTONEAREST, RDW_ALLCHILDREN,
     RDW_FRAME, RDW_INVALIDATE, RDW_UPDATENOW,
 };
-use windows::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
+use windows::Win32::System::LibraryLoader::{GetModuleFileNameW, GetModuleHandleW, GetProcAddress};
 use windows::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId};
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, ReleaseCapture, SetActiveWindow, SetFocus, VK_LBUTTON, VK_RBUTTON,
 };
-use windows::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
+use windows::Win32::UI::Shell::{
+    DefSubclassProc, ExtractIconExW, RemoveWindowSubclass, SetWindowSubclass,
+};
 use windows::Win32::UI::WindowsAndMessaging::{
     AllowSetForegroundWindow, BringWindowToTop, GetCursorPos, GetForegroundWindow,
     GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId, IsChild, IsIconic, IsWindow,
-    IsWindowVisible, IsZoomed, PostMessageW, SetForegroundWindow, SetWindowLongPtrW, SetWindowPos,
-    ShowWindow, ASFW_ANY, GWL_EXSTYLE, HWND_NOTOPMOST, HWND_TOPMOST, MINMAXINFO, MNC_CLOSE,
-    NCCALCSIZE_PARAMS, SC_CONTEXTHELP, SC_KEYMENU, SC_MOVE, SIZE_MINIMIZED, SWP_FRAMECHANGED,
-    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SW_HIDE, SW_MAXIMIZE, SW_MINIMIZE,
-    SW_RESTORE, SW_SHOW, SW_SHOWNORMAL, WA_INACTIVE, WM_ACTIVATE, WM_CLOSE, WM_DPICHANGED,
-    WM_DWMCOMPOSITIONCHANGED, WM_ENTERSIZEMOVE, WM_ERASEBKGND, WM_EXITSIZEMOVE, WM_GETMINMAXINFO,
-    WM_HELP, WM_MENUCHAR, WM_NCACTIVATE, WM_NCCALCSIZE, WM_NCDESTROY, WM_NCPAINT, WM_SIZE,
-    WM_SYSCOMMAND, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
+    IsWindowVisible, IsZoomed, PostMessageW, SendMessageW, SetForegroundWindow, SetWindowLongPtrW,
+    SetWindowPos, ShowWindow, ASFW_ANY, GWL_EXSTYLE, HICON, HTCLIENT, HWND_NOTOPMOST, HWND_TOPMOST,
+    ICON_BIG, ICON_SMALL, MINMAXINFO, MNC_CLOSE, NCCALCSIZE_PARAMS, SC_CONTEXTHELP, SC_KEYMENU,
+    SC_MOVE, SIZE_MINIMIZED, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+    SWP_SHOWWINDOW, SW_HIDE, SW_MAXIMIZE, SW_MINIMIZE, SW_RESTORE, SW_SHOW, SW_SHOWNORMAL,
+    WA_INACTIVE, WM_ACTIVATE, WM_CLOSE, WM_DPICHANGED, WM_DWMCOMPOSITIONCHANGED, WM_ENTERSIZEMOVE,
+    WM_ERASEBKGND, WM_EXITSIZEMOVE, WM_GETMINMAXINFO, WM_HELP, WM_MENUCHAR, WM_NCACTIVATE,
+    WM_NCCALCSIZE, WM_NCDESTROY, WM_NCHITTEST, WM_NCPAINT, WM_SETICON, WM_SIZE, WM_SYSCOMMAND,
+    WS_EX_APPWINDOW, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
 };
 
 const NATIVE_UI_SUBCLASS_ID: usize = 0x5433_4E55; // "T3NU"
@@ -185,6 +188,44 @@ pub fn attach_window_subclass(
     apply_window_chrome(hwnd, role, dark, false);
 }
 
+/// 缓存当前宿主可执行文件（FuyuKit.exe）的大/小主图标，供独立任务栏原生窗口复用（零句柄泄漏）。
+fn host_exe_icons() -> (isize, isize) {
+    static ICONS: OnceLock<(isize, isize)> = OnceLock::new();
+    *ICONS.get_or_init(|| unsafe {
+        let mut path_buf = [0u16; 1024];
+        let len = GetModuleFileNameW(None, &mut path_buf) as usize;
+        if len == 0 || len >= path_buf.len() {
+            return (0, 0);
+        }
+        path_buf[len] = 0;
+        let mut large = HICON::default();
+        let mut small = HICON::default();
+        let count = ExtractIconExW(
+            windows::core::PCWSTR(path_buf.as_ptr()),
+            0,
+            Some(&mut large),
+            Some(&mut small),
+            1,
+        );
+        if count == 0 {
+            return (0, 0);
+        }
+        (large.0 as isize, small.0 as isize)
+    })
+}
+
+fn bind_host_exe_icons(hwnd: HWND) {
+    let (large, small) = host_exe_icons();
+    unsafe {
+        if large != 0 {
+            let _ = SendMessageW(hwnd, WM_SETICON, WPARAM(ICON_BIG as usize), LPARAM(large));
+        }
+        if small != 0 {
+            let _ = SendMessageW(hwnd, WM_SETICON, WPARAM(ICON_SMALL as usize), LPARAM(small));
+        }
+    }
+}
+
 pub fn apply_window_chrome(hwnd: HWND, role: WindowRole, dark: bool, topmost: bool) {
     unsafe {
         if !IsWindow(hwnd).as_bool() {
@@ -240,6 +281,10 @@ pub fn apply_window_chrome(hwnd: HWND, role: WindowRole, dark: bool, topmost: bo
             SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE
         };
         let _ = SetWindowPos(hwnd, z_order, 0, 0, 0, 0, flags);
+
+        if matches!(role, WindowRole::Search) {
+            bind_host_exe_icons(hwnd);
+        }
     }
 
     WINDOW_STATES.with(|m| {
@@ -618,6 +663,11 @@ unsafe extern "system" fn native_ui_subclass_proc(
                 }
             }
             return LRESULT(0);
+        }
+        WM_NCHITTEST => {
+            // 始终返回 HTCLIENT，由 Slint 内部精准处理 5px 8 向缩放热区与搜索栏拖拽，
+            // 彻底杜绝 Win32/winit 默认无边框命中测试将搜索输入区误判为窗口拉伸边导致无法输入。
+            return LRESULT(HTCLIENT as isize);
         }
         WM_NCACTIVATE => {
             if !IsIconic(hwnd).as_bool() {

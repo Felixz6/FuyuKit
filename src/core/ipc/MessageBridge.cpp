@@ -1926,7 +1926,7 @@ bool isCoreBuiltinPlugin(const std::string& id) {
            id == "quick_look" || id == "quicklook";
 }
 
-constexpr wchar_t PicasaViewerExeName[] = L"Tools3000_Picasa_Viewer.exe";
+constexpr wchar_t PicasaViewerExeName[] = L"FuyuKit_Picasa_Viewer.exe";
 constexpr wchar_t PicasaViewerProgIdW[] = L"Tools3000.PicasaViewer";
 constexpr wchar_t PicasaViewerFileAssocRegPath[] =
     L"Software\\Tools3000\\PicasaViewer\\Capabilities\\FileAssociations";
@@ -2075,7 +2075,7 @@ std::vector<std::string> queryPicasaViewerRegisteredExtensions() {
 bool runPicasaViewerCliSync(const std::wstring& args, std::string& error) {
     const auto exePath = getPicasaViewerExePath();
     if (!isSafePicasaViewerBinary(exePath)) {
-        error = "Tools3000_Picasa_Viewer.exe not found";
+        error = "FuyuKit_Picasa_Viewer.exe not found";
         return false;
     }
 
@@ -2128,7 +2128,7 @@ bool runPicasaViewerCliSync(const std::wstring& args, std::string& error) {
 bool launchPicasaViewerDetached(const std::wstring& args, std::string& error) {
     const auto exePath = getPicasaViewerExePath();
     if (!isSafePicasaViewerBinary(exePath)) {
-        error = "Tools3000_Picasa_Viewer.exe not found";
+        error = "FuyuKit_Picasa_Viewer.exe not found";
         return false;
     }
 
@@ -2307,7 +2307,7 @@ json buildPicasaViewerStatusJson() {
 bool launchPicasaViewerConfigAndWatch(const std::wstring& args, std::string& error) {
     const auto exePath = getPicasaViewerExePath();
     if (!isSafePicasaViewerBinary(exePath)) {
-        error = "Tools3000_Picasa_Viewer.exe not found";
+        error = "FuyuKit_Picasa_Viewer.exe not found";
         return false;
     }
 
@@ -2354,7 +2354,7 @@ bool applyPicasaViewerEnabledState(bool enabled, std::string& error) {
     const bool installed = isSafePicasaViewerBinary(exePath);
     if (enabled) {
         if (!installed) {
-            error = "Tools3000_Picasa_Viewer.exe not found";
+            error = "FuyuKit_Picasa_Viewer.exe not found";
             LOG_ERROR("Picasa 图片查看器启用失败，无法完成文件关联: {}", error);
             return false;
         }
@@ -2522,7 +2522,7 @@ void MessageBridge::registerBuiltinHandlers() {
             {"id", "spotlight"},
             {"name", "鼠标演示与特效"},
             {"version", tools3000::version::string()},
-            {"fileName", "Tools3000.exe"},
+            {"fileName", "FuyuKit.exe"},
             {"abiVersion", 1},
             {"capabilities", {"spotlight", "click-ripple", "mouse-trail"}},
             {"permissions", {"low-level-mouse-hook", "direct2d-overlay"}},
@@ -2547,7 +2547,7 @@ void MessageBridge::registerBuiltinHandlers() {
             {"id", "remote_boost"},
             {"name", "远程协助增强"},
             {"version", tools3000::version::string()},
-            {"fileName", "Tools3000.exe"},
+            {"fileName", "FuyuKit.exe"},
             {"abiVersion", 1},
             {"capabilities", {"remote-tunnel", "hotkey-passthrough", "ime-sanitizer"}},
             {"permissions", {"low-level-keyboard-hook", "window-event-hook", "input-synthesis"}},
@@ -2570,7 +2570,7 @@ void MessageBridge::registerBuiltinHandlers() {
             {"id", "picasa_viewer"},
             {"name", "Picasa 图片查看器"},
             {"version", tools3000::version::string()},
-            {"fileName", "Tools3000_Picasa_Viewer.exe"},
+            {"fileName", "FuyuKit_Picasa_Viewer.exe"},
             {"abiVersion", 1},
             {"capabilities", {"image-viewer", "file-associations", "slideshow", "high-dpi-d2d"}},
             {"permissions", {"hkcu-file-associations"}},
@@ -2579,7 +2579,7 @@ void MessageBridge::registerBuiltinHandlers() {
             {"active", picasaEnabled},
             {"restartRequired", false},
             {"state", !picasaInstalled ? "unavailable" : (picasaEnabled ? "running" : "disabled")},
-            {"error", picasaInstalled ? "" : "Tools3000_Picasa_Viewer.exe not found"},
+            {"error", picasaInstalled ? "" : "FuyuKit_Picasa_Viewer.exe not found"},
             {"isExtension", false}
         });
         existingIds.insert("picasa_viewer");
@@ -2592,7 +2592,7 @@ void MessageBridge::registerBuiltinHandlers() {
             {"id", "clipboard"},
             {"name", "剪贴板历史"},
             {"version", tools3000::version::string()},
-            {"fileName", "Tools3000.exe"},
+            {"fileName", "FuyuKit.exe"},
             {"abiVersion", 1},
             {"capabilities", {"persistent-history", "instant-search", "image-dedup", "privacy-filter"}},
             {"permissions", {"clipboard-listener", "input-synthesis"}},
@@ -2614,7 +2614,7 @@ void MessageBridge::registerBuiltinHandlers() {
             {"id", "text_expander"},
             {"name", "Text Expander"},
             {"version", tools3000::version::string()},
-            {"fileName", "Tools3000.exe"},
+            {"fileName", "FuyuKit.exe"},
             {"abiVersion", 1},
             {"capabilities", {"phrase-expansion", "dynamic-macros", "privacy-guard", "zero-idle-when-off"}},
             {"permissions", {"keyboard-hook", "input-synthesis"}},
@@ -2636,7 +2636,7 @@ void MessageBridge::registerBuiltinHandlers() {
             {"id", "file_locksmith"},
             {"name", "文件占用解锁"},
             {"version", tools3000::version::string()},
-            {"fileName", "Tools3000.exe"},
+            {"fileName", "FuyuKit.exe"},
             {"abiVersion", 1},
             {"capabilities", {"context-menu", "lock-inspector", "safe-unlock", "zero-resident"}},
             {"permissions", {"hkcu-context-menu"}},
@@ -2658,7 +2658,7 @@ void MessageBridge::registerBuiltinHandlers() {
             {"id", "task_manager"},
             {"name", "任务管理器"},
             {"version", tools3000::version::string()},
-            {"fileName", "Tools3000.exe"},
+            {"fileName", "FuyuKit.exe"},
             {"abiVersion", 1},
             {"capabilities", {"process-manager", "performance-monitor", "network-ports", "file-locks", "zero-resident"}},
             {"permissions", {}},
@@ -2680,7 +2680,7 @@ void MessageBridge::registerBuiltinHandlers() {
             {"id", "quick_look"},
             {"name", "空格快速预览"},
             {"version", tools3000::version::string()},
-            {"fileName", "Tools3000.exe"},
+            {"fileName", "FuyuKit.exe"},
             {"abiVersion", 1},
             {"capabilities", {"spacebar-preview", "file-preview", "zero-idle-when-off"}},
             {"permissions", {"low-level-keyboard-hook"}},
@@ -2705,7 +2705,7 @@ void MessageBridge::registerBuiltinHandlers() {
             {"id", "window_manager"},
             {"name", "窗口管理"},
             {"version", tools3000::version::string()},
-            {"fileName", "Tools3000_WindowKit.exe"},
+            {"fileName", "FuyuKit_WindowKit.exe"},
             {"abiVersion", 1},
             {"capabilities", {"snap-zones", "workspaces", "quick-switch", "always-on-top", "opacity", "alt-drag", "focus-border", "multi-monitor"}},
             {"permissions", {"window-management", "low-level-hooks-on-demand"}},
@@ -2714,7 +2714,7 @@ void MessageBridge::registerBuiltinHandlers() {
             {"active", wkEnabled},
             {"restartRequired", false},
             {"state", !wkInstalled ? "unavailable" : (wkEnabled ? "running" : "disabled")},
-            {"error", wkInstalled ? "" : "Tools3000_WindowKit.exe not found"},
+            {"error", wkInstalled ? "" : "FuyuKit_WindowKit.exe not found"},
             {"isExtension", false}
         });
         existingIds.insert("window_manager");
@@ -2727,7 +2727,7 @@ void MessageBridge::registerBuiltinHandlers() {
             {"id", "keyboard_remapper"},
             {"name", "键盘映射"},
             {"version", tools3000::version::string()},
-            {"fileName", "Tools3000.exe"},
+            {"fileName", "FuyuKit.exe"},
             {"abiVersion", 1},
             {"capabilities", {"key-remap", "shortcut-remap", "program-launcher", "caps-leader-layer", "per-app-remap", "zero-idle-when-off"}},
             {"permissions", {"low-level-keyboard-hook", "input-synthesis"}},

@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// BuiltinCommandBus.cpp — 全进程统一内置命令总线实现 (Tools3000Core.dll)
+// BuiltinCommandBus.cpp — 全进程统一内置命令总线实现 (FuyuKitCore.dll)
 // ─────────────────────────────────────────────────────────────────────────────
 
 #include "core/commands/BuiltinCommandBus.h"

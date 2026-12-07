@@ -3,7 +3,7 @@
 #define TOOLS3000_CORE_HOTKEY_SHAREDINPUTCOHERENCE_H
 
 // ─────────────────────────────────────────────────────────────────────────────
-// SharedInputCoherence.h — 双进程 (Tools3000.exe <-> Tools3000_WindowKit.exe)
+// SharedInputCoherence.h — 双进程 (FuyuKit.exe <-> FuyuKit_WindowKit.exe)
 //                          64 字节无锁共享输入协调区 (SSOT)
 //
 // 职责:

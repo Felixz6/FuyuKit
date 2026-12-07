@@ -4,7 +4,7 @@
 Tools3000 WindowKit & KeyboardRemapper 真机端到端验收测试套件 (verify_window_kit_live.ps1)
 
 .DESCRIPTION
-在真实 Windows 桌面环境中使用独立隔离靶标窗口与临时目录，对纯 Rust Tools3000_WindowKit.exe
+在真实 Windows 桌面环境中使用独立隔离靶标窗口与临时目录，对纯 Rust FuyuKit_WindowKit.exe
 及宿主集成执行全链路实测验证：
   1. 默认全关 0 进程 / 0 MB / 0 句柄验证；
   2. One-shot CLI（--self-test / --dump-monitors / --capture-workspace / --import-powertoys）；
@@ -33,16 +33,16 @@ if ([string]::IsNullOrWhiteSpace($BinaryDir)) {
         (Join-Path $ProjectRoot "src\window_kit\target\release")
     )
     foreach ($c in $Candidates) {
-        if (Test-Path -LiteralPath (Join-Path $c "Tools3000_WindowKit.exe")) {
+        if (Test-Path -LiteralPath (Join-Path $c "FuyuKit_WindowKit.exe")) {
             $BinaryDir = $c
             break
         }
     }
 }
 
-$WkExe = Join-Path $BinaryDir "Tools3000_WindowKit.exe"
+$WkExe = Join-Path $BinaryDir "FuyuKit_WindowKit.exe"
 if (-not (Test-Path -LiteralPath $WkExe)) {
-    throw "[ERROR] Tools3000_WindowKit.exe not found in: $BinaryDir"
+    throw "[ERROR] FuyuKit_WindowKit.exe not found in: $BinaryDir"
 }
 
 Write-Host "[INFO] Target WindowKit binary: $WkExe" -ForegroundColor Cyan
@@ -197,7 +197,7 @@ public static class WkLiveNative {
     }
 
     public static IntPtr FindControlWindowForPid(uint targetPid) {
-        return FindWindowByClassAndPid("Tools3000_WindowKit_Control", targetPid);
+        return FindWindowByClassAndPid("FuyuKit_WindowKit_Control", targetPid);
     }
 
     public static void ReadMetrics(IntPtr hProcess, out double wsMb, out double privMb, out uint handles, out uint gdi, out uint user) {
@@ -380,14 +380,14 @@ try {
 
     # ── 准备两个独立隔离的真实 Win32 靶标窗口（绝不碰用户现有窗口） ─────────
     $TestFormA = New-Object System.Windows.Forms.Form
-    $TestFormA.Text = "Tools3000_WindowKit_E2E_Target_A"
+    $TestFormA.Text = "FuyuKit_WindowKit_E2E_Target_A"
     $TestFormA.StartPosition = [System.Windows.Forms.FormStartPosition]::Manual
     $TestFormA.Location = New-Object System.Drawing.Point(160, 140)
     $TestFormA.Size = New-Object System.Drawing.Size(520, 380)
     $TestFormA.Show()
 
     $TestFormB = New-Object System.Windows.Forms.Form
-    $TestFormB.Text = "Tools3000_WindowKit_E2E_Target_B"
+    $TestFormB.Text = "FuyuKit_WindowKit_E2E_Target_B"
     $TestFormB.StartPosition = [System.Windows.Forms.FormStartPosition]::Manual
     $TestFormB.Location = New-Object System.Drawing.Point(240, 200)
     $TestFormB.Size = New-Object System.Drawing.Size(480, 340)
@@ -411,7 +411,7 @@ try {
     Write-Host "[OK] --capture-workspace v2 captured $($capApps.Count) window(s): pngIcons=$capPngCount, relRect=$capRelCount, desktop='$($capJson.desktopName)'" -ForegroundColor Green
 
     # ── Phase 2: 启动常驻托管模式并执行全部 v1+v2 能力真机实测 ──────────────────
-    Write-Host "`n[STEP 3] Launching isolated managed Tools3000_WindowKit.exe with all features enabled..." -ForegroundColor Yellow
+    Write-Host "`n[STEP 3] Launching isolated managed FuyuKit_WindowKit.exe with all features enabled..." -ForegroundColor Yellow
     $LiveCfgPath = Join-Path $TempRoot "window_kit_runtime.json"
     @{
         schemaVersion = 3
@@ -491,7 +491,7 @@ try {
     }
     $bootSw.Stop()
     if ($CtrlHwnd -eq [IntPtr]::Zero) {
-        throw "Control window Tools3000_WindowKit_Control did not appear within 1500ms!"
+        throw "Control window FuyuKit_WindowKit_Control did not appear within 1500ms!"
     }
     Start-Sleep -Milliseconds 300
     $idleMetrics = Get-ProcMetrics $WkProc
@@ -512,7 +512,7 @@ try {
     [void][WkLiveNative]::PostMessageW($CtrlHwnd, $WM_WK_EXECUTE_ACTION, [IntPtr]$ACT_SHOW_ZONES_PREVIEW, [IntPtr]600)
     $overlayFound = $false
     for ($i = 0; $i -lt 50; $i++) {
-        $ov = [WkLiveNative]::FindWindowByClassAndPid("Tools3000_WindowKit_SnapZones", [uint32]$WkProc.Id)
+        $ov = [WkLiveNative]::FindWindowByClassAndPid("FuyuKit_WindowKit_SnapZones", [uint32]$WkProc.Id)
         if ($ov -ne [IntPtr]::Zero -and [WkLiveNative]::IsWindowVisible($ov)) { $overlayFound = $true; break }
         Start-Sleep -Milliseconds 10
     }
@@ -637,13 +637,13 @@ try {
     $qsVisible = $false
     $qsHwnd = [IntPtr]::Zero
     for ($i = 0; $i -lt 100; $i++) {
-        $qsHwnd = [WkLiveNative]::FindWindowByClassOrTitleAndPid("Tools3000_WindowKit_QuickSwitch", [uint32]$WkProc.Id)
+        $qsHwnd = [WkLiveNative]::FindWindowByClassOrTitleAndPid("FuyuKit_WindowKit_QuickSwitch", [uint32]$WkProc.Id)
         if ($qsHwnd -ne [IntPtr]::Zero -and [WkLiveNative]::IsWindowVisible($qsHwnd)) { $qsVisible = $true; break }
         Start-Sleep -Milliseconds 15
     }
     $sw.Stop()
     if (-not $qsVisible) {
-        $qsDiag = [WkLiveNative]::FindWindowByClassOrTitleAndPid("Tools3000_WindowKit_QuickSwitch", [uint32]$WkProc.Id)
+        $qsDiag = [WkLiveNative]::FindWindowByClassOrTitleAndPid("FuyuKit_WindowKit_QuickSwitch", [uint32]$WkProc.Id)
         Write-Host "[DIAG] QuickSwitch hwnd=0x$($qsDiag.ToInt64().ToString('X')), visible=$([WkLiveNative]::IsWindowVisible($qsDiag)), wkAlive=$(-not $WkProc.HasExited)" -ForegroundColor Yellow
         $diagLog = Join-Path $LogDir "window_kit.log"
         if (Test-Path -LiteralPath $diagLog) {
@@ -679,7 +679,7 @@ try {
     [void][WkLiveNative]::PostMessageW($CtrlHwnd, $WM_WK_INTERNAL_ALT_TAB, [IntPtr]0, [IntPtr]1)
     $sameAppVisible = $false
     for ($i = 0; $i -lt 80; $i++) {
-        $qsSame = [WkLiveNative]::FindWindowByClassOrTitleAndPid("Tools3000_WindowKit_QuickSwitch", [uint32]$WkProc.Id)
+        $qsSame = [WkLiveNative]::FindWindowByClassOrTitleAndPid("FuyuKit_WindowKit_QuickSwitch", [uint32]$WkProc.Id)
         if ($qsSame -ne [IntPtr]::Zero -and [WkLiveNative]::IsWindowVisible($qsSame)) { $sameAppVisible = $true; break }
         Start-Sleep -Milliseconds 15
     }
@@ -704,7 +704,7 @@ try {
     [void][WkLiveNative]::PostMessageW($CtrlHwnd, $WM_WK_EXECUTE_ACTION, [IntPtr]$ACT_OPEN_LAYOUT_HUB, [IntPtr]0)
     $hubHwnd = [IntPtr]::Zero
     for ($i = 0; $i -lt 100; $i++) {
-        $hubHwnd = [WkLiveNative]::FindWindowByClassOrTitleAndPid("Tools3000_WindowKit_LayoutHub", [uint32]$WkProc.Id)
+        $hubHwnd = [WkLiveNative]::FindWindowByClassOrTitleAndPid("FuyuKit_WindowKit_LayoutHub", [uint32]$WkProc.Id)
         if ($hubHwnd -ne [IntPtr]::Zero -and [WkLiveNative]::IsWindowVisible($hubHwnd)) { break }
         Start-Sleep -Milliseconds 15
     }
@@ -727,7 +727,7 @@ try {
     [void][WkLiveNative]::PostMessageW($CtrlHwnd, $WM_WK_EXECUTE_ACTION, [IntPtr]$ACT_OPEN_LAYOUT_DIRECT, [IntPtr]0)
     $edHwnd = [IntPtr]::Zero
     for ($i = 0; $i -lt 80; $i++) {
-        $edHwnd = [WkLiveNative]::FindWindowByClassAndPid("Tools3000_WindowKit_LayoutEditor", [uint32]$WkProc.Id)
+        $edHwnd = [WkLiveNative]::FindWindowByClassAndPid("FuyuKit_WindowKit_LayoutEditor", [uint32]$WkProc.Id)
         if ($edHwnd -ne [IntPtr]::Zero) { break }
         Start-Sleep -Milliseconds 15
     }
@@ -751,13 +751,13 @@ try {
     [void][WkLiveNative]::PostMessageW($CtrlHwnd, $WM_WK_EXECUTE_ACTION, [IntPtr]$ACT_START_WS_CAPTURE, [IntPtr]0)
     $capCard = [IntPtr]::Zero
     for ($i = 0; $i -lt 100; $i++) {
-        $capCard = [WkLiveNative]::FindWindowByClassOrTitleAndPid("Tools3000_WindowKit_CaptureCard", [uint32]$WkProc.Id)
+        $capCard = [WkLiveNative]::FindWindowByClassOrTitleAndPid("FuyuKit_WindowKit_CaptureCard", [uint32]$WkProc.Id)
         if ($capCard -ne [IntPtr]::Zero -and [WkLiveNative]::IsWindowVisible($capCard)) { break }
         Start-Sleep -Milliseconds 15
     }
     $sw.Stop()
     if ($capCard -eq [IntPtr]::Zero) { throw "Action 22 Red-Frame CaptureCard did not appear" }
-    $stripCnt = [WkLiveNative]::CountWindowsByClassAndPid("Tools3000_WindowKit_CaptureFrame", [uint32]$WkProc.Id)
+    $stripCnt = [WkLiveNative]::CountWindowsByClassAndPid("FuyuKit_WindowKit_CaptureFrame", [uint32]$WkProc.Id)
     $expectedStrips = [int]$monJson.count * 4
     if ($stripCnt -lt $expectedStrips) {
         throw "Action 22 expected $expectedStrips red border strips, got $stripCnt"

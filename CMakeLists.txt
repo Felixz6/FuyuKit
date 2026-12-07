@@ -163,6 +163,7 @@ set_property(SOURCE src/Tools3000.rc PROPERTY OBJECT_DEPENDS
 
 # ── 1. Tools3000Core (动态库) ───────────────────────────────────────────────────────
 add_library(Tools3000Core SHARED ${CORE_SOURCES} "${CMAKE_BINARY_DIR}/generated/Tools3000Version.cpp")
+set_target_properties(Tools3000Core PROPERTIES OUTPUT_NAME "FuyuKitCore")
 tools3000_add_version_resource(Tools3000Core "Tools3000 Core Runtime" "Tools3000Core.dll" VFT_DLL)
 target_compile_definitions(Tools3000Core PRIVATE TOOLS3000CORE_EXPORTS)
 target_include_directories(Tools3000Core PUBLIC
@@ -607,7 +608,7 @@ set(HOST_OTHER_SOURCES
 )
 add_executable(Tools3000 WIN32 ${HOST_OTHER_SOURCES} $<TARGET_OBJECTS:ui_objects>)
 add_dependencies(Tools3000 tools3000_clipboard_rs_target tools3000_kbd_remap_rs_target)
-set_target_properties(Tools3000 PROPERTIES OUTPUT_NAME "Tools3000")
+set_target_properties(Tools3000 PROPERTIES OUTPUT_NAME "FuyuKit")
 tools3000_add_version_resource(Tools3000 "Tools3000 Desktop Productivity Toolkit" "Tools3000.exe" VFT_APP)
 target_include_directories(Tools3000 PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(Tools3000 PRIVATE "${RUST_CLIPBOARD_LIB}" "${RUST_KBD_REMAP_LIB}" Tools3000Core
@@ -663,7 +664,7 @@ endif()
 # ── 5. Tools3000_Service (后台高权限服务) ─────────────────────────────────────────────
 add_executable(Tools3000_Service src/service/main.cpp $<TARGET_OBJECTS:service_objects>)
 add_dependencies(Tools3000_Service tools3000_content_rs_target)
-set_target_properties(Tools3000_Service PROPERTIES OUTPUT_NAME "Tools3000_Service")
+set_target_properties(Tools3000_Service PROPERTIES OUTPUT_NAME "FuyuKit_Service")
 tools3000_add_version_resource(Tools3000_Service "Tools3000 File Index Service" "Tools3000_Service.exe" VFT_APP)
 target_compile_definitions(Tools3000_Service PRIVATE UNICODE _UNICODE)
 target_link_libraries(Tools3000_Service PRIVATE "${RUST_CONTENT_LIB}" spdlog::spdlog fmt::fmt nlohmann_json::nlohmann_json ZLIB::ZLIB advapi32 user32 shell32 ole32 wtsapi32 dbghelp ${TOOLS3000_RUST_STD_WIN_LIBS})

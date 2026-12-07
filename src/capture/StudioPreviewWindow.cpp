@@ -643,7 +643,7 @@ void StudioPreviewWindow::discoverLocalWallpapers() {
     std::error_code ec;
     const std::wstring localAppData = queryKnownFolderPath(FOLDERID_LocalAppData);
     if (!localAppData.empty()) {
-        const auto userWallDir = std::filesystem::path(localAppData) / L"Tools3000" / L"wallpapers";
+        const auto userWallDir = std::filesystem::path(localAppData) / L"FuyuKit" / L"wallpapers";
         if (std::filesystem::is_directory(userWallDir, ec)) {
             for (const auto& de : std::filesystem::directory_iterator(userWallDir, ec)) {
                 if (!de.is_regular_file(ec)) continue;
@@ -836,7 +836,7 @@ bool StudioPreviewWindow::ensureWindowCreated() {
 
     if (hBigIcon) SendMessageW(m_hwnd, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(hBigIcon));
     if (hSmallIcon) SendMessageW(m_hwnd, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(hSmallIcon));
-    tools3000::core::WinUtils::setWindowAppUserModelId(m_hwnd, L"Yy1.Tools3000");
+    tools3000::core::WinUtils::setWindowAppUserModelId(m_hwnd, L"Felixz6.FuyuKit");
 
     m_restoreWindowRect = {posX, posY, posX + fitted.cx, posY + fitted.cy};
     tools3000::core::WinUtils::allowWindowCapture(m_hwnd);

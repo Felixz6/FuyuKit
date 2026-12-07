@@ -63,7 +63,7 @@ struct ServiceStoragePolicy {
     }
 
     /// 机械盘快照流式写出限速判定：只要目标 DB 所在卷或当前遍历卷任一为 HDD 即启用温和让渡，
-    /// 避免 SSD 卷数据高速灌写到 C 盘（HDD）Tools3000.db 时瞬间打满 0 号机械盘队列。
+    /// 避免 SSD 卷数据高速灌写到 C 盘（HDD）FuyuKit.db 时瞬间打满 0 号机械盘队列。
     static constexpr bool shouldThrottleSnapshotWrite(
         bool dbFileOnHdd,
         bool sourceVolumeOnHdd) noexcept {

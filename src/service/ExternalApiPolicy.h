@@ -1,9 +1,9 @@
 #pragma once
 // ─────────────────────────────────────────────────────────────────────────────
-// ExternalApiPolicy.h — Tools3000_Service 外部 CLI / MCP 纵深安全策略 (SSOT)
+// ExternalApiPolicy.h — FuyuKit_Service 外部 CLI / MCP 纵深安全策略 (SSOT)
 //
 // 职责:
-//   与 tools3000-cli.exe (Rust) 保持双层纵深防御一致性：
+//   与 fuyukit-cli.exe (Rust) 保持双层纵深防御一致性：
 //   1. 强制外部客户端只读边界（仅放行 getDbStats 与只读搜索，严禁 shutdown/rebuild/history 变更）；
 //   2. 服务端强制过滤高危敏感凭证目录/文件名/扩展名，即使非官方客户端直接连管道也无法绕过。
 // ─────────────────────────────────────────────────────────────────────────────

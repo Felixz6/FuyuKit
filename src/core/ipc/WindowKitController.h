@@ -1,6 +1,6 @@
 #pragma once
 // ─────────────────────────────────────────────────────────────────────────────
-// WindowKitController.h — 纯 Rust 独立窗口管理引擎 (Tools3000_WindowKit.exe) 宿主控制器
+// WindowKitController.h — 纯 Rust 独立窗口管理引擎 (FuyuKit_WindowKit.exe) 宿主控制器
 //
 // 核心工程铁律:
 //   1. 出厂默认全关零占用：enabled==false 或全部 8 个子开关为 false 时绝不启动子进程
@@ -37,13 +37,13 @@
 namespace tools3000::core {
 
 /// 与 src/window_kit/src/core/constants.rs 1:1 精确对齐的控制窗口消息与动作码
-inline constexpr wchar_t kWindowKitExeName[] = L"Tools3000_WindowKit.exe";
-inline constexpr wchar_t kWindowKitControlClassName[] = L"Tools3000_WindowKit_Control";
-inline constexpr wchar_t kWindowKitEditorResultMsgName[] = L"Tools3000_WindowKit_EditorResult";
-inline constexpr wchar_t kWindowKitWorkspaceCaptureResultMsgName[] = L"Tools3000_WindowKit_WorkspaceCaptureResult";
-inline constexpr wchar_t kWindowKitQuickSwitchBoundsMsgName[] = L"Tools3000_WindowKit_QuickSwitchBounds";
-inline constexpr wchar_t kWindowKitWorkspaceDialogJumpMsgName[] = L"Tools3000_WindowKit_WorkspaceDialogJump";
-inline constexpr wchar_t kWindowKitOpenWorkspaceManagerMsgName[] = L"Tools3000_WindowKit_OpenWorkspaceManager";
+inline constexpr wchar_t kWindowKitExeName[] = L"FuyuKit_WindowKit.exe";
+inline constexpr wchar_t kWindowKitControlClassName[] = L"FuyuKit_WindowKit_Control";
+inline constexpr wchar_t kWindowKitEditorResultMsgName[] = L"FuyuKit_WindowKit_EditorResult";
+inline constexpr wchar_t kWindowKitWorkspaceCaptureResultMsgName[] = L"FuyuKit_WindowKit_WorkspaceCaptureResult";
+inline constexpr wchar_t kWindowKitQuickSwitchBoundsMsgName[] = L"FuyuKit_WindowKit_QuickSwitchBounds";
+inline constexpr wchar_t kWindowKitWorkspaceDialogJumpMsgName[] = L"FuyuKit_WindowKit_WorkspaceDialogJump";
+inline constexpr wchar_t kWindowKitOpenWorkspaceManagerMsgName[] = L"FuyuKit_WindowKit_OpenWorkspaceManager";
 inline constexpr wchar_t kWindowKitHostMessageWindowClassName[] = L"Tools3000_MessageWindow";
 
 inline constexpr UINT kWindowKitMsgReloadConfig = WM_APP + 1;
@@ -149,7 +149,7 @@ public:
     /// 启动全多屏 4px 正红细边工作区摆拍捕获（可选传入 targetWorkspaceId / restoreSettingsHwnd）
     nlohmann::json startWorkspaceCapture(const nlohmann::json& params = nlohmann::json::object());
 
-    /// 在当前用户桌面创建指向 Tools3000.exe --launch-workspace "<id>" 的原生 .lnk 快捷方式
+    /// 在当前用户桌面创建指向 FuyuKit.exe --launch-workspace "<id>" 的原生 .lnk 快捷方式
     nlohmann::json createWorkspaceShortcutJson(const std::string& workspaceId, const std::string& name = "");
 
     /// 审计 SnapZones 绑定中的离线显示器与已删除虚拟桌面（只读报告，绝不自动破坏性删用户数据）

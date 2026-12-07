@@ -3304,7 +3304,7 @@ bool OcrEngine::shouldSeamlessJoinSoftWrappedJsonLine(
             }
         }
 
-        // 4b. Windows 本地/UNC 文件路径在反斜杠 `\` 后软折行（如 C:\repo\Tools3000\ + build\Tools3000.exe）
+        // 4b. Windows 本地/UNC 文件路径在反斜杠 `\` 后软折行（如 C:\repo\Tools3000\ + build\FuyuKit.exe）
         const bool prevIsWinPath =
             (prevTailToken.size() >= 4 &&
              ((prevTailToken[0] >= 'A' && prevTailToken[0] <= 'Z') || (prevTailToken[0] >= 'a' && prevTailToken[0] <= 'z')) &&

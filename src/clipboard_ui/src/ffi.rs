@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// ffi.rs — Tools3000_ClipboardUi.dll C ABI 边界（100% catch_unwind 防崩溃隔离）
+// ffi.rs — FuyuKit_ClipboardUi.dll C ABI 边界（100% catch_unwind 防崩溃隔离）
 // ─────────────────────────────────────────────────────────────────────────────
 
 use std::collections::HashMap;

@@ -1,9 +1,9 @@
 #pragma once
 // ─────────────────────────────────────────────────────────────────────────────
-// ActiveFolderDetector — 非阻塞跨文件管理器活动目录探测器 (Tools3000Core.dll)
+// ActiveFolderDetector — 非阻塞跨文件管理器活动目录探测器 (FuyuKitCore.dll)
 //
 // 架构特性:
-//   1. 零插件耦合：独立驻留 Tools3000Core.dll，即使关闭文件对话框增强插件也能正常工作。
+//   1. 零插件耦合：独立驻留 FuyuKitCore.dll，即使关闭文件对话框增强插件也能正常工作。
 //   2. 零阻塞超时护栏：独立按需懒启动 STA 线程处理 IShellWindows COM 枚举（含 Win11
 //      多标签资源管理器当前激活 ShellTabWindowClass 精准匹配），默认 80ms 强制超时，
 //      超时或异常一律静默返回空串并降级为全盘搜索，绝不卡死主线程或连坐崩溃。

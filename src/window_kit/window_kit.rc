@@ -19,9 +19,9 @@ BEGIN
             VALUE "CompanyName",      "Yy1 (yuan278501381)"
             VALUE "FileDescription",  "Tools3000 Window Kit"
             VALUE "FileVersion",      "1.6.30.0"
-            VALUE "InternalName",     "Tools3000_WindowKit"
+            VALUE "InternalName",     "FuyuKit_WindowKit"
             VALUE "LegalCopyright",   "Copyright (c) 2026 Yy1 (yuan278501381) & Tools3000 contributors"
-            VALUE "OriginalFilename", "Tools3000_WindowKit.exe"
+            VALUE "OriginalFilename", "FuyuKit_WindowKit.exe"
             VALUE "ProductName",      "Tools3000 Window Kit"
             VALUE "ProductVersion",   "1.6.30"
         END

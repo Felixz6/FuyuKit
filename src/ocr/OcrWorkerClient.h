@@ -3,7 +3,7 @@
 // OcrWorkerClient.h — 宿主侧独立短命 OCR Worker 进程客户端
 //
 // 职责:
-//   1. 按需拉起 Tools3000.exe --worker=ocr 子进程执行 PP-OCRv4 DirectML 推理
+//   1. 按需拉起 FuyuKit.exe --worker=ocr 子进程执行 PP-OCRv4 DirectML 推理
 //   2. 通过一次性命名共享内存零拷贝传递图像、命名管道回传识别行与字符级 charBoxes
 //   3. 子进程采用两阶段智能热保活：闲置 60s 仅软修剪显存与物理工作集（保留 DirectML Session 0ms 热启），
 //      累计闲置 15 分钟自动退出或响应 shutdownWorker() 立即退场，主进程 0 DirectML 加载与 0 私有内存残留
@@ -74,7 +74,7 @@ public:
     /// 测试专用：复位纯 CPU 安全模式闩锁
     void resetSafeCpuModeForTest() noexcept;
 
-    /// 测试专用：注入自定义 Tools3000.exe 路径及可选覆盖闲置超时秒数（<=0 保持默认 900s 两阶段保活）
+    /// 测试专用：注入自定义 FuyuKit.exe 路径及可选覆盖闲置超时秒数（<=0 保持默认 900s 两阶段保活）
     void setTestOverride(bool enabled, const std::filesystem::path& workerExePath = {}, int idleSecondsOverride = 0);
 
 private:

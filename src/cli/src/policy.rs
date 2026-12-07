@@ -152,7 +152,7 @@ impl SecurityPolicy {
         true
     }
 
-    /// 构造传给 Tools3000_Service.exe 的合成排除列表（兼顾服务端提前剪枝性能）
+    /// 构造传给 FuyuKit_Service.exe 的合成排除列表（兼顾服务端提前剪枝性能）
     pub fn merged_service_excludes(&self, global_excludes: &[String]) -> Vec<String> {
         let mut out: Vec<String> = Vec::with_capacity(global_excludes.len() + self.extra_exclude_patterns.len() + 8);
         for item in global_excludes {
@@ -240,7 +240,7 @@ impl SecurityPolicy {
     }
 }
 
-/// 构造发往 Tools3000_Service 的统一查询表达式（叠加 scope 路径前缀与 ext 扩展名过滤）
+/// 构造发往 FuyuKit_Service 的统一查询表达式（叠加 scope 路径前缀与 ext 扩展名过滤）
 pub fn build_service_query_expression(
     raw_query: &str,
     scope: Option<&str>,

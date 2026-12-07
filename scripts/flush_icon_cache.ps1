@@ -10,9 +10,9 @@ Write-Host "=======================================================" -Foreground
 # 1. 注入快捷方式 AUMID 并通过原生 COM IPersistFile::Save 通知 Shell 属性存储
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $ExeCandidates = @(
-    "C:\Program Files\Tools3000\Tools3000.exe",
-    "$RepoRoot\deploy_dist\Tools3000.exe",
-    "$RepoRoot\build\Release\Tools3000.exe"
+    "C:\Program Files\Tools3000\FuyuKit.exe",
+    "$RepoRoot\deploy_dist\FuyuKit.exe",
+    "$RepoRoot\build\Release\FuyuKit.exe"
 )
 foreach ($exe in $ExeCandidates) {
     if (Test-Path $exe) {

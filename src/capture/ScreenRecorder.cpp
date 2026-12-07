@@ -2627,7 +2627,7 @@ void ScreenRecorder::dispatchSnapshotSave(
         if (dir.empty() || !std::filesystem::exists(dir, ec)) {
             wchar_t myPictures[MAX_PATH] = {0};
             if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_MYPICTURES, nullptr, 0, myPictures))) {
-                dir = std::filesystem::path(myPictures) / L"Tools3000";
+                dir = std::filesystem::path(myPictures) / L"FuyuKit";
             } else {
                 dir = std::filesystem::current_path(ec);
             }

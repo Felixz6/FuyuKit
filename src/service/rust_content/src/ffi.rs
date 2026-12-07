@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Yy1 (yuan278501381) & Tools3000 contributors.
 // All rights reserved. | GPL-3.0 License
 //
-// C ABI data contracts and panic-free FFI entrypoints for Tools3000_Service and Tools3000Tests.
+// C ABI data contracts and panic-free FFI entrypoints for FuyuKit_Service and Tools3000Tests.
 
 use std::borrow::Cow;
 use std::mem::{align_of, size_of};

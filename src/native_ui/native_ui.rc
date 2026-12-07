@@ -14,12 +14,12 @@ BEGIN
         BLOCK "040904B0"
         BEGIN
             VALUE "CompanyName",      "Yy1 (yuan278501381)"
-            VALUE "FileDescription",  "Tools3000 Native Search & Tray UI"
+            VALUE "FileDescription",  "FuyuKit Native Search & Tray UI"
             VALUE "FileVersion",      "1.6.30.0"
-            VALUE "InternalName",     "Tools3000_NativeUi"
-            VALUE "LegalCopyright",   "Copyright (c) 2026 Yy1 (yuan278501381) & Tools3000 contributors"
-            VALUE "OriginalFilename", "Tools3000_NativeUi.dll"
-            VALUE "ProductName",      "Tools3000 Native UI"
+            VALUE "InternalName",     "FuyuKit_NativeUi"
+            VALUE "LegalCopyright",   "Copyright (c) 2026 Yy1 (yuan278501381) & FuyuKit contributors"
+            VALUE "OriginalFilename", "FuyuKit_NativeUi.dll"
+            VALUE "ProductName",      "FuyuKit Native UI"
             VALUE "ProductVersion",   "1.6.30"
         END
     END

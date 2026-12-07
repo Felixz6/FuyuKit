@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
 Tools3000 CI/CD 自动化部署脚本 (Idempotent Deployment Script)
 
@@ -456,15 +456,15 @@ function Assert-PeMachineArchitecture {
 }
 
 $ViewerProjectDir = Join-Path $ScriptDir "src\viewer"
-$ViewerExeName = "Tools3000_Picasa_Viewer.exe"
+$ViewerExeName = "FuyuKit_Picasa_Viewer.exe"
 $WindowKitProjectDir = Join-Path $ScriptDir "src\window_kit"
-$WindowKitExeName = "Tools3000_WindowKit.exe"
+$WindowKitExeName = "FuyuKit_WindowKit.exe"
 $ClipboardUiProjectDir = Join-Path $ScriptDir "src\clipboard_ui"
-$ClipboardUiDllName = "Tools3000_ClipboardUi.dll"
+$ClipboardUiDllName = "FuyuKit_ClipboardUi.dll"
 $NativeUiProjectDir = Join-Path $ScriptDir "src\native_ui"
-$NativeUiDllName = "Tools3000_NativeUi.dll"
+$NativeUiDllName = "FuyuKit_NativeUi.dll"
 $CliProjectDir = Join-Path $ScriptDir "src\cli"
-$CliExeName = "tools3000-cli.exe"
+$CliExeName = "fuyukit-cli.exe"
 $ViewerRustTarget = if ($Arch -eq "arm64") { "aarch64-pc-windows-msvc" } else { "x86_64-pc-windows-msvc" }
 $ViewerTargetBinPath = Join-Path $ViewerProjectDir "target\$ViewerRustTarget\release\$ViewerExeName"
 $ViewerBinCandidates = @($ViewerTargetBinPath)
@@ -661,9 +661,9 @@ $ParallelBuildSw.Stop()
 Record-PhaseTiming -PhaseName "Parallel Build (UI || Rust || C++)" -Seconds $ParallelBuildSw.Elapsed.TotalSeconds
 
 # 三轨汇合后无竞争同步最新 ui/dist 到 build/bin/$Configuration/ui（保障直接运行 build 输出亦为最新前端）
-$BuiltExeCheck = Join-Path $BuildDir "bin\$Configuration\Tools3000.exe"
+$BuiltExeCheck = Join-Path $BuildDir "bin\$Configuration\FuyuKit.exe"
 if (-not (Test-Path -LiteralPath $BuiltExeCheck)) {
-    $BuiltExeCheck = Join-Path $BuildDir "bin\Tools3000.exe"
+    $BuiltExeCheck = Join-Path $BuildDir "bin\FuyuKit.exe"
 }
 if ((Test-Path -LiteralPath (Join-Path $ScriptDir "ui\dist")) -and (Test-Path -LiteralPath $BuiltExeCheck)) {
     $BuildUiSyncDir = Join-Path (Split-Path -Parent $BuiltExeCheck) "ui"
@@ -850,35 +850,35 @@ if ($PdbFiles.Count -gt 0) {
 }
 
 # 二进制主文件
-$ExePath = Join-Path $BuildDir "bin\$Configuration\Tools3000.exe"
+$ExePath = Join-Path $BuildDir "bin\$Configuration\FuyuKit.exe"
 if (-not (Test-Path $ExePath)) {
-    $ExePath = Join-Path $BuildDir "bin\Tools3000.exe"
+    $ExePath = Join-Path $BuildDir "bin\FuyuKit.exe"
 }
 
 if (Test-Path $ExePath) {
     Copy-Item $ExePath -Destination $StagingDir
     $TargetExeName = Split-Path $ExePath -Leaf
     Write-Log "已复制可执行文件: $TargetExeName"
-    Copy-Item $ExePath -Destination (Join-Path $StagingDir "Tools3000.exe") -Force
+    Copy-Item $ExePath -Destination (Join-Path $StagingDir "FuyuKit.exe") -Force
 
     $ExeDir = Split-Path $ExePath -Parent
-    $ServicePath = Join-Path $ExeDir "Tools3000_Service.exe"
+    $ServicePath = Join-Path $ExeDir "FuyuKit_Service.exe"
     if (-not (Test-Path $ServicePath)) {
-        throw "找不到编译后的 Tools3000_Service.exe"
+        throw "找不到编译后的 FuyuKit_Service.exe"
     }
     Copy-Item $ServicePath -Destination $StagingDir
     $TargetServiceName = Split-Path $ServicePath -Leaf
     Write-Log "已复制文件索引服务: $TargetServiceName"
-    Copy-Item $ServicePath -Destination (Join-Path $StagingDir "Tools3000_Service.exe") -Force
+    Copy-Item $ServicePath -Destination (Join-Path $StagingDir "FuyuKit_Service.exe") -Force
     
-    # 严格仅复制自有核心运行库 (Tools3000Core.dll)，全部第三方 DLL 改由下游 PE 导入表/延迟导入表可达闭包精准拉取，
+    # 严格仅复制自有核心运行库 (FuyuKitCore.dll)，全部第三方 DLL 改由下游 PE 导入表/延迟导入表可达闭包精准拉取，
     # 彻底根除测试工程与全量 vcpkg 拖带的 0 引用死库（如 libprotoc.dll / avfilter-11.dll / 未使用 OpenCV 模块等）。
-    $CoreDllPath = Join-Path $ExeDir "Tools3000Core.dll"
+    $CoreDllPath = Join-Path $ExeDir "FuyuKitCore.dll"
     if (-not (Test-Path -LiteralPath $CoreDllPath)) {
-        throw "找不到编译后的 Tools3000Core.dll: $CoreDllPath"
+        throw "找不到编译后的 FuyuKitCore.dll: $CoreDllPath"
     }
-    Copy-Item -LiteralPath $CoreDllPath -Destination (Join-Path $StagingDir "Tools3000Core.dll") -Force
-    Write-Log "已复制核心动态库: Tools3000Core.dll"
+    Copy-Item -LiteralPath $CoreDllPath -Destination (Join-Path $StagingDir "FuyuKitCore.dll") -Force
+    Write-Log "已复制核心动态库: FuyuKitCore.dll"
     
     # 复制插件目录 (严格仅复制 Plugin_*.dll 与 *.plugin.json，严禁复制 pdb 及未引用三方库)
     $PluginsDir = Join-Path $BuildDir "bin\plugins\$Configuration"
@@ -921,6 +921,40 @@ if (Test-Path $ExePath) {
     Assert-PeMachineArchitecture -FilePath $StagedNativeUiDll -ExpectedArch $Arch
     Write-Log "已复制并校验 Rust/Slint 搜索与托盘原生界面动态库: $NativeUiDllName"
 
+    # 复制下载管理器 Rust 引擎动态库、浏览器 Native Messaging Host 与离线扩展目录
+    $DownloaderDllCandidates = @(
+        (Join-Path $ScriptDir "src\downloader\rust_engine\target\$ViewerRustTarget\release\tools3000_downloader_rs.dll"),
+        (Join-Path $ScriptDir "src\downloader\rust_engine\target\release\tools3000_downloader_rs.dll")
+    )
+    $BuiltDownloaderDll = $DownloaderDllCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+    if ($BuiltDownloaderDll) {
+        $StagedDownloaderDll = Join-Path $StagingDir "tools3000_downloader_rs.dll"
+        Copy-Item -LiteralPath $BuiltDownloaderDll -Destination $StagedDownloaderDll -Force
+        Assert-PeMachineArchitecture -FilePath $StagedDownloaderDll -ExpectedArch $Arch
+        Write-Log "已复制并校验下载管理器 Rust 引擎动态库: tools3000_downloader_rs.dll"
+    }
+    $NmHostCandidates = @(
+        (Join-Path $ScriptDir "third_party\misterdownloadmanager\target\$ViewerRustTarget\release\misterdownloadmanager-nmhost.exe"),
+        (Join-Path $ScriptDir "third_party\misterdownloadmanager\target\release\misterdownloadmanager-nmhost.exe")
+    )
+    $BuiltNmHostExe = $NmHostCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+    if ($BuiltNmHostExe) {
+        $StagedNmHostExe = Join-Path $StagingDir "misterdownloadmanager-nmhost.exe"
+        Copy-Item -LiteralPath $BuiltNmHostExe -Destination $StagedNmHostExe -Force
+        Assert-PeMachineArchitecture -FilePath $StagedNmHostExe -ExpectedArch $Arch
+        Write-Log "已复制并校验浏览器接管 Native Messaging Host: misterdownloadmanager-nmhost.exe"
+    }
+    $DownloaderExtSrc = Join-Path $ScriptDir "third_party\misterdownloadmanager\extension"
+    if (Test-Path -LiteralPath $DownloaderExtSrc) {
+        $DownloaderExtDst = Join-Path $StagingDir "resources\downloader-extension"
+        New-Item -ItemType Directory -Path (Split-Path -Parent $DownloaderExtDst) -Force | Out-Null
+        if (Test-Path -LiteralPath $DownloaderExtDst) {
+            Remove-Item -LiteralPath $DownloaderExtDst -Recurse -Force
+        }
+        Copy-Item -LiteralPath $DownloaderExtSrc -Destination $DownloaderExtDst -Recurse -Force
+        Write-Log "已复制浏览器接管离线扩展目录: resources\downloader-extension"
+    }
+
     # 基于全量自有 EXE + Core + Plugin_*.dll 的 PE 常规导入表与 /DELAYLOAD 延迟导入表递归可达闭包，
     # 100% 精准拉取生产真实依赖的第三方运行库（零漏缺、零死库冗余、同步加速签名/解压/安装）。
     $DelaySyncScript = Join-Path $ScriptDir "scripts\sync-delayed-dlls.ps1"
@@ -939,7 +973,7 @@ if (Test-Path $ExePath) {
         throw "PE 导入表可达闭包同步第三方运行库失败！"
     }
 } else {
-    throw "找不到编译后的 Tools3000.exe"
+    throw "找不到编译后的 FuyuKit.exe"
 }
 
 # MSVC 动态运行库。Tools3000 与 vcpkg 动态 triplet 依赖均使用动态 CRT；
@@ -997,7 +1031,7 @@ foreach ($VcDll in $VcRuntimeNames) {
 }
 Write-Log "已按白名单复制必需 Visual C++ Runtime ($($VcRuntimeNames -join ', ')): $VcCrtDir"
 
-# WebView2 已通过 WebView2LoaderStatic.lib 静态链接入 Tools3000.exe，无需额外分发外部 WebView2Loader.dll。
+# WebView2 已通过 WebView2LoaderStatic.lib 静态链接入 FuyuKit.exe，无需额外分发外部 WebView2Loader.dll。
 
 # 白名单资产注入 (resources/)
 $TargetResourcesDir = Join-Path $StagingDir "resources"
@@ -1046,22 +1080,22 @@ if (-not (Test-Path $InstalledVcpkgDir)) {
     -OutputDirectory $StagingDir -ProjectVersion $ProjectVersion
 if ($LASTEXITCODE -ne 0) { throw "第三方许可与 SBOM 生成失败" }
 
-$MainExeArtifact = "Tools3000.exe"
-$ServiceExeArtifact = "Tools3000_Service.exe"
-$ViewerExeArtifact = "Tools3000_Picasa_Viewer.exe"
-$WindowKitExeArtifact = "Tools3000_WindowKit.exe"
-$ClipboardUiDllArtifact = "Tools3000_ClipboardUi.dll"
-$NativeUiDllArtifact = "Tools3000_NativeUi.dll"
+$MainExeArtifact = "FuyuKit.exe"
+$ServiceExeArtifact = "FuyuKit_Service.exe"
+$ViewerExeArtifact = "FuyuKit_Picasa_Viewer.exe"
+$WindowKitExeArtifact = "FuyuKit_WindowKit.exe"
+$ClipboardUiDllArtifact = "FuyuKit_ClipboardUi.dll"
+$NativeUiDllArtifact = "FuyuKit_NativeUi.dll"
 
 $RequiredArtifacts = @(
-    $MainExeArtifact, $ServiceExeArtifact, $ViewerExeArtifact, $WindowKitExeArtifact, $ClipboardUiDllArtifact, $NativeUiDllArtifact, $CliExeName, "Tools3000Core.dll",
+    $MainExeArtifact, $ServiceExeArtifact, $ViewerExeArtifact, $WindowKitExeArtifact, $ClipboardUiDllArtifact, $NativeUiDllArtifact, $CliExeName, "FuyuKitCore.dll",
     "LICENSE", "LICENSE-EXCEPTION.md", "THIRD_PARTY_NOTICES.txt", "SBOM.spdx.json",
     "ui\index.html", "plugins\Plugin_Gesture.dll", "plugins\Plugin_Capture.dll",
     "plugins\Plugin_Keycast.dll", "plugins\Plugin_Search.dll",
-    "plugins\Plugin_DialogEnhancer.dll",
+    "plugins\Plugin_DialogEnhancer.dll", "plugins\Plugin_Downloader.dll",
     "plugins\Plugin_Gesture.plugin.json", "plugins\Plugin_Capture.plugin.json",
     "plugins\Plugin_Keycast.plugin.json", "plugins\Plugin_Search.plugin.json",
-    "plugins\Plugin_DialogEnhancer.plugin.json"
+    "plugins\Plugin_DialogEnhancer.plugin.json", "plugins\Plugin_Downloader.plugin.json"
 ) + $VcRuntimeNames
 foreach ($Artifact in $RequiredArtifacts) {
     if (-not (Test-Path (Join-Path $StagingDir $Artifact))) {
@@ -1108,7 +1142,7 @@ $OwnedArtifacts = @(
     (Join-Path $StagingDir $ClipboardUiDllArtifact),
     (Join-Path $StagingDir $NativeUiDllArtifact),
     (Join-Path $StagingDir $CliExeName),
-    (Join-Path $StagingDir "Tools3000Core.dll")
+    (Join-Path $StagingDir "FuyuKitCore.dll")
 ) + @(Get-ChildItem -LiteralPath (Join-Path $StagingDir "plugins") -Filter "Plugin_*.dll" -File |
     Select-Object -ExpandProperty FullName)
 
@@ -1220,13 +1254,13 @@ if ($runningProcesses.Count -gt 0) {
 }
 
 $BackupDir = Join-Path $ScriptDir "deploy_dist_backup"
-if (Get-Process -Name "Tools3000*", "Tools3000_Service*" -ErrorAction SilentlyContinue) {
-    taskkill /F /T /IM Tools3000.exe 2>$null | Out-Null
-    taskkill /F /T /IM Tools3000_Service.exe 2>$null | Out-Null
-    taskkill /F /T /IM Tools3000_Picasa_Viewer.exe 2>$null | Out-Null
-    taskkill /F /T /IM Tools3000_WindowKit.exe 2>$null | Out-Null
-    taskkill /F /T /IM tools3000-cli.exe 2>$null | Out-Null
-    Get-Process -Name "Tools3000*", "Tools3000_Service*" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+if (Get-Process -Name "Tools3000*", "FuyuKit_Service*" -ErrorAction SilentlyContinue) {
+    taskkill /F /T /IM FuyuKit.exe 2>$null | Out-Null
+    taskkill /F /T /IM FuyuKit_Service.exe 2>$null | Out-Null
+    taskkill /F /T /IM FuyuKit_Picasa_Viewer.exe 2>$null | Out-Null
+    taskkill /F /T /IM FuyuKit_WindowKit.exe 2>$null | Out-Null
+    taskkill /F /T /IM fuyukit-cli.exe 2>$null | Out-Null
+    Get-Process -Name "Tools3000*", "FuyuKit_Service*" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
     Start-Sleep -Milliseconds 250
 }
 if (Test-Path $DeployDir) {
@@ -1282,7 +1316,7 @@ if ($RequireSigning -or $RequirePublicTrust) {
         (Join-Path $DeployDir $ClipboardUiDllArtifact),
         (Join-Path $DeployDir $NativeUiDllArtifact),
         (Join-Path $DeployDir $CliExeName),
-        (Join-Path $DeployDir "Tools3000Core.dll")
+        (Join-Path $DeployDir "FuyuKitCore.dll")
     )
 }
 Write-Log "新版本秒级切换上线完成，发布目录已完成瘦身去污与架构/签名校验。" "SUCCESS"
@@ -1427,7 +1461,7 @@ if ((Test-Path -LiteralPath $MpCmdRun) -and $env:CI -ne 'true' -and $env:GITHUB_
     $AvGateDir = Join-Path ([System.IO.Path]::GetTempPath()) "tools3000_av_gate_$TraceID"
     New-Item -ItemType Directory -Path $AvGateDir -Force | Out-Null
     try {
-        foreach ($CoreBin in @("Tools3000.exe", "Tools3000_Service.exe", "Tools3000_Picasa_Viewer.exe", "Tools3000_WindowKit.exe", "Tools3000_ClipboardUi.dll", "Tools3000_NativeUi.dll", "Tools3000Core.dll")) {
+        foreach ($CoreBin in @("FuyuKit.exe", "FuyuKit_Service.exe", "FuyuKit_Picasa_Viewer.exe", "FuyuKit_WindowKit.exe", "FuyuKit_ClipboardUi.dll", "FuyuKit_NativeUi.dll", "FuyuKitCore.dll")) {
             $SrcBin = Join-Path $DeployDir $CoreBin
             if (Test-Path -LiteralPath $SrcBin) {
                 Copy-Item -LiteralPath $SrcBin -Destination (Join-Path $AvGateDir $CoreBin) -Force
@@ -1448,7 +1482,7 @@ if ((Test-Path -LiteralPath $MpCmdRun) -and $env:CI -ne 'true' -and $env:GITHUB_
 }
 
 if (-not $SkipTests) {
-    $TargetE2EExe = Join-Path $DeployDir "Tools3000.exe"
+    $TargetE2EExe = Join-Path $DeployDir "FuyuKit.exe"
 
     # 8.1 始终执行不可缓存的最终打包成品实机冒烟（10s 级，验证打包后真实二进制冷启、DEMAND_START 与回收）
     $PackagedSmokeScript = Join-Path $ScriptDir "scripts\verify-packaged-smoke.ps1"
@@ -1522,7 +1556,7 @@ if (Test-Path $BackupDir) {
     Remove-Item -Recurse -Force $BackupDir
     Write-Log "旧版本回滚副本已清理。"
 }
-Write-Log "直接双击运行 deploy_dist/Tools3000.exe 即可启动工具。"
+Write-Log "直接双击运行 deploy_dist/FuyuKit.exe 即可启动工具。"
 Write-Log "======================================================="
 
 if ($Install) {

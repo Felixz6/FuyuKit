@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Tools3000 世界级全自动发版流水线 (DevOps Master Release Pipeline)
 .DESCRIPTION
@@ -705,7 +705,7 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host "[OK] deploy_dist 全部可执行文件/动态库及外层安装包 Authenticode 签名与时间戳批量验证通过" -ForegroundColor Green
 
 # 8. 二进制版本强校验门禁（覆盖主程序、Rust Picasa 看图器、Rust WindowKit 与 Rust/Slint 剪贴板动态库）
-foreach ($BuiltExe in @("deploy_dist\Tools3000.exe", "deploy_dist\Tools3000_Picasa_Viewer.exe", "deploy_dist\Tools3000_WindowKit.exe", "deploy_dist\Tools3000_ClipboardUi.dll")) {
+foreach ($BuiltExe in @("deploy_dist\FuyuKit.exe", "deploy_dist\FuyuKit_Picasa_Viewer.exe", "deploy_dist\FuyuKit_WindowKit.exe", "deploy_dist\FuyuKit_ClipboardUi.dll")) {
     if (-not (Test-Path -LiteralPath $BuiltExe)) { throw "未找到编译产物: $BuiltExe" }
     $VersionInfo = (Get-Item -LiteralPath $BuiltExe).VersionInfo
     $ExeVersion = $VersionInfo.ProductVersion
@@ -763,7 +763,7 @@ $null = Write-ReleaseStageManifest `
     -SetupExeRelPath "release_assets/Tools3000-$TargetTag-Setup.exe" `
     -PortableZipRelPath "release_assets/Tools3000-$TargetTag-win-x64-portable.zip" `
     -ChecksumsRelPath "release_assets/SHA256SUMS.txt" `
-    -BinaryRelPaths @("deploy_dist/Tools3000.exe", "deploy_dist/Tools3000_Picasa_Viewer.exe", "deploy_dist/Tools3000_WindowKit.exe", "deploy_dist/Tools3000_ClipboardUi.dll")
+    -BinaryRelPaths @("deploy_dist/FuyuKit.exe", "deploy_dist/FuyuKit_Picasa_Viewer.exe", "deploy_dist/FuyuKit_WindowKit.exe", "deploy_dist/FuyuKit_ClipboardUi.dll")
 Write-Host "[OK] 已签发密码学暂存凭证: release_assets\release_stage_manifest.json (tree=$($StagedTreeHash.Substring(0,12)))" -ForegroundColor Green
 
 if ($StageOnly) {
