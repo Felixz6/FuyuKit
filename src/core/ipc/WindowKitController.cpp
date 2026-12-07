@@ -817,7 +817,7 @@ bool WindowKitController::isBinaryInstalled() const {
 
     const bool sigValid = WinUtils::hasValidAuthenticodeSignature(bin);
     if (!sigValid) {
-        LOG_ERROR("[WindowKit] Rejected unsigned Tools3000_WindowKit.exe in elevated signed host");
+        LOG_ERROR("[WindowKit] Rejected unsigned FuyuKit_WindowKit.exe in elevated signed host");
     }
     if (hasFileMeta) {
         std::lock_guard cacheLock(m_binaryVerifyCacheMutex);
@@ -1737,7 +1737,7 @@ nlohmann::json WindowKitController::updateSettings(const nlohmann::json& params)
 
 bool WindowKitController::setMasterEnabled(bool enabled, std::string& error) {
     if (enabled && !isBinaryInstalled()) {
-        error = "Tools3000_WindowKit.exe not found";
+        error = "FuyuKit_WindowKit.exe not found";
         return false;
     }
     auto res = updateSettings({{"enabled", enabled}});
@@ -2071,7 +2071,7 @@ nlohmann::json WindowKitController::runBoundedOneShotCli(
     const std::filesystem::path& outputFile,
     DWORD timeoutMs) const {
     if (!isBinaryInstalled()) {
-        return {{"success", false}, {"error", "Tools3000_WindowKit.exe not found"}};
+        return {{"success", false}, {"error", "FuyuKit_WindowKit.exe not found"}};
     }
 
     std::error_code ec;

@@ -1221,7 +1221,7 @@ bool ClipboardManager::initialize(
                 PendingCaptureTask task{};
                 task.kind = 1; // Image
                 task.rawPngBytes = ev.pngBytes;
-                task.sourceApp = ev.sourceApp.empty() ? "Tools3000.exe" : ev.sourceApp;
+                task.sourceApp = ev.sourceApp.empty() ? "FuyuKit.exe" : ev.sourceApp;
                 enqueueTask(std::move(task));
             });
 
@@ -2526,7 +2526,7 @@ bool ClipboardManager::isClipboardPopupHwnd(HWND hwnd) noexcept {
     }
     wchar_t title[64]{};
     if (GetWindowTextW(probe, title, static_cast<int>(std::size(title))) > 0 &&
-        std::wstring_view(title) == L"Tools3000_ClipboardUi") {
+        std::wstring_view(title) == L"FuyuKit_ClipboardUi") {
         return true;
     }
     return false;

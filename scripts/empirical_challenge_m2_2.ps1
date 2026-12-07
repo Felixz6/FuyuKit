@@ -1,4 +1,4 @@
-﻿# ─────────────────────────────────────────────────────────────────────────────
+# ─────────────────────────────────────────────────────────────────────────────
 # empirical_challenge_m2_2.ps1 — Milestone 2 对抗性挑战与实测断言脚本
 # ─────────────────────────────────────────────────────────────────────────────
 # 验证目标：
@@ -28,11 +28,11 @@ Write-Host "====================================================================
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 
 if ([string]::IsNullOrWhiteSpace($ExePath)) {
-    $candidate = Join-Path $ProjectRoot "build\bin\Release\Tools3000.exe"
+    $candidate = Join-Path $ProjectRoot "build\bin\Release\FuyuKit.exe"
     if (Test-Path -LiteralPath $candidate) {
         $ExePath = $candidate
     } else {
-        Write-Host "[ERROR] 未找到 Tools3000.exe！" -ForegroundColor Red
+        Write-Host "[ERROR] 未找到 FuyuKit.exe！" -ForegroundColor Red
         exit 1
     }
 }

@@ -2,20 +2,20 @@
 // constants.rs — Tools3000 CLI & MCP 单一事实源常量定义
 // ─────────────────────────────────────────────────────────────────────────────
 
-pub const CLI_NAME: &str = "tools3000-cli";
+pub const CLI_NAME: &str = "fuyukit-cli";
 pub const MCP_SERVER_NAME: &str = "tools3000-search";
 pub const CLI_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const MCP_PROTOCOL_VERSION: &str = "2024-11-05";
 
 // Windows 搜索服务与命名管道端点契约（与 src/service/PipeEndpoint.h 1:1 对齐）
 #[cfg(windows)]
-pub const SEARCH_SERVICE_NAME: &str = "Tools3000_SearchService";
+pub const SEARCH_SERVICE_NAME: &str = "FuyuKit_SearchService";
 #[cfg(windows)]
-pub const KERNEL_AUTH_PIPE_NAME: &str = r"\\.\pipe\Tools3000SearchPipe_KernelAuth";
+pub const KERNEL_AUTH_PIPE_NAME: &str = r"\\.\pipe\FuyuKitSearchPipe_KernelAuth";
 #[cfg(windows)]
-pub const USER_SID_PIPE_PREFIX: &str = r"\\.\pipe\Tools3000SearchPipe_Sid_";
+pub const USER_SID_PIPE_PREFIX: &str = r"\\.\pipe\FuyuKitSearchPipe_Sid_";
 #[cfg(windows)]
-pub const TOKEN_PIPE_PREFIX: &str = r"\\.\pipe\Tools3000SearchPipe-";
+pub const TOKEN_PIPE_PREFIX: &str = r"\\.\pipe\FuyuKitSearchPipe-";
 #[cfg_attr(not(windows), allow(dead_code))]
 pub const TOKEN_HEX_LEN: usize = 32;
 

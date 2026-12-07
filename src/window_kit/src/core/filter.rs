@@ -80,7 +80,7 @@ pub fn is_ignored_class(class_name: &str) -> bool {
         return true;
     }
     if class_name.starts_with("Tools3000_Overlay")
-        || class_name.starts_with("Tools3000_WindowKit_")
+        || class_name.starts_with("FuyuKit_WindowKit_")
     {
         return true;
     }

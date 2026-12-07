@@ -98,7 +98,7 @@ public:
     /// 级联仅修剪 msedgewebview2 等渲染管线，严格排除全盘搜索服务常驻进程。
     static bool trimWorkingSet(bool force = false, bool allowHddEviction = false);
 
-    /// 判定指定进程是否在工作集修剪白名单内（仅 msedgewebview2.exe 等渲染管线，严格排除 Tools3000_Service/Tools3000_Service）
+    /// 判定指定进程是否在工作集修剪白名单内（仅 msedgewebview2.exe 等渲染管线，严格排除 FuyuKit_Service/FuyuKit_Service）
     static bool shouldTrimProcess(std::wstring_view exeName);
 
     /// 测试辅助：重置工作集修剪节流时间戳

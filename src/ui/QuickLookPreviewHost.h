@@ -3,7 +3,7 @@
 // QuickLookPreviewHost — 独立 STA 隔离进程的 Windows Shell IPreviewHandler 宿主
 //
 // 架构特性:
-//   1. 通过 Tools3000.exe --worker=preview-host --job="<json>" 在独立 STA 进程内托管
+//   1. 通过 FuyuKit.exe --worker=preview-host --job="<json>" 在独立 STA 进程内托管
 //      Microsoft Office / WPS 等第三方 COM IPreviewHandler；
 //   2. 采用独立 WS_POPUP 屏幕坐标精准贴合 QuickLook 内容区，彻底避免跨进程 WS_CHILD
 //      输入队列挂死连坐与 WebView2 DirectComposition 合成层遮挡；

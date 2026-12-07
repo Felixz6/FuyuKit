@@ -1223,6 +1223,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "fuyukit_clipboard_ui"
+version = "1.6.30"
+dependencies = [
+ "raw-window-handle",
+ "serde",
+ "serde_json",
+ "slint",
+ "slint-build",
+ "windows 0.58.0",
+]
+
+[[package]]
 name = "gethostname"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4163,18 +4175,6 @@ name = "toml_writer"
 version = "1.2.0+spec-1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
-
-[[package]]
-name = "tools3000_clipboard_ui"
-version = "1.6.30"
-dependencies = [
- "raw-window-handle",
- "serde",
- "serde_json",
- "slint",
- "slint-build",
- "windows 0.58.0",
-]
 
 [[package]]
 name = "tracing"

@@ -1,4 +1,4 @@
-﻿# ─────────────────────────────────────────────────────────────────────────────
+# ─────────────────────────────────────────────────────────────────────────────
 # stress_gesture_1000hz.ps1 — Tools3000 Tier 4 真实高压工作负载压力测试门禁
 # ─────────────────────────────────────────────────────────────────────────────
 # 覆盖 TEST_INFRA.md Tier 4 核心场景：
@@ -24,14 +24,14 @@ Write-Host "====================================================================
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 
 if ([string]::IsNullOrWhiteSpace($ExePath)) {
-    $candidate1 = Join-Path $ProjectRoot "build\bin\Release\Tools3000.exe"
-    $candidate2 = Join-Path $ProjectRoot "deploy_dist\Tools3000.exe"
+    $candidate1 = Join-Path $ProjectRoot "build\bin\Release\FuyuKit.exe"
+    $candidate2 = Join-Path $ProjectRoot "deploy_dist\FuyuKit.exe"
     if (Test-Path -LiteralPath $candidate1) {
         $ExePath = $candidate1
     } elseif (Test-Path -LiteralPath $candidate2) {
         $ExePath = $candidate2
     } else {
-        Write-Host "[ERROR] 未找到 Tools3000.exe，请先编译或打包！" -ForegroundColor Red
+        Write-Host "[ERROR] 未找到 FuyuKit.exe，请先编译或打包！" -ForegroundColor Red
         exit 1
     }
 }

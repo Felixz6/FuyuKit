@@ -56,7 +56,7 @@ const QueryDllFunctions& resolveQueryDllFunctions() noexcept {
 }
 
 // Pure-POD SEH wrappers around third-party in-proc COM IFilter calls so neither hardware faults
-// nor rogue in-proc filters crash Tools3000_Service, with zero C++ RAII objects inside `__try`.
+// nor rogue in-proc filters crash FuyuKit_Service, with zero C++ RAII objects inside `__try`.
 HRESULT sehBindIFilterFromStream(
     PfnBindIFilterFromStream fn,
     IStream* pStm,

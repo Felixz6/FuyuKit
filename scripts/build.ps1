@@ -229,12 +229,12 @@ function Invoke-BuildArch {
 
     Write-Host "[OK] 构建完成: $TargetArch / $BuildConfig" -ForegroundColor Green
 
-    $BuiltExe = Join-Path $BuildDir "bin\$BuildConfig\Tools3000.exe"
+    $BuiltExe = Join-Path $BuildDir "bin\$BuildConfig\FuyuKit.exe"
     if (-not (Test-Path -LiteralPath $BuiltExe)) {
-        $BuiltExe = Join-Path $BuildDir "bin\Tools3000.exe"
+        $BuiltExe = Join-Path $BuildDir "bin\FuyuKit.exe"
     }
     if (-not (Test-Path -LiteralPath $BuiltExe)) {
-        Write-Error-Exit "构建完成但缺少主程序 Tools3000.exe: $BuiltExe"
+        Write-Error-Exit "构建完成但缺少主程序 FuyuKit.exe: $BuiltExe"
     }
     $Bytes = [System.IO.File]::ReadAllBytes($BuiltExe)
     if ($Bytes.Length -lt 64) {
@@ -295,7 +295,7 @@ function Invoke-BuildArch {
         New-Item -ItemType Directory -Path $PackageDir | Out-Null
         New-Item -ItemType Directory -Path (Join-Path $PackageDir "plugins") | Out-Null
 
-        foreach ($requiredBinary in @("Tools3000.exe", "Tools3000_Service.exe", "Tools3000Core.dll")) {
+        foreach ($requiredBinary in @("FuyuKit.exe", "FuyuKit_Service.exe", "FuyuKitCore.dll")) {
             $sourceBinary = Join-Path $OutDir $requiredBinary
             if (-not (Test-Path -LiteralPath $sourceBinary)) {
                 Write-Error-Exit "打包缺少必需文件: $sourceBinary"
@@ -412,7 +412,7 @@ function Invoke-BuildArch {
             }
         }
         $RequiredPackageArtifacts = @(
-            "Tools3000.exe", "Tools3000_Service.exe", "Tools3000Core.dll", "ui\index.html",
+            "FuyuKit.exe", "FuyuKit_Service.exe", "FuyuKitCore.dll", "ui\index.html",
             "plugins\Plugin_Gesture.dll", "plugins\Plugin_Gesture.plugin.json",
             "plugins\Plugin_Capture.dll", "plugins\Plugin_Capture.plugin.json",
             "plugins\Plugin_Keycast.dll", "plugins\Plugin_Keycast.plugin.json",

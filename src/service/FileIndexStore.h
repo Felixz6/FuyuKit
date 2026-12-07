@@ -163,7 +163,7 @@ void computeLeafTierAndPriority(
 // Backing store for a volume's file index.
 //
 // 双层零拷贝架构（EASYDB03 File-Backed Read-Only mmap 基线 + 极轻量内存 Delta 层）：
-// - 只读基线直接指向 Tools3000.db 的 PAGE_READONLY 文件映射页（不占 Private Commit，OS 回收页帧零换页盘写）；
+// - 只读基线直接指向 FuyuKit.db 的 PAGE_READONLY 文件映射页（不占 Private Commit，OS 回收页帧零换页盘写）；
 // - 实时 USN 增量变更通过 Copy-On-Write + 1-bit/file 懒分配掩蔽位图无缝写入 Delta 层；
 // - 逻辑槽位空间 [0, baseCount) 映射基线，[baseCount, baseCount + deltaCount) 映射 Delta，对所有查询方 100% 透明。
 class FileIndexStore {

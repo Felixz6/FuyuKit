@@ -1,4 +1,4 @@
-﻿# ==============================================================================
+# ==============================================================================
 # Tools3000 MECE 7 大领域全功能实机回归与无损内存水位 (<15MB) 端到端门禁
 # Copyright (c) 2026 Yy1 (yuan278501381) & Tools3000 contributors
 #
@@ -21,7 +21,7 @@ $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
 $BinDir = (Resolve-Path -LiteralPath $BinDir).Path
-$MainExe = Join-Path $BinDir "Tools3000.exe"
+$MainExe = Join-Path $BinDir "FuyuKit.exe"
 $TestsExe = Join-Path $BinDir "Tools3000Tests.exe"
 $DialogE2eExe = Join-Path $BinDir "Tools3000DialogNavigatorIntegration.exe"
 $BaselineScript = Join-Path $PSScriptRoot "collect-performance-baseline.ps1"

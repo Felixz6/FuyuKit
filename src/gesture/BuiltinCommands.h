@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // BuiltinCommandDispatcher — 手势模块兼容代理层
 //
-// 核心实现已下沉至 Tools3000Core.dll (core/commands/BuiltinCommandBus.h)，
+// 核心实现已下沉至 FuyuKitCore.dll (core/commands/BuiltinCommandBus.h)，
 // 本类保持原有 API 100% 兼容并全部透明转发至全局单一事实源 BuiltinCommandBus。
 // ─────────────────────────────────────────────────────────────────────────────
 

@@ -77,7 +77,7 @@ public:
     /// 查询当前 HKCU 右键菜单注册状态
     static bool isExplorerContextMenuRegistered(bool* outShiftOnly = nullptr);
 
-    /// 独立进程零常驻拉起 File Locksmith 弹窗 (Tools3000.exe --unlock "<path>")
+    /// 独立进程零常驻拉起 File Locksmith 弹窗 (FuyuKit.exe --unlock "<path>")
     static bool launchUnlockWindowProcess(const std::wstring& targetPath, bool requestElevation = false);
 };
 

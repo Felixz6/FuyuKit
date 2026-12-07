@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // VirtualDesktopController.h — 多代 Windows 虚拟桌面原生 COM 直切、首尾循环与兜底引擎
 //
-// 核心架构 (驻留 Tools3000Core.dll，单一事实源 SSOT):
+// 核心架构 (驻留 FuyuKitCore.dll，单一事实源 SSOT):
 //   1. 注册表权威拓扑查询 (VirtualDesktopIDs + CurrentVirtualDesktop)，
 //      兼容 Windows 10 (1809+) / Windows 11 (21H2~25H2/Insider 26320+) / Server；
 //   2. 多代精确 IID 绑定 COM IVirtualDesktopManagerInternal::SwitchDesktop 零键盘直切：

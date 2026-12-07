@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// core/input_coherence.rs — 双进程 (Tools3000.exe <-> Tools3000_WindowKit.exe)
+// core/input_coherence.rs — 双进程 (FuyuKit.exe <-> FuyuKit_WindowKit.exe)
 //                           64 字节无锁共享输入协调区客户端 (与 C++ 1:1 二进制对齐)
 //
 // 职责:
@@ -49,10 +49,10 @@ static COHERENCE_PTR: AtomicPtr<SharedInputCoherenceBlock> = AtomicPtr::new(std:
 static MAPPING_OWNER: Mutex<Option<MappingOwner>> = Mutex::new(None);
 
 pub fn mapping_name_for_host_pid(host_pid: u32) -> String {
-    format!("Local\\Tools3000_InputCoherence_{host_pid}")
+    format!("Local\\FuyuKit_InputCoherence_{host_pid}")
 }
 
-/// 连接宿主 Tools3000.exe 创建的 64B 共享输入协调区（独立运行找不到映射时静默降级）
+/// 连接宿主 FuyuKit.exe 创建的 64B 共享输入协调区（独立运行找不到映射时静默降级）
 pub fn init_for_parent_pid(parent_pid: Option<u32>) -> bool {
     let Some(pid) = parent_pid else {
         return false;
@@ -164,7 +164,7 @@ mod tests {
         assert_eq!(offset_of!(SharedInputCoherenceBlock, alt_combo_seq), 16);
         assert_eq!(
             mapping_name_for_host_pid(12345),
-            "Local\\Tools3000_InputCoherence_12345"
+            "Local\\FuyuKit_InputCoherence_12345"
         );
     }
 

@@ -1207,23 +1207,23 @@ struct LocalSearchDbHeader {
 };
 #pragma pack(pop)
 
-// 严格只读本地 Tools3000.db 二进制头获取索引规模：严禁连接 Named Pipe 或唤醒 Tools3000_Service.exe
+// 严格只读本地 FuyuKit.db 二进制头获取索引规模：严禁连接 Named Pipe 或唤醒 FuyuKit_Service.exe
 uint64_t readLocalIndexTotalRecordsReadOnly() {
     std::vector<std::filesystem::path> candidates;
     wchar_t appDataBuf[MAX_PATH]{};
     if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_APPDATA, nullptr, 0, appDataBuf)) && appDataBuf[0] != L'\0') {
-        candidates.emplace_back(std::filesystem::path(appDataBuf) / L"Tools3000" / L"Tools3000.db");
+        candidates.emplace_back(std::filesystem::path(appDataBuf) / L"FuyuKit" / L"FuyuKit.db");
     }
     const auto appDir = WinUtils::getAppDataDirectory();
     if (!appDir.empty()) {
-        candidates.emplace_back(appDir / L"Tools3000.db");
+        candidates.emplace_back(appDir / L"FuyuKit.db");
     }
     wchar_t winDirBuf[MAX_PATH]{};
     const UINT winLen = GetSystemWindowsDirectoryW(winDirBuf, MAX_PATH);
     if (winLen > 0 && winLen < MAX_PATH) {
         candidates.emplace_back(
             std::filesystem::path(winDirBuf) / L"System32" / L"config" / L"systemprofile" /
-            L"AppData" / L"Roaming" / L"Tools3000" / L"Tools3000.db");
+            L"AppData" / L"Roaming" / L"FuyuKit" / L"FuyuKit.db");
     }
 
     uint64_t bestWriteTime = 0;
@@ -2129,7 +2129,7 @@ try {
         throw "Target directory not found: $targetDir"
     }
 
-    # 1. Wait gracefully for parent Tools3000.exe process to exit
+    # 1. Wait gracefully for parent FuyuKit.exe process to exit
     if ($parentPid -gt 0) {
         $deadline = [DateTime]::UtcNow.AddSeconds(20)
         while ([DateTime]::UtcNow -lt $deadline) {
@@ -2142,7 +2142,7 @@ try {
 
     # 2. Stop portable isolated service running strictly inside targetDir (never touch SCM service elsewhere)
     $normTarget = [System.IO.Path]::GetFullPath($targetDir).TrimEnd('\') + '\'
-    foreach ($svcProc in @(Get-Process -Name 'Tools3000_Service' -ErrorAction SilentlyContinue)) {
+    foreach ($svcProc in @(Get-Process -Name 'FuyuKit_Service' -ErrorAction SilentlyContinue)) {
         try {
             $svcPath = $svcProc.MainModule.FileName
             if ($svcPath -and $svcPath.StartsWith($normTarget, [System.StringComparison]::OrdinalIgnoreCase)) {
@@ -2157,14 +2157,14 @@ try {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [System.IO.Compression.ZipFile]::ExtractToDirectory($zipPath, $stageDir)
     $payloadRoot = $stageDir
-    if (-not (Test-Path -LiteralPath (Join-Path $payloadRoot 'Tools3000.exe') -PathType Leaf)) {
+    if (-not (Test-Path -LiteralPath (Join-Path $payloadRoot 'FuyuKit.exe') -PathType Leaf)) {
         $subDirs = @(Get-ChildItem -LiteralPath $stageDir -Directory)
-        if ($subDirs.Count -eq 1 -and (Test-Path -LiteralPath (Join-Path $subDirs[0].FullName 'Tools3000.exe') -PathType Leaf)) {
+        if ($subDirs.Count -eq 1 -and (Test-Path -LiteralPath (Join-Path $subDirs[0].FullName 'FuyuKit.exe') -PathType Leaf)) {
             $payloadRoot = $subDirs[0].FullName
         }
     }
-    if (-not (Test-Path -LiteralPath (Join-Path $payloadRoot 'Tools3000.exe') -PathType Leaf)) {
-        throw "Invalid portable package: Tools3000.exe missing in extracted archive"
+    if (-not (Test-Path -LiteralPath (Join-Path $payloadRoot 'FuyuKit.exe') -PathType Leaf)) {
+        throw "Invalid portable package: FuyuKit.exe missing in extracted archive"
     }
 
     # 4. In-place atomic-style copy while strictly preserving all user portable data directories
@@ -2208,9 +2208,9 @@ try {
     }
     Write-UpdLog "[OK] Portable update copied $copiedCount files into $targetDir"
 
-    # 6. Relaunch updated Tools3000.exe from the exact original portable path
+    # 6. Relaunch updated FuyuKit.exe from the exact original portable path
     if ($relaunch) {
-        $exePath = Join-Path $targetDir 'Tools3000.exe'
+        $exePath = Join-Path $targetDir 'FuyuKit.exe'
         if (Test-Path -LiteralPath $exePath -PathType Leaf) {
             Start-Process -FilePath $exePath -WorkingDirectory $targetDir
             Write-UpdLog "[OK] Relaunched updated portable binary: $exePath"

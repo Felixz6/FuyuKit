@@ -66,7 +66,7 @@ public:
     virtual std::optional<std::wstring> resolveSelectedFile(HWND fgRoot) const = 0;
 };
 
-/// 空格快速预览策略分发注册表单例（驻留 Tools3000Core.dll，杜绝跨 DLL 双单例）
+/// 空格快速预览策略分发注册表单例（驻留 FuyuKitCore.dll，杜绝跨 DLL 双单例）
 class TOOLS3000CORE_API QuickLookSelectionRegistry {
 public:
     static QuickLookSelectionRegistry& instance();

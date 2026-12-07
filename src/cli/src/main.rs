@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// main.rs — tools3000-cli.exe 入口点（极速纯 Rust CLI + MCP stdio Server）
+// main.rs — fuyukit-cli.exe 入口点（极速纯 Rust CLI + MCP stdio Server）
 //
 // 版权声明: Copyright (c) 2026 Yy1 (yuan278501381) & Tools3000 contributors
 // ─────────────────────────────────────────────────────────────────────────────

@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // MonitorBrightnessController — 兼容转发头文件
 //
-// 实现已下沉至 Tools3000Core.dll (core/display/MonitorBrightnessController.h)，
+// 实现已下沉至 FuyuKitCore.dll (core/display/MonitorBrightnessController.h)，
 // 供鼠标手势、触发角与键盘映射跨模块零耦合共享同一底层亮度控制器单例。
 // ─────────────────────────────────────────────────────────────────────────────
 

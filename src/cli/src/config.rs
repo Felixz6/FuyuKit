@@ -69,13 +69,13 @@ pub fn resolve_config_path_with_roots(
 
     if let Some(lad) = local_app_data.map(str::trim).filter(|s| !s.is_empty()) {
         let standard_cfg = PathBuf::from(lad)
-            .join("Tools3000")
+            .join("FuyuKit")
             .join("config")
             .join("config.json");
         if standard_cfg.exists() {
             return Some(standard_cfg);
         }
-        let legacy_cfg = PathBuf::from(lad).join("Tools3000").join("config.json");
+        let legacy_cfg = PathBuf::from(lad).join("FuyuKit").join("config.json");
         if legacy_cfg.exists() {
             return Some(legacy_cfg);
         }
@@ -261,7 +261,7 @@ mod tests {
         let base = env::temp_dir().join(format!("t3k_cli_cfg_test_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         let lad = base.join("LocalAppData");
-        let std_cfg = lad.join("Tools3000").join("config").join("config.json");
+        let std_cfg = lad.join("FuyuKit").join("config").join("config.json");
         fs::create_dir_all(std_cfg.parent().unwrap()).unwrap();
         fs::write(&std_cfg, r#"{"search":{"externalApiEnabled":true}}"#).unwrap();
 

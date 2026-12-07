@@ -113,6 +113,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "98de4bbd547a563b716d8dfa9aad1cb19bfab00f4fa09a6a4ed21dbcf44ce9c4"
 
 [[package]]
+name = "fuyukit_picasa_viewer"
+version = "1.6.30"
+dependencies = [
+ "flate2",
+ "gif",
+ "image-webp",
+ "png",
+ "resvg",
+ "windows",
+]
+
+[[package]]
 name = "gif"
 version = "0.13.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -337,18 +349,6 @@ dependencies = [
  "arrayref",
  "bytemuck",
  "strict-num",
-]
-
-[[package]]
-name = "tools3000_picasa_viewer"
-version = "1.6.30"
-dependencies = [
- "flate2",
- "gif",
- "image-webp",
- "png",
- "resvg",
- "windows",
 ]
 
 [[package]]

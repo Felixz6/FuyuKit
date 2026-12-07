@@ -8,7 +8,7 @@
 // - simd:      SSE2 / scalar SIMD byte & case-insensitive ASCII search primitives
 // - snippet:   UTF-16 snippet sanitization and surrogate-safe context windowing
 // - matcher:   Zero-line-allocation multi-term AND matcher & linear-time O(N) regex engine
-// - ffi:       C ABI exports for Tools3000_Service and Tools3000Tests
+// - ffi:       C ABI exports for FuyuKit_Service and Tools3000Tests
 
 #![allow(clippy::missing_safety_doc)]
 

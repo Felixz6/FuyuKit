@@ -51,7 +51,7 @@ public:
     };
 
 private:
-    /// 单一的线程局部存储 —— 下沉至 Tools3000Core.dll 编译单元，彻底杜绝跨 DLL thread_local 脑裂
+    /// 单一的线程局部存储 —— 下沉至 FuyuKitCore.dll 编译单元，彻底杜绝跨 DLL thread_local 脑裂
     static std::string& storage();
 };
 

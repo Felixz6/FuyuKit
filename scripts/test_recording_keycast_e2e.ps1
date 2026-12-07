@@ -1,4 +1,4 @@
-﻿# -----------------------------------------------------------------------------
+# -----------------------------------------------------------------------------
 # test_recording_keycast_e2e.ps1 — Tools3000 按键回显 (Keycast) 与录屏联动操作系统级端到端门禁
 # -----------------------------------------------------------------------------
 # @t3k-e2e-id: recording-keycast
@@ -31,14 +31,14 @@ Write-Host "====================================================================
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 
 if ([string]::IsNullOrWhiteSpace($ExePath)) {
-    $candidate1 = Join-Path $ProjectRoot "deploy_dist\Tools3000.exe"
-    $candidate2 = Join-Path $ProjectRoot "build\bin\Release\Tools3000.exe"
+    $candidate1 = Join-Path $ProjectRoot "deploy_dist\FuyuKit.exe"
+    $candidate2 = Join-Path $ProjectRoot "build\bin\Release\FuyuKit.exe"
     if (Test-Path -LiteralPath $candidate1) {
         $ExePath = $candidate1
     } elseif (Test-Path -LiteralPath $candidate2) {
         $ExePath = $candidate2
     } else {
-        Write-Host "[ERROR] 未找到 Tools3000.exe，请先编译或打包！" -ForegroundColor Red
+        Write-Host "[ERROR] 未找到 FuyuKit.exe，请先编译或打包！" -ForegroundColor Red
         exit 1
     }
 }

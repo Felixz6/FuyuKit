@@ -1,4 +1,4 @@
-﻿# ─────────────────────────────────────────────────────────────────────────────
+# ─────────────────────────────────────────────────────────────────────────────
 # test_gesture_e2e.ps1 — Tools3000 鼠标手势真实端到端自动化测试 (手工单跑入口，发布已由 gesture-suite 合并覆盖)
 # ─────────────────────────────────────────────────────────────────────────────
 # @t3k-e2e-id: gesture-basic
@@ -45,14 +45,14 @@ if ($RunUnitTests) {
 }
 
 if ([string]::IsNullOrWhiteSpace($ExePath)) {
-    $candidate1 = Join-Path $ProjectRoot "build\bin\Release\Tools3000.exe"
-    $candidate2 = Join-Path $ProjectRoot "deploy_dist\Tools3000.exe"
+    $candidate1 = Join-Path $ProjectRoot "build\bin\Release\FuyuKit.exe"
+    $candidate2 = Join-Path $ProjectRoot "deploy_dist\FuyuKit.exe"
     if (Test-Path -LiteralPath $candidate1) {
         $ExePath = $candidate1
     } elseif (Test-Path -LiteralPath $candidate2) {
         $ExePath = $candidate2
     } else {
-        Write-Host "[ERROR] 未找到 Tools3000.exe，请先编译或打包！" -ForegroundColor Red
+        Write-Host "[ERROR] 未找到 FuyuKit.exe，请先编译或打包！" -ForegroundColor Red
         exit 1
     }
 }

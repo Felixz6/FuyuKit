@@ -5,7 +5,7 @@
 //   1. 双传输帧自动探测：同时兼容 NDJSON（每行一帧）与 Content-Length 帧头，
 //      无缝对接 Cursor / Claude Desktop / Claude Code / Antigravity / Windsurf；
 //   2. 严格 DEMAND_START：initialize / notifications/initialized / ping / tools/list
-//      100% 本地静态响应，绝不启动或探测 Tools3000_SearchService；
+//      100% 本地静态响应，绝不启动或探测 FuyuKit_SearchService；
 //   3. 仅暴露 3 个严格只读工具 (search_files, search_content, get_index_status)，
 //      强制校验外部接口开关、内置敏感凭证黑名单与 Snippet Token 预算裁剪。
 // ─────────────────────────────────────────────────────────────────────────────
@@ -153,7 +153,7 @@ where
     };
 
     match method {
-        // 以下控制与自省方法 100% 静态响应，绝对不唤醒 Tools3000_SearchService
+        // 以下控制与自省方法 100% 静态响应，绝对不唤醒 FuyuKit_SearchService
         "initialize" => Some(make_jsonrpc_result(id, build_initialize_result(msg))),
         "ping" => Some(make_jsonrpc_result(id, JsonValue::object())),
         "tools/list" => Some(make_jsonrpc_result(id, build_tools_list_result())),

@@ -63,13 +63,13 @@ public:
     DatabaseManager();
     ~DatabaseManager();
 
-    // 初始化快照数据库路径 (默认 %APPDATA%\Tools3000\Tools3000.db)
+    // 初始化快照数据库路径 (默认 %APPDATA%\Tools3000\FuyuKit.db)
     void init(const std::wstring& customDbPath = L"");
 
-    // 保存所有卷的索引快照至 Tools3000.db
+    // 保存所有卷的索引快照至 FuyuKit.db
     bool saveSnapshot(const std::vector<MftParser*>& parsers);
 
-    // 从 Tools3000.db 加载快照数据至 MftParser 卷列表
+    // 从 FuyuKit.db 加载快照数据至 MftParser 卷列表
     // 若加载的是旧版 EASYDB02/01 快照，可通过 outNeedsV3Upgrade 通知服务在后台一次性升级为 EASYDB03 零拷贝 mmap 格式
     bool loadSnapshot(std::vector<MftParser*>& parsers, bool* outNeedsV3Upgrade = nullptr);
 

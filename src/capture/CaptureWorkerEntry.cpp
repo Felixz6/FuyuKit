@@ -2,7 +2,7 @@
 // CaptureWorkerEntry.cpp — Plugin_Capture.dll 隔离短命 Worker 统一导出分发器
 //
 // 职责:
-//   以策略表多态分发 Tools3000.exe --worker=<mode> 请求至:
+//   以策略表多态分发 FuyuKit.exe --worker=<mode> 请求至:
 //     - ocr            -> runOcrWorkerProcess
 //     - studio-export  -> runStudioExportWorkerProcess
 //     - record-encode  -> runRecordEncodeWorkerProcess

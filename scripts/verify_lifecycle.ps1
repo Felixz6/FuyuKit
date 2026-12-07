@@ -1,10 +1,10 @@
-﻿# ─────────────────────────────────────────────────────────────────────────────
+# ─────────────────────────────────────────────────────────────────────────────
 # verify_lifecycle.ps1 — Tools3000 关键端到端生命周期与防死锁自动化门禁
 # ─────────────────────────────────────────────────────────────────────────────
 # @t3k-e2e-id: lifecycle
 # @t3k-e2e-tier: release
 # @t3k-e2e-order: 10
-# @t3k-e2e-depends: Tools3000, Tools3000Core, Tools3000_Service, Plugin_Capture, Plugin_Search, ui
+# @t3k-e2e-depends: Tools3000, Tools3000Core, FuyuKit_Service, Plugin_Capture, Plugin_Search, ui
 # @t3k-e2e-paths: scripts/verify_lifecycle.ps1
 # @t3k-e2e-desktop: exclusive
 # @t3k-e2e-args: -BinDirectory {BIN_DIR} -SkipEmbeddedUnitTests
@@ -147,14 +147,14 @@ function Get-AvailableHarnessHotkeys {
         }
     }
 }
-$exePath = Join-Path $ResolvedBinDirectory "Tools3000.exe"
+$exePath = Join-Path $ResolvedBinDirectory "FuyuKit.exe"
 if (-not (Test-Path -LiteralPath $exePath)) {
     Write-Host "[ERROR] 未找到可执行文件 ($exePath)，请先执行 deploy.ps1 构建部署目录！" -ForegroundColor Red
     exit 1
 }
 $exePath = (Resolve-Path -LiteralPath $exePath).Path
 $TestBinDirectory = Split-Path -Parent $exePath
-$TestServicePath = [System.IO.Path]::GetFullPath((Join-Path $TestBinDirectory "Tools3000_Service.exe"))
+$TestServicePath = [System.IO.Path]::GetFullPath((Join-Path $TestBinDirectory "FuyuKit_Service.exe"))
 $HarnessRoot = Join-Path $ProjectRoot "build\lifecycle-harness-$PID"
 $HarnessLocalAppData = Join-Path $HarnessRoot "LocalAppData"
 $HarnessRoamingAppData = Join-Path $HarnessRoot "RoamingAppData"
@@ -195,12 +195,12 @@ function Test-IsHarnessExecutable($Process) {
 }
 
 function Get-HarnessProcesses {
-    return @(Get-Process -Name "Tools3000", "Tools3000_Service" `
+    return @(Get-Process -Name "Tools3000", "FuyuKit_Service" `
         -ErrorAction SilentlyContinue | Where-Object { Test-IsHarnessExecutable $_ })
 }
 
 function Get-HarnessSearchServices {
-    return @(Get-Process -Name "Tools3000_Service" -ErrorAction SilentlyContinue |
+    return @(Get-Process -Name "FuyuKit_Service" -ErrorAction SilentlyContinue |
         Where-Object { Test-IsHarnessExecutable $_ })
 }
 
