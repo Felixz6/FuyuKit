@@ -43,34 +43,52 @@ export global ThemeTokens {
         ? root.accent.brighter(0.10)
         : root.accent-hover;
 
-    // Apple 液态玻璃画布与多层通透表面（冬川粉蓝专属粉蓝微光渐层 + 标准色冷白/曜石玻璃）
+    // Apple 液态玻璃画布与多层通透光学表面（清澈冬川粉蓝光晕 + 斜向玻璃镜面反光）
     out property <brush> glass-canvas: root.is-fuyukawa
         ? (root.dark
-            ? @linear-gradient(138deg, #271825 0%, #111520 50%, #122132 100%)
-            : @linear-gradient(138deg, #fdebf3 0%, #f9fcff 50%, #e4f3ff 100%))
+            ? @linear-gradient(136deg, #3c1e34 0%, #141928 46%, #112d4a 100%)
+            : @linear-gradient(136deg, #f8d4e6 0%, #f5faff 46%, #cae8ff 100%))
         : (root.dark
-            ? @linear-gradient(138deg, #151822 0%, #0e1017 55%, #121622 100%)
-            : @linear-gradient(138deg, #f5f8fc 0%, #fafbfd 52%, #f1f5fb 100%));
-    out property <brush> accent-pill-fill: @linear-gradient(180deg, root.accent.brighter(0.14) 0%, root.accent 100%);
-    out property <color> glass-specular: root.dark ? #ffffff18 : #ffffffb8;
+            ? @linear-gradient(136deg, #1b2133 0%, #0f121b 50%, #141c2e 100%)
+            : @linear-gradient(136deg, #e8f0fc 0%, #f8fbff 50%, #e4effc 100%));
 
-    out property <color> bg-base: root.dark ? #11131a : #f8fafd;
-    out property <color> bg-surface: root.dark ? #0e1017cc : #f1f5fa99;
-    out property <color> bg-elevated: root.dark ? #171a24b8 : #ffffffa8;
-    out property <color> card-bg: root.dark ? #1a1e2ac4 : #ffffffc8;
-    out property <color> card-hover: root.dark ? #232838e6 : #ffffffee;
-    out property <color> input-bg: root.dark ? #151824c8 : #ffffffb8;
-    out property <color> input-bg-focused: root.dark ? #1e2230f0 : #fffffff2;
-    out property <color> pill-bg: root.dark ? #1c202cb8 : #ffffffa6;
-    out property <color> pill-hover: root.dark ? #272c3ce0 : #ffffffeb;
-    out property <color> keycap-bg: root.dark ? #ffffff14 : #ffffffcc;
-    out property <color> keycap-border: root.dark ? #ffffff22 : #18181b1a;
-    out property <color> badge-bg: root.dark ? #ffffff14 : #18181b0c;
+    // 斜向液态玻璃光泽层（高通透，让底层粉蓝光晕自然穿透）
+    out property <brush> glass-header-fill: root.dark
+        ? @linear-gradient(145deg, #22283a88 0%, #15192666 55%, #1a213277 100%)
+        : @linear-gradient(145deg, #ffffffa8 0%, #ffffff58 55%, #ffffff80 100%);
+    out property <brush> glass-card-fill: root.dark
+        ? @linear-gradient(142deg, #252b3d92 0%, #171b2870 52%, #1d243682 100%)
+        : @linear-gradient(142deg, #ffffffc2 0%, #ffffff68 50%, #ffffff96 100%);
+    out property <brush> glass-card-hover-fill: root.dark
+        ? @linear-gradient(142deg, #2e364cb8 0%, #1e243690 52%, #263047a6 100%)
+        : @linear-gradient(142deg, #ffffffe0 0%, #ffffff8c 50%, #ffffffb8 100%);
+    out property <brush> glass-pill-fill: root.dark
+        ? @linear-gradient(150deg, #2a304488 0%, #1b202e64 100%)
+        : @linear-gradient(150deg, #ffffffb8 0%, #ffffff66 100%);
+    out property <brush> glass-pill-hover-fill: root.dark
+        ? @linear-gradient(150deg, #353d54b0 0%, #242b3d8c 100%)
+        : @linear-gradient(150deg, #ffffffdc 0%, #ffffff94 100%);
+    out property <brush> accent-pill-fill: @linear-gradient(180deg, root.accent.brighter(0.16) 0%, root.accent 100%);
+    out property <color> glass-specular: root.dark ? #ffffff28 : #fffffff0;
+    out property <color> glass-rim: root.dark ? #ffffff24 : #ffffffcc;
 
-    // 边框与分割线（细腻晶体描边）
-    out property <color> border-outer: root.dark ? #ffffff26 : #d5dce6;
-    out property <color> border-subtle: root.dark ? #ffffff18 : #dfe6f0cc;
-    out property <color> border-strong: root.dark ? #ffffff30 : #c5d0df;
+    out property <color> bg-base: root.dark ? #11131a : #f6faff;
+    out property <color> bg-surface: root.dark ? #11152266 : #eef6ff52;
+    out property <color> bg-elevated: root.dark ? #181c287a : #ffffff78;
+    out property <color> card-bg: root.dark ? #1d22328c : #ffffff92;
+    out property <color> card-hover: root.dark ? #272e42b2 : #ffffffc4;
+    out property <color> input-bg: root.dark ? #161a2678 : #ffffff7a;
+    out property <color> input-bg-focused: root.dark ? #202638b8 : #ffffffcc;
+    out property <color> pill-bg: root.dark ? #1e243478 : #ffffff78;
+    out property <color> pill-hover: root.dark ? #2b3246a8 : #ffffffba;
+    out property <color> keycap-bg: root.dark ? #ffffff18 : #ffffffa6;
+    out property <color> keycap-border: root.dark ? #ffffff2a : #ffffffcc;
+    out property <color> badge-bg: root.dark ? #ffffff16 : #ffffff88;
+
+    // 晶体玻璃描边（去灰暗实线，改用通透白光边）
+    out property <color> border-outer: root.dark ? #ffffff30 : #ffffffd8;
+    out property <color> border-subtle: root.dark ? #ffffff1c : #ffffffaa;
+    out property <color> border-strong: root.dark ? #ffffff38 : #ffffffea;
 
     // 文本阶梯（WCAG AA，严格遵守字号 >= 12px、字重 >= 500）
     out property <color> text-primary: root.dark ? #f4f4f6 : #18181b;

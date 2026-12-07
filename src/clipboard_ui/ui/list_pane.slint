@@ -58,31 +58,32 @@ export component ClipListCard inherits Rectangle {
         y: 4px;
         width: max(160px, parent.width - 14px);
         height: parent.height - 8px;
-        border-radius: 14px;
+        border-radius: 16px;
         clip: true;
         opacity: root.item.dragging ? 0.72 : 1.0;
         background: root.item.selected
-            ? ThemeTokens.card-hover
-            : (card-ta.has-hover ? ThemeTokens.card-hover : ThemeTokens.card-bg);
-        border-width: root.item.selected ? 1.5px : 1px;
+            ? ThemeTokens.glass-card-hover-fill
+            : (card-ta.has-hover ? ThemeTokens.glass-card-hover-fill : ThemeTokens.glass-card-fill);
+        border-width: root.item.selected ? 1.5px : 1.2px;
         border-color: root.item.selected
             ? ThemeTokens.accent
             : root.item.checked
                 ? ThemeTokens.accent-subtle-border
-                : (card-ta.has-hover ? ThemeTokens.border-strong : ThemeTokens.border-subtle);
-        drop-shadow-blur: root.item.selected ? 14px : (card-ta.has-hover ? 10px : 4px);
-        drop-shadow-offset-y: root.item.selected || card-ta.has-hover ? 3px : 1px;
+                : (card-ta.has-hover ? ThemeTokens.glass-specular : ThemeTokens.glass-rim);
+        drop-shadow-blur: root.item.selected ? 18px : (card-ta.has-hover ? 14px : 8px);
+        drop-shadow-offset-y: root.item.selected || card-ta.has-hover ? 4px : 2px;
         drop-shadow-color: root.item.selected ? ThemeTokens.accent-glow : ThemeTokens.scrim;
 
-        animate background { duration: 160ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
-        animate border-color { duration: 160ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+        animate background { duration: 180ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+        animate border-color { duration: 180ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
 
-        // 顶部 1px 玻璃镜面高光边
+        // 顶部 1.5px 液态玻璃镜面高光折射条
         Rectangle {
-            x: 1px;
+            x: 8px;
             y: 0px;
-            width: max(0px, parent.width - 2px);
-            height: 1px;
+            width: max(0px, parent.width - 16px);
+            height: 1.5px;
+            border-radius: 1px;
             background: ThemeTokens.glass-specular;
         }
 
