@@ -538,7 +538,7 @@ export const Sidebar: FC<SidebarProps> = ({
               .map(({ domain, items: domainItems }, visibleIdx) => (
                 <div key={domain.id} className="sidebar__domain-group">
                   {visibleIdx > 0 && <div className="sidebar__divider sidebar__divider--soft" role="separator" />}
-                  <div className="sidebar__section-label">{t(domain.titleKey as any)}</div>
+                  <div className="sidebar__section-label">{t(domain.titleKey as unknown as TemplateStringsArray)}</div>
                   {domainItems.map((item) => renderNavItem(item))}
                 </div>
               ))}

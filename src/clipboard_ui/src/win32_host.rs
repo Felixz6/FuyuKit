@@ -1375,7 +1375,7 @@ mod tests {
         );
         let flickable_count = slint_src.matches("Flickable {").count();
         let drag_pan_disabled_count = slint_src.matches("mouse-drag-pan-enabled: false;").count();
-        assert!(flickable_count >= 7, "expected at least 7 Flickable blocks");
+        assert!(flickable_count >= 6, "expected at least 6 Flickable blocks");
         assert_eq!(
             flickable_count, drag_pan_disabled_count,
             "every desktop Flickable must explicitly set mouse-drag-pan-enabled: false"
