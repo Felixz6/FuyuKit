@@ -1673,17 +1673,11 @@ bool GestureTrailOverlay::renderTrailToSwapChainTargetLocked(
     const tools3000::core::AccentColorRGB& trailRgb = m_cachedTrailRgb;
     const bool isLight = m_isLightTheme;
 
-    D2D1_COLOR_F lineColor = D2D1::ColorF(trailRgb.r, trailRgb.g, trailRgb.b, 0.96f * fadeAlpha);
-    D2D1_COLOR_F glowColor = D2D1::ColorF(trailRgb.r, trailRgb.g, trailRgb.b, 0.28f * fadeAlpha);
-    if (!isRecognized && points.size() >= 4) {
-        if (isLight) {
-            lineColor = D2D1::ColorF(0.28f, 0.31f, 0.38f, 0.96f * fadeAlpha);
-            glowColor = D2D1::ColorF(0.40f, 0.44f, 0.52f, 0.28f * fadeAlpha);
-        } else {
-            lineColor = D2D1::ColorF(0.60f, 0.65f, 0.75f, 0.85f * fadeAlpha);
-            glowColor = D2D1::ColorF(0.40f, 0.45f, 0.55f, 0.28f * fadeAlpha);
-        }
-    }
+    // 始终保持主题强调色星尘光带（未命中动作时仅轻微柔和透明，不再突兀变灰黑）
+    (void)isLight;
+    const float stateBoost = (!isRecognized && points.size() >= 4) ? 0.80f : 1.0f;
+    D2D1_COLOR_F lineColor = D2D1::ColorF(trailRgb.r, trailRgb.g, trailRgb.b, 0.96f * stateBoost * fadeAlpha);
+    D2D1_COLOR_F glowColor = D2D1::ColorF(trailRgb.r, trailRgb.g, trailRgb.b, 0.72f * stateBoost * fadeAlpha);
     const D2D1_COLOR_F outlineColor = D2D1::ColorF(1.0f, 1.0f, 1.0f, 0.96f * fadeAlpha);
     const D2D1_COLOR_F headCoreColor = D2D1::ColorF(1.0f, 1.0f, 1.0f, fadeAlpha);
 
@@ -2250,17 +2244,11 @@ bool GestureTrailOverlay::renderTrailToSurfaceLocked(
     const tools3000::core::AccentColorRGB& trailRgb = m_cachedTrailRgb;
     const bool isLight = m_isLightTheme;
 
-    D2D1_COLOR_F lineColor = D2D1::ColorF(trailRgb.r, trailRgb.g, trailRgb.b, 0.96f * fadeAlpha);
-    D2D1_COLOR_F glowColor = D2D1::ColorF(trailRgb.r, trailRgb.g, trailRgb.b, 0.28f * fadeAlpha);
-    if (!isRecognized && points.size() >= 4) {
-        if (isLight) {
-            lineColor = D2D1::ColorF(0.28f, 0.31f, 0.38f, 0.96f * fadeAlpha);
-            glowColor = D2D1::ColorF(0.40f, 0.44f, 0.52f, 0.28f * fadeAlpha);
-        } else {
-            lineColor = D2D1::ColorF(0.60f, 0.65f, 0.75f, 0.85f * fadeAlpha);
-            glowColor = D2D1::ColorF(0.40f, 0.45f, 0.55f, 0.28f * fadeAlpha);
-        }
-    }
+    // 始终保持主题强调色星尘光带（未命中动作时仅轻微柔和透明，不再突兀变灰黑）
+    (void)isLight;
+    const float stateBoost = (!isRecognized && points.size() >= 4) ? 0.80f : 1.0f;
+    D2D1_COLOR_F lineColor = D2D1::ColorF(trailRgb.r, trailRgb.g, trailRgb.b, 0.96f * stateBoost * fadeAlpha);
+    D2D1_COLOR_F glowColor = D2D1::ColorF(trailRgb.r, trailRgb.g, trailRgb.b, 0.72f * stateBoost * fadeAlpha);
     const D2D1_COLOR_F outlineColor = D2D1::ColorF(1.0f, 1.0f, 1.0f, 0.96f * fadeAlpha);
     const D2D1_COLOR_F headCoreColor = D2D1::ColorF(1.0f, 1.0f, 1.0f, fadeAlpha);
 
@@ -2733,17 +2721,11 @@ void GestureTrailOverlay::drawTrailGeometry(ID2D1RenderTarget* rt,
     const tools3000::core::AccentColorRGB& trailRgb = m_cachedTrailRgb;
     const bool isLight = m_isLightTheme;
 
-    D2D1_COLOR_F lineColor = D2D1::ColorF(trailRgb.r, trailRgb.g, trailRgb.b, 0.96f * fadeAlpha);
-    D2D1_COLOR_F glowColor = D2D1::ColorF(trailRgb.r, trailRgb.g, trailRgb.b, 0.28f * fadeAlpha);
-    if (!isRecognized && points.size() >= 4) {
-        if (isLight) {
-            lineColor = D2D1::ColorF(0.28f, 0.31f, 0.38f, 0.96f * fadeAlpha);
-            glowColor = D2D1::ColorF(0.40f, 0.44f, 0.52f, 0.28f * fadeAlpha);
-        } else {
-            lineColor = D2D1::ColorF(0.60f, 0.65f, 0.75f, 0.85f * fadeAlpha);
-            glowColor = D2D1::ColorF(0.40f, 0.45f, 0.55f, 0.28f * fadeAlpha);
-        }
-    }
+    // 始终保持主题强调色星尘光带（未命中动作时仅轻微柔和透明，不再突兀变灰黑）
+    (void)isLight;
+    const float stateBoost = (!isRecognized && points.size() >= 4) ? 0.80f : 1.0f;
+    D2D1_COLOR_F lineColor = D2D1::ColorF(trailRgb.r, trailRgb.g, trailRgb.b, 0.96f * stateBoost * fadeAlpha);
+    D2D1_COLOR_F glowColor = D2D1::ColorF(trailRgb.r, trailRgb.g, trailRgb.b, 0.72f * stateBoost * fadeAlpha);
     const D2D1_COLOR_F outlineColor = D2D1::ColorF(1.0f, 1.0f, 1.0f, 0.96f * fadeAlpha);
     const D2D1_COLOR_F headCoreColor = D2D1::ColorF(1.0f, 1.0f, 1.0f, fadeAlpha);
 
