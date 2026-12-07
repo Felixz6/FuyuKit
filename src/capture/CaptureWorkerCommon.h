@@ -229,7 +229,7 @@ inline std::wstring makeUniqueSessionSuffix() {
 }
 
 inline std::wstring makeLocalPipeName(std::wstring_view tag) {
-    std::wstring name = L"\\\\.\\pipe\\Tools3000_";
+    std::wstring name = L"\\\\.\\pipe\\FuyuKit_";
     name.append(tag);
     name.push_back(L'_');
     name.append(makeUniqueSessionSuffix());
@@ -237,7 +237,7 @@ inline std::wstring makeLocalPipeName(std::wstring_view tag) {
 }
 
 inline std::wstring makeLocalObjectName(std::wstring_view tag) {
-    std::wstring name = L"Local\\Tools3000_";
+    std::wstring name = L"Local\\FuyuKit_";
     name.append(tag);
     name.push_back(L'_');
     name.append(makeUniqueSessionSuffix());
@@ -259,8 +259,8 @@ inline std::wstring toLowerWideAscii(std::wstring s) {
     return s;
 }
 
-/// 定位宿主 Tools3000.exe 路径：
-/// - 生产环境运行于 Tools3000.exe 内部时直接返回自身路径
+/// 定位宿主 FuyuKit.exe 路径：
+/// - 生产环境运行于 FuyuKit.exe 内部时直接返回自身路径
 /// - 单测环境 (Tools3000Tests.exe) 默认返回空路径（保持进程内快跑），显式注入 overrideExe 时使用指定路径
 inline std::filesystem::path resolveHostWorkerExecutablePath(
     const std::filesystem::path& overrideExe = {}) {

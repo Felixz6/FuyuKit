@@ -4024,7 +4024,7 @@ fn run_managed(config_path: PathBuf, parent_pid: Option<u32>, isolated: bool) ->
     let mutex_handle = if isolated {
         Err(windows::core::Error::empty())
     } else {
-        let mutex_name = to_wide("Local\\Tools3000_WindowKit_SingleInstance");
+        let mutex_name = to_wide("Local\\FuyuKit_WindowKit_SingleInstance");
         unsafe { CreateMutexW(None, false, PCWSTR(mutex_name.as_ptr())) }
     };
     if let Ok(mh) = mutex_handle {

@@ -3,7 +3,7 @@
 // SlintClipboardWindow.h — 进程内原生 Rust/Slint 剪贴板悬浮面板宿主控制器
 //
 // 核心职责 (MECE / DIP):
-//   1. 按需延迟 LoadLibraryW("Tools3000_ClipboardUi.dll")，启动 0 MB / 0 线程 / 0 WebView2；
+//   1. 按需延迟 LoadLibraryW("FuyuKit_ClipboardUi.dll")，启动 0 MB / 0 线程 / 0 WebView2；
 //   2. 100% 复用 ClipboardWindow 的多屏混合 DPI 求解器、ClipboardManager 持久化内核、
 //      ClipboardNativeDrag 双引擎拖拽、PasteQueueEngine 与 KeyboardHook 无焦点导航；
 //   3. 隐藏后 25s 自动释放图片 RGBA 缓存，闲置超时释放窗口表面并按冷路径规范修剪工作集；
@@ -34,7 +34,7 @@ class SlintClipboardWindow final : public IClipboardPopupHost {
 public:
     static SlintClipboardWindow& instance();
 
-    /// 探测本机部署/构建目录下是否存在可用的 Tools3000_ClipboardUi.dll（不触发加载）
+    /// 探测本机部署/构建目录下是否存在可用的 FuyuKit_ClipboardUi.dll（不触发加载）
     static bool isDllAvailable();
     static std::filesystem::path resolveDllPath();
 

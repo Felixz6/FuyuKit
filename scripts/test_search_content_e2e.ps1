@@ -1,17 +1,17 @@
-﻿# -----------------------------------------------------------------------------
+# -----------------------------------------------------------------------------
 # test_search_content_e2e.ps1 — Tools3000 文件搜索与文档内容全文搜索跨进程端到端门禁
 # -----------------------------------------------------------------------------
 # @t3k-e2e-id: search-content
 # @t3k-e2e-tier: release
 # @t3k-e2e-order: 50
-# @t3k-e2e-depends: Tools3000, Tools3000Core, Tools3000_Service, Plugin_Search, ui
+# @t3k-e2e-depends: Tools3000, Tools3000Core, FuyuKit_Service, Plugin_Search, ui
 # @t3k-e2e-paths: src/search, src/service, scripts/test_search_content_e2e.ps1
 # @t3k-e2e-desktop: exclusive
 # @t3k-e2e-args: -ExePath {EXE}
 # @t3k-e2e-desc: 文件名、拼音与文档内容全文搜索跨进程端到端门禁
 # -----------------------------------------------------------------------------
 # 在真实 NTFS 卷上创建隔离测试语料库（含 .ch / .md / .cpp 等中英文样本文件），
-# 拉起隔离便携实例并按需唤醒真实的 Tools3000_Service.exe 进程，通过原生 Windows
+# 拉起隔离便携实例并按需唤醒真实的 FuyuKit_Service.exe 进程，通过原生 Windows
 # Named Pipe (4 字节小端帧头协议) 跨进程执行端到端断言：
 # [1/4] DEMAND_START 契约校验：主程序启动期间搜索服务绝不自启；显式唤起搜索后启动且 getDbStats <500ms 就绪
 # [2/4] 文件名搜索 E2E：多关键词中文检索 ("星云科技 阶梯价") 与拼音首字母检索 ("xykj cgjtj") 精准命中目标文件
@@ -32,20 +32,20 @@ Write-Host "====================================================================
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 
 if ([string]::IsNullOrWhiteSpace($ExePath)) {
-    $candidate1 = Join-Path $ProjectRoot "deploy_dist\Tools3000.exe"
-    $candidate2 = Join-Path $ProjectRoot "build\bin\Release\Tools3000.exe"
+    $candidate1 = Join-Path $ProjectRoot "deploy_dist\FuyuKit.exe"
+    $candidate2 = Join-Path $ProjectRoot "build\bin\Release\FuyuKit.exe"
     if (Test-Path -LiteralPath $candidate1) {
         $ExePath = $candidate1
     } elseif (Test-Path -LiteralPath $candidate2) {
         $ExePath = $candidate2
     } else {
-        Write-Host "[ERROR] 未找到 Tools3000.exe，请先编译或部署！" -ForegroundColor Red
+        Write-Host "[ERROR] 未找到 FuyuKit.exe，请先编译或部署！" -ForegroundColor Red
         exit 1
     }
 }
 $ExePath = (Resolve-Path -LiteralPath $ExePath).Path
 $BinDir = Split-Path -Parent $ExePath
-$ServiceExePath = [System.IO.Path]::GetFullPath((Join-Path $BinDir "Tools3000_Service.exe"))
+$ServiceExePath = [System.IO.Path]::GetFullPath((Join-Path $BinDir "FuyuKit_Service.exe"))
 if (-not (Test-Path -LiteralPath $ServiceExePath)) {
     throw "未找到配套搜索服务可执行文件: $ServiceExePath"
 }
@@ -103,7 +103,7 @@ function Get-IdleSearchHotkey {
 
 $UniqueTag = "$PID" + "_" + ([Guid]::NewGuid().ToString("N").Substring(0, 6))
 $PipeToken = [Guid]::NewGuid().ToString("N").ToLowerInvariant() # 32 hex chars
-$PipeShortName = "Tools3000SearchPipe-$PipeToken"
+$PipeShortName = "FuyuKitSearchPipe-$PipeToken"
 
 $HarnessRoot = Join-Path $ProjectRoot "build\search-content-e2e-$PID"
 $HarnessLocalAppData = Join-Path $HarnessRoot "LocalAppData"
@@ -160,7 +160,7 @@ $ConfigObj = @{
 [System.IO.File]::WriteAllText($HarnessConfigPath, $ConfigObj, [System.Text.UTF8Encoding]::new($false))
 
 function Get-HarnessServiceProcesses {
-    return @(Get-Process -Name "Tools3000_Service" -ErrorAction SilentlyContinue | Where-Object {
+    return @(Get-Process -Name "FuyuKit_Service" -ErrorAction SilentlyContinue | Where-Object {
         try {
             ([System.IO.Path]::GetFullPath([string]$_.Path)).Equals($ServiceExePath, [System.StringComparison]::OrdinalIgnoreCase)
         } catch { $false }
@@ -254,9 +254,9 @@ try {
     }
     Start-Sleep -Milliseconds 1500
     if ((Get-HarnessServiceProcesses).Count -gt 0) {
-        throw "[1/4] 违反 DEMAND_START 契约：主进程冷启动阶段未唤起搜索却提前拉起了 Tools3000_Service.exe！"
+        throw "[1/4] 违反 DEMAND_START 契约：主进程冷启动阶段未唤起搜索却提前拉起了 FuyuKit_Service.exe！"
     }
-    Write-Host "  [OK] 冷启动静默断言通过：Tools3000_Service 保持休眠未自启。" -ForegroundColor Green
+    Write-Host "  [OK] 冷启动静默断言通过：FuyuKit_Service 保持休眠未自启。" -ForegroundColor Green
 
     # 读取 Toggle Search 热键 ID 并投递 WM_HOTKEY 显式唤起搜索窗口
     $searchHkId = -1
@@ -310,7 +310,7 @@ try {
             Write-Host "=== LOG: $($_.Name) ===" -ForegroundColor Yellow
             Get-Content -LiteralPath $_.FullName -Tail 35 -Encoding UTF8 | ForEach-Object { Write-Host "  $_" -ForegroundColor DarkYellow }
         }
-        throw "[1/4] 唤起搜索后 Tools3000_Service 未在 90 秒内完成索引就绪！(svcCount=$svcCount, lastErr=$lastProbeErr)"
+        throw "[1/4] 唤起搜索后 FuyuKit_Service 未在 90 秒内完成索引就绪！(svcCount=$svcCount, lastErr=$lastProbeErr)"
     }
 
     # 验证 getDbStats 非阻塞纳秒锁分离后的毫秒级响应 (< 500ms)
@@ -410,7 +410,7 @@ try {
 
     $survivingSvc = Get-HarnessServiceProcesses
     if ($survivingSvc.Count -eq 0) {
-        throw "[4/4] 主程序退出时误杀了本会话已按需唤醒的 Tools3000_Service.exe！"
+        throw "[4/4] 主程序退出时误杀了本会话已按需唤醒的 FuyuKit_Service.exe！"
     }
     $postExitProbe = Invoke-SearchPipeRpc -PipeName $PipeShortName -PayloadObj @{ action = "getDbStats" } -ConnectTimeoutMs 1500
     if ([int64]$postExitProbe.totalRecords -lt 100) {

@@ -4,7 +4,7 @@
 //
 // 职责:
 //   1. 将 main.cpp、热键仲裁、粘贴队列与全局事件总线与具体渲染实现彻底解耦；
-//   2. 唯一权威实现为进程内原生 Rust/Slint 引擎 (SlintClipboardWindow -> Tools3000_ClipboardUi.dll)，
+//   2. 唯一权威实现为进程内原生 Rust/Slint 引擎 (SlintClipboardWindow -> FuyuKit_ClipboardUi.dll)，
 //      0 WebView2 子进程、按硬盘/内存/OS 三维画像错峰低优预热与分级回收。
 // ─────────────────────────────────────────────────────────────────────────────
 

@@ -58,9 +58,9 @@ std::wstring getDefaultDbPath() {
     if (SUCCEEDED(SHGetFolderPathW(NULL, CSIDL_APPDATA, NULL, 0, appData))) {
         std::wstring dir = std::wstring(appData) + L"\\Tools3000";
         CreateDirectoryW(dir.c_str(), NULL);
-        return dir + L"\\Tools3000.db";
+        return dir + L"\\FuyuKit.db";
     }
-    return L".\\Tools3000.db";
+    return L".\\FuyuKit.db";
 }
 
 bool writeAll(HANDLE file, const void* data, std::size_t bytes) {

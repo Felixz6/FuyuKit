@@ -14,7 +14,7 @@ std::string TraceId::generate() {
     std::tm tm{};
     localtime_s(&tm, &timeT);
 
-    // 4位16进制随机后缀 —— 保证同一秒内的唯一性（由 Tools3000Core.dll 全局单实例持有）
+    // 4位16进制随机后缀 —— 保证同一秒内的唯一性（由 FuyuKitCore.dll 全局单实例持有）
     static std::atomic<uint32_t> counter{0};
     static thread_local std::mt19937 rng{std::random_device{}()};
     uint16_t suffix = static_cast<uint16_t>(rng()) ^

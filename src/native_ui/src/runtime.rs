@@ -1983,7 +1983,7 @@ pub fn translate_is_visible() -> bool {
     }
 }
 
-// ── FileLocksmith 独立进程阻塞模式（供 Tools3000.exe --unlock "<path>" 直接运行） ──
+// ── FileLocksmith 独立进程阻塞模式（供 FuyuKit.exe --unlock "<path>" 直接运行） ──
 
 pub fn run_file_locksmith_blocking(
     app_dir: PathBuf,

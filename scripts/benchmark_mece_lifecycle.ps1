@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Tools3000 全功能 MECE 自驱生命周期性能与内存遥测压测引擎 (跳过在线翻译避免触发外部限流)
 .DESCRIPTION
@@ -33,7 +33,7 @@ $ErrorActionPreference = "Stop"
 
 $ProjectRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "..")).Path
 if ([string]::IsNullOrWhiteSpace($ExePath)) {
-    $ExePath = Join-Path $ProjectRoot "build\bin\Release\Tools3000.exe"
+    $ExePath = Join-Path $ProjectRoot "build\bin\Release\FuyuKit.exe"
 }
 if ([string]::IsNullOrWhiteSpace($OutDir)) {
     $OutDir = Join-Path $env:TEMP "Tools3000_MECE_Bench"
@@ -41,7 +41,7 @@ if ([string]::IsNullOrWhiteSpace($OutDir)) {
 
 $ExePath = (Resolve-Path -LiteralPath $ExePath).Path
 $BinDir = Split-Path -Parent $ExePath
-$PicasaExe = Join-Path $BinDir "Tools3000_Picasa_Viewer.exe"
+$PicasaExe = Join-Path $BinDir "FuyuKit_Picasa_Viewer.exe"
 $BaselineScript = Join-Path $ProjectRoot "scripts\collect-performance-baseline.ps1"
 
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
@@ -421,7 +421,7 @@ function Get-ProcRole([int]$PidNum, [string]$Exe) {
                 $isT3Wv2 = ($cmd -like "*$SandboxRoot*")
                 if ($cmd -match '--type=([a-z\-]+)') { $role = "wv2:" + $Matches[1] } else { $role = "wv2:browser" }
                 if ($cmd -match '--utility-sub-type=([a-zA-Z0-9\.\-]+)') { $role += "(" + ($Matches[1] -split '\.')[-1] + ")" }
-            } elseif ($Exe -ieq "Tools3000_Service.exe") {
+            } elseif ($Exe -ieq "FuyuKit_Service.exe") {
                 $isT3Wv2 = ($cmd -like "*$PipeToken*") -or ($cmd -like "*$SandboxRoot*")
                 $role = "search-service"
             } elseif ($cmd -match '--worker=([a-z0-9\-]+)') {
@@ -470,7 +470,7 @@ function Take-TreeSnapshot([string]$Stage, [int]$RootPid, [string]$Note = "") {
             if (-not $set.Contains($p.Pid)) {
                 if ($set.Contains($p.Ppid)) {
                     [void]$set.Add($p.Pid); $changed = $true
-                } elseif ($p.Name -ieq "msedgewebview2.exe" -or $p.Name -ieq "Tools3000_Service.exe") {
+                } elseif ($p.Name -ieq "msedgewebview2.exe" -or $p.Name -ieq "FuyuKit_Service.exe") {
                     $ri = Get-ProcRole $p.Pid $p.Name
                     if ($ri.isT3Wv2) { [void]$set.Add($p.Pid); $changed = $true }
                 }
@@ -506,8 +506,8 @@ function Take-TreeSnapshot([string]$Stage, [int]$RootPid, [string]$Note = "") {
             $hostPws = $m.PrivWsMB; $hostPriv = $m.PrivCommitMB; $hostThr = $node.Threads
             $hostHnd = $m.Handles; $hostGdi = $m.Gdi; $hostUsr = $m.User
         }
-        if ($node.Name -ieq "Tools3000_WindowKit.exe") { $wkPws = $m.PrivWsMB; $wkPriv = $m.PrivCommitMB; $wkWs = $m.WsMB }
-        if ($node.Name -ieq "Tools3000_Service.exe") { $svcAlive = $true }
+        if ($node.Name -ieq "FuyuKit_WindowKit.exe") { $wkPws = $m.PrivWsMB; $wkPriv = $m.PrivCommitMB; $wkWs = $m.WsMB }
+        if ($node.Name -ieq "FuyuKit_Service.exe") { $svcAlive = $true }
 
         $rows += [ordered]@{
             pid = $pidVal; role = $ri.role; pws = $m.PrivWsMB; ws = $m.WsMB; priv = $m.PrivCommitMB
@@ -762,7 +762,7 @@ try {
     $stages += Take-TreeSnapshot "S06_Gesture_After3Drags" $hostProc.Id
 
     # S07: WindowKit isolated live actions
-    $wkExe = Join-Path $BinDir "Tools3000_WindowKit.exe"
+    $wkExe = Join-Path $BinDir "FuyuKit_WindowKit.exe"
     if (Test-Path -LiteralPath $wkExe) {
         $wkCfgPath = Join-Path $SandboxRoot "windowkit_isolated_config.json"
         $wkCfgObj = @{
@@ -789,7 +789,7 @@ try {
         [void]$script:ExtraTrackedPids.Add($wkProc.Id)
         $wkCtrl = [IntPtr]::Zero
         for ($i = 0; $i -lt 50; $i++) {
-            $wkCtrl = [MeceBenchNative]::FindWindowByClass("Tools3000_WindowKit_Control", $wkProc.Id, $false)
+            $wkCtrl = [MeceBenchNative]::FindWindowByClass("FuyuKit_WindowKit_Control", $wkProc.Id, $false)
             if ($wkCtrl -ne [IntPtr]::Zero) { break }
             Start-Sleep -Milliseconds 100
         }
@@ -901,7 +901,7 @@ try {
 finally {
     if ($targetForm) { try { $targetForm.Close(); $targetForm.Dispose() } catch {} }
     if ($wkProc -and -not $wkProc.HasExited) {
-        $wkCtrl2 = [MeceBenchNative]::FindWindowByClass("Tools3000_WindowKit_Control", $wkProc.Id, $false)
+        $wkCtrl2 = [MeceBenchNative]::FindWindowByClass("FuyuKit_WindowKit_Control", $wkProc.Id, $false)
         if ($wkCtrl2 -ne [IntPtr]::Zero) {
             [void][MeceBenchNative]::PostMessageW($wkCtrl2, 0x8000 + 4, [IntPtr]::Zero, [IntPtr]::Zero)
             [void]$wkProc.WaitForExit(4000)
@@ -911,7 +911,7 @@ finally {
     if ($hostProc -and -not $hostProc.HasExited) {
         Stop-Process -Id $hostProc.Id -Force -ErrorAction SilentlyContinue
     }
-    Get-CimInstance Win32_Process -Filter "Name='Tools3000_Service.exe'" -ErrorAction SilentlyContinue | ForEach-Object {
+    Get-CimInstance Win32_Process -Filter "Name='FuyuKit_Service.exe'" -ErrorAction SilentlyContinue | ForEach-Object {
         if ($_.CommandLine -like "*$PipeToken*" -or $_.CommandLine -like "*$SandboxRoot*") {
             Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
         }

@@ -22,9 +22,9 @@ BEGIN
             VALUE "CompanyName",      "Yy1 (yuan278501381)"
             VALUE "FileDescription",  "Tools3000 Picasa Viewer"
             VALUE "FileVersion",      "1.6.30.0"
-            VALUE "InternalName",     "Tools3000_Picasa_Viewer"
+            VALUE "InternalName",     "FuyuKit_Picasa_Viewer"
             VALUE "LegalCopyright",   "Copyright (c) 2026 Yy1 (yuan278501381) & Tools3000 contributors"
-            VALUE "OriginalFilename", "Tools3000_Picasa_Viewer.exe"
+            VALUE "OriginalFilename", "FuyuKit_Picasa_Viewer.exe"
             VALUE "ProductName",      "Tools3000 Picasa Viewer"
             VALUE "ProductVersion",   "1.6.30"
         END

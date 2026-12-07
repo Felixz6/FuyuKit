@@ -281,7 +281,7 @@ mod tests {
         assert_eq!(format_bytes_compact(755_097), "737.4 KB");
         assert_eq!(format_relative_time(10_000, 10_000), "1s");
         assert_eq!(format_relative_time(0, 16 * 60 * 1000), "16m");
-        assert_eq!(fallback_app_display_name("Tools3000.exe"), "Tools3000");
+        assert_eq!(fallback_app_display_name("FuyuKit.exe"), "Tools3000");
         assert_eq!(
             resolve_thumbnail_filename("abc123.png", 2912, 1687).as_deref(),
             Some("abc123_thumb.jpg")

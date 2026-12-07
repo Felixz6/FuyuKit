@@ -256,7 +256,7 @@ void PluginManager::reconcilePluginConfigs() {
     patch["textExpander"]["enabled"] = textExpanderEnabled;
     patch["plugins"]["text_expander"]["enabled"] = textExpanderEnabled;
 
-    // 11. window_manager: 纯 Rust 独立窗口管理套件 (Tools3000_WindowKit.exe)，默认关闭 0 进程 0 占用
+    // 11. window_manager: 纯 Rust 独立窗口管理套件 (FuyuKit_WindowKit.exe)，默认关闭 0 进程 0 占用
     bool windowManagerEnabled = false;
     if (cfg.has("/plugins/window_manager/enabled")) {
         windowManagerEnabled = cfg.get<bool>("/plugins/window_manager/enabled", false);

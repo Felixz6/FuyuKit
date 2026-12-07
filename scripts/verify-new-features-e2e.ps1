@@ -1,4 +1,4 @@
-﻿# ==============================================================================
+# ==============================================================================
 # Tools3000 新增特性全链路实机 E2E 防回退门禁
 # Copyright (c) 2026 Yy1 (yuan278501381) & Tools3000 contributors
 #
@@ -21,7 +21,7 @@ $ErrorActionPreference = "Stop"
 $BinDir = (Resolve-Path -LiteralPath $BinDir).Path
 $TestsExe = Join-Path $BinDir "Tools3000Tests.exe"
 $DialogE2eExe = Join-Path $BinDir "Tools3000DialogNavigatorIntegration.exe"
-$MainExe = Join-Path $BinDir "Tools3000.exe"
+$MainExe = Join-Path $BinDir "FuyuKit.exe"
 
 foreach ($req in @($TestsExe, $DialogE2eExe, $MainExe)) {
     if (-not (Test-Path -LiteralPath $req -PathType Leaf)) {

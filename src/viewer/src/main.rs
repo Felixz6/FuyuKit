@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// Tools3000_Picasa_Viewer — 致敬经典 Google Picasa Photo Viewer 的极速现代原生看图器
+// FuyuKit_Picasa_Viewer — 致敬经典 Google Picasa Photo Viewer 的极速现代原生看图器
 // 纯 Rust + Win32 DirectComposition / Direct2D + 原生 WIC + 16 语种自动跟随系统语言
 // 高分屏 (High-DPI 100%~250%+) 原生自适应 · 6 大物理动效 · 0% 静止 CPU 占用
 // ─────────────────────────────────────────────────────────────────────────────

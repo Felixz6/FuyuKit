@@ -2,7 +2,7 @@
 // constants.rs — 全局不可变配置常量与高分屏 (High-DPI) 黄金视觉令牌（单一事实源）
 // ─────────────────────────────────────────────────────────────────────────────
 
-pub const APP_WINDOW_CLASS: &str = "Tools3000_Picasa_Viewer_Wnd";
+pub const APP_WINDOW_CLASS: &str = "FuyuKit_Picasa_Viewer_Wnd";
 pub const ASSOC_WINDOW_CLASS: &str = "Tools3000_Picasa_Assoc_D2D_Dlg";
 pub const APP_WINDOW_TITLE: &str = "Tools3000 Picasa Viewer";
 pub const APP_PROG_ID: &str = "Tools3000.PicasaViewer";

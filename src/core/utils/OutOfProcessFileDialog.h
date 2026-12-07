@@ -6,7 +6,7 @@
 //   Windows Shell 的 IFileOpenDialog / IFileSaveDialog / GetSaveFileNameW 在打开时
 //   会将本机安装的第三方资源管理器外壳扩展（如网盘同步图标扩展及整套 .NET 4.0 CLR:
 //   clr.dll / mscorlib.ni.dll 60+ MB + GC 线程）永久加载进调用进程且无法卸载。
-//   通过复用 Tools3000.exe --worker=file-dialog 短命子进程执行对话框交互，选完即退，
+//   通过复用 FuyuKit.exe --worker=file-dialog 短命子进程执行对话框交互，选完即退，
 //   使常驻主进程保持 0 CLR 污染、0 外壳扩展野线程与极低内存水位；子进程异常时自动安全回退进程内执行。
 // ─────────────────────────────────────────────────────────────────────────────
 

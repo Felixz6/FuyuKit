@@ -9,7 +9,7 @@
 //      系统回收页帧时直接丢弃，对机械盘 pagefile.sys 写入量恒为 0 字节；
 //   3. 文件以 FILE_SHARE_READ | FILE_SHARE_DELETE（不含 FILE_SHARE_WRITE）打开，
 //      既彻底阻断外部进程写坏映射页触发 STATUS_IN_PAGE_ERROR，又允许服务进程内
-//      通过 MoveFileExW 无缝 A/B 原子热替换 Tools3000.db。
+//      通过 MoveFileExW 无缝 A/B 原子热替换 FuyuKit.db。
 // ─────────────────────────────────────────────────────────────────────────────
 
 #ifndef WIN32_LEAN_AND_MEAN

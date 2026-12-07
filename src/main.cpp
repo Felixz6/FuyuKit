@@ -110,7 +110,7 @@
 // ── 常量 ─────────────────────────────────────────────────────────────────────
 static constexpr const wchar_t* WINDOW_CLASS_NAME = L"Tools3000_MessageWindow";
 static constexpr const wchar_t* WINDOW_TITLE      = L"Tools3000MessageWindow";
-static constexpr const wchar_t* MUTEX_NAME        = L"Local\\Tools3000_SingleInstance_Mutex";
+static constexpr const wchar_t* MUTEX_NAME        = L"Local\\FuyuKit_SingleInstance_Mutex";
 static constexpr UINT WM_TOOLS3000_SHOW_SETTINGS    = WM_APP + 101;
 static constexpr UINT WM_TOOLS3000_SHOW_TASK_MANAGER = WM_APP + 102;
 static constexpr UINT WM_TOOLS3000_TEST_INJECT_KEY  = WM_APP + 190;
@@ -864,7 +864,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/,
                                 }
                                 if (!alreadyRegistered) {
                                     const auto viewerExe =
-                                        tools3000::core::WinUtils::getExeDirectory() / L"Tools3000_Picasa_Viewer.exe";
+                                        tools3000::core::WinUtils::getExeDirectory() / L"FuyuKit_Picasa_Viewer.exe";
                                     const DWORD attrs = GetFileAttributesW(viewerExe.c_str());
                                     const bool safeBinary =
                                         attrs != INVALID_FILE_ATTRIBUTES &&
@@ -2371,14 +2371,14 @@ void initializeSubsystems(HWND hwnd, bool preloadSettings) {
             }
         }
 
-        // 同步附带系统服务日志尾部（ProgramData\Tools3000\logs\Tools3000_Service.log，最多 512 KiB），
+        // 同步附带系统服务日志尾部（ProgramData\FuyuKit\logs\FuyuKit_Service.log，最多 512 KiB），
         // 避免排查机械盘索引、USN 追赶与服务内存占用时缺少后台服务第一手诊断上下文。
         {
             wchar_t progDataBuf[MAX_PATH]{};
             const DWORD pdLen = GetEnvironmentVariableW(L"ProgramData", progDataBuf, MAX_PATH);
             std::filesystem::path serviceLogPath = (pdLen > 0 && pdLen < MAX_PATH)
-                ? (std::filesystem::path(progDataBuf) / L"Tools3000" / L"logs" / L"Tools3000_Service.log")
-                : (std::filesystem::path(L"C:\\ProgramData\\Tools3000\\logs\\Tools3000_Service.log"));
+                ? (std::filesystem::path(progDataBuf) / L"FuyuKit" / L"logs" / L"FuyuKit_Service.log")
+                : (std::filesystem::path(L"C:\\ProgramData\\FuyuKit\\logs\\FuyuKit_Service.log"));
             std::error_code svcEc;
             if (std::filesystem::is_regular_file(serviceLogPath, svcEc) && !svcEc) {
                 HANDLE hSvc = CreateFileW(
@@ -2400,7 +2400,7 @@ void initializeSubsystems(HWND hwnd, bool preloadSettings) {
                             truncatedHead = true;
                         }
                     }
-                    out << ">>> File: Tools3000_Service.log (ProgramData"
+                    out << ">>> File: FuyuKit_Service.log (ProgramData"
                         << (truncatedHead ? ", tail 512 KiB" : "")
                         << ") <<<\n";
                     std::vector<char> svcBuf(64 * 1024);
@@ -3834,7 +3834,7 @@ void initializeSubsystems(HWND hwnd, bool preloadSettings) {
         });
     }
 
-    // 5.9. 纯 Rust 独立窗口管理引擎控制器 (Tools3000_WindowKit.exe，出厂默认全关 0 进程 0 占用)
+    // 5.9. 纯 Rust 独立窗口管理引擎控制器 (FuyuKit_WindowKit.exe，出厂默认全关 0 进程 0 占用)
     {
         tools3000::core::WindowKitController::instance().initialize();
         auto& mb = tools3000::core::MessageBridge::instance();

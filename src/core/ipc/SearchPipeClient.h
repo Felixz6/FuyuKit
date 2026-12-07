@@ -69,8 +69,8 @@ struct DialogPriorityEntry {
 ///
 /// 架构契约：
 /// 1. DLL 导出类严格遵循非内联规范：所有成员方法及静态单例实现均位于 SearchPipeClient.cpp。
-/// 2. 严格守护 DEMAND_START 不变量：autoStart == false 或查询为空时绝不拉起 Tools3000_Service.exe。
-/// 3. 与 Plugin_Search 共享跨进程互斥量 Local\Tools3000SearchLaunch-<SID>，杜绝重复拉起索引服务。
+/// 2. 严格守护 DEMAND_START 不变量：autoStart == false 或查询为空时绝不拉起 FuyuKit_Service.exe。
+/// 3. 与 Plugin_Search 共享跨进程互斥量 Local\FuyuKitSearchLaunch-<SID>，杜绝重复拉起索引服务。
 class TOOLS3000CORE_API SearchPipeClient {
 public:
     static SearchPipeClient& instance();

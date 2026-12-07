@@ -36,7 +36,7 @@ namespace tools3000::ui {
 
 namespace {
 
-constexpr const wchar_t* kClipboardUiDllName = L"Tools3000_ClipboardUi.dll";
+constexpr const wchar_t* kClipboardUiDllName = L"FuyuKit_ClipboardUi.dll";
 constexpr uint32_t kSlintQueryLimit = 5000;
 constexpr uint32_t kSlintFirstPaintLimit = 48;
 
@@ -220,7 +220,7 @@ std::filesystem::path SlintClipboardWindow::resolveDllPath() {
     const auto exeDir = tools3000::core::WinUtils::getExeDirectory();
     std::error_code ec;
 
-    // 1. 正式部署与标准同目录路径：<exeDir>\Tools3000_ClipboardUi.dll
+    // 1. 正式部署与标准同目录路径：<exeDir>\FuyuKit_ClipboardUi.dll
     const auto besideExe = exeDir / kClipboardUiDllName;
     if (std::filesystem::is_regular_file(besideExe, ec)) {
         return besideExe;
@@ -395,7 +395,7 @@ bool SlintClipboardWindow::ensureRuntimeLoadedSync() {
     }
     const auto dllPath = resolveDllPath();
     if (dllPath.empty()) {
-        LOG_WARN("SlintClipboardWindow: Tools3000_ClipboardUi.dll not found");
+        LOG_WARN("SlintClipboardWindow: FuyuKit_ClipboardUi.dll not found");
         m_loadState.store(RuntimeLoadState::Failed, std::memory_order_release);
         return false;
     }
@@ -1996,7 +1996,7 @@ void SlintClipboardWindow::handleUiActionOnMainThread(const std::string& actionJ
         if (!blobPath.empty() && std::filesystem::exists(blobPath, ec)) {
             // 严守 92978d0 管理员降权拉起铁律：统一通过 WinUtils::openProgram / openFile 降权无阻塞拉起
             const auto viewerExe =
-                tools3000::core::WinUtils::getExeDirectory() / L"Tools3000_Picasa_Viewer.exe";
+                tools3000::core::WinUtils::getExeDirectory() / L"FuyuKit_Picasa_Viewer.exe";
             if (std::filesystem::is_regular_file(viewerExe, ec)) {
                 const std::wstring arg = L"\"" + blobPath.wstring() + L"\"";
                 (void)tools3000::core::WinUtils::openProgram(viewerExe.wstring(), arg);

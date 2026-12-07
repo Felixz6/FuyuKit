@@ -53,7 +53,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WS_EX_TRANSPARENT, WS_POPUP,
 };
 
-const LAYOUT_HUB_PREVIEW_CLASS: &str = "Tools3000_WindowKit_LayoutHubPreview";
+const LAYOUT_HUB_PREVIEW_CLASS: &str = "FuyuKit_WindowKit_LayoutHubPreview";
 static HUB_HOST_RESULT_MSG: AtomicU32 = AtomicU32::new(0);
 
 fn hub_host_result_msg_id() -> u32 {

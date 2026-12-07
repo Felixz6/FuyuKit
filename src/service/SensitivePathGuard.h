@@ -3,7 +3,7 @@
 // SensitivePathGuard.h — 浏览器敏感凭据/会话文件与系统机密目录零句柄触碰守卫 (SSOT)
 //
 // 设计目标:
-//   防止 Tools3000_Service.exe 在 NTFS USN 实时属性刷新、后台目录水合、
+//   防止 FuyuKit_Service.exe 在 NTFS USN 实时属性刷新、后台目录水合、
 //   搜索结果元数据查询或全文内容搜索期间对 Chrome / Edge / Brave / Opera /
 //   Firefox / Vivaldi / Chromium 等浏览器已保存密码、Cookie、密钥库及 Windows
 //   凭据存储目录发起任何 OpenFileById / GetFileAttributesExW / CreateFileW 请求，

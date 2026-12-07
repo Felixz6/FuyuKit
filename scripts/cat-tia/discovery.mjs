@@ -651,7 +651,7 @@ export function discoverE2eUnits(projectRoot, { arch = 'x64', config = 'Release'
         const dirGuess = {
           Tools3000: ['src/main.cpp', 'src/ui', 'src/tray', 'src/core', 'src/clipboard', 'src/keyboard_remapper', 'src/text_expander'],
           Tools3000Core: ['src/core', 'src/common'],
-          Tools3000_Service: ['src/service'],
+          FuyuKit_Service: ['src/service'],
           Plugin_Capture: ['src/capture', 'src/ocr'],
           Plugin_Gesture: ['src/gesture'],
           Plugin_Keycast: ['src/keycast'],

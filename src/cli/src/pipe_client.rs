@@ -361,7 +361,7 @@ fn write_exact_handle(handle: Handle, data: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
-/// 真实 Windows 命名管道搜索客户端（直连 Tools3000_Service.exe）
+/// 真实 Windows 命名管道搜索客户端（直连 FuyuKit_Service.exe）
 pub struct WinPipeBackend {
     pub client_sid: String,
     pub pipe_token: String,
@@ -396,7 +396,7 @@ impl WinPipeBackend {
         None
     }
 
-    /// 按需启动 Tools3000_SearchService（严格遵循 ServiceStartupPolicy.h 单例与 DEMAND_START 契约）
+    /// 按需启动 FuyuKit_SearchService（严格遵循 ServiceStartupPolicy.h 单例与 DEMAND_START 契约）
     fn ensure_service_running(&self) -> Result<(), String> {
         if self.resolve_active_pipe(80).is_some() {
             return Ok(());
@@ -404,9 +404,9 @@ impl WinPipeBackend {
 
         // 与 SearchPlugin.cpp 共享同一把进程间互斥锁，绝不并发拉起第二个索引进程
         let mutex_name = if !self.client_sid.is_empty() {
-            format!("Local\\Tools3000SearchLaunch-{}", self.client_sid)
+            format!("Local\\FuyuKitSearchLaunch-{}", self.client_sid)
         } else {
-            "Local\\Tools3000SearchLaunch-CLI".to_string()
+            "Local\\FuyuKitSearchLaunch-CLI".to_string()
         };
         let wide_mutex = to_wide_null(&mutex_name);
         let h_mutex = unsafe { CreateMutexW(ptr::null_mut(), 0, wide_mutex.as_ptr()) };
@@ -439,9 +439,9 @@ impl WinPipeBackend {
             ScmAttempt::AllowPortableFallback => {}
         }
 
-        // SCM 不存在或无权限启动且未运行时，尝试拉起同目录 Tools3000_Service.exe 便携实例
+        // SCM 不存在或无权限启动且未运行时，尝试拉起同目录 FuyuKit_Service.exe 便携实例
         let service_exe = find_companion_service_exe().ok_or_else(|| {
-            "Tools3000_SearchService is not running and companion Tools3000_Service.exe was not found"
+            "FuyuKit_SearchService is not running and companion FuyuKit_Service.exe was not found"
                 .to_string()
         })?;
         let exe_dir = service_exe
@@ -503,7 +503,7 @@ impl WinPipeBackend {
         };
         if ok == 0 {
             let err = unsafe { GetLastError() };
-            return Err(format!("failed to start Tools3000_Service.exe (win32={})", err));
+            return Err(format!("failed to start FuyuKit_Service.exe (win32={})", err));
         }
         unsafe {
             if !pi.process.is_null() {
@@ -521,7 +521,7 @@ impl WinPipeBackend {
             }
             thread::sleep(Duration::from_millis(SERVICE_POLL_INTERVAL_MS));
         }
-        Err("Tools3000_Service.exe started but named pipe did not become ready in time".to_string())
+        Err("FuyuKit_Service.exe started but named pipe did not become ready in time".to_string())
     }
 
     fn try_start_scm_service(&self) -> ScmAttempt {
@@ -619,7 +619,7 @@ impl WinPipeBackend {
                 CloseServiceHandle(svc);
                 CloseServiceHandle(scm);
                 return ScmAttempt::Unavailable(
-                    "Tools3000_SearchService is currently stopping; please retry shortly".to_string(),
+                    "FuyuKit_SearchService is currently stopping; please retry shortly".to_string(),
                 );
             }
 
@@ -651,7 +651,7 @@ impl WinPipeBackend {
             CloseServiceHandle(scm);
             if final_state == SERVICE_RUNNING || final_state == SERVICE_START_PENDING {
                 ScmAttempt::Unavailable(
-                    "Tools3000_SearchService is running but named pipe endpoint is unavailable".to_string(),
+                    "FuyuKit_SearchService is running but named pipe endpoint is unavailable".to_string(),
                 )
             } else {
                 ScmAttempt::AllowPortableFallback
@@ -723,7 +723,7 @@ enum ScmAttempt {
 fn find_companion_service_exe() -> Option<PathBuf> {
     let exe = env::current_exe().ok()?;
     let dir = exe.parent()?;
-    let candidate = dir.join("Tools3000_Service.exe");
+    let candidate = dir.join("FuyuKit_Service.exe");
     if candidate.exists() {
         return Some(candidate);
     }
@@ -740,7 +740,7 @@ impl SearchBackend for WinPipeBackend {
             self.ensure_service_running()?;
         }
         let pipe = self.resolve_active_pipe(150).ok_or_else(|| {
-            "Tools3000_SearchService is not running (DEMAND_START active)".to_string()
+            "FuyuKit_SearchService is not running (DEMAND_START active)".to_string()
         })?;
 
         let raw_json = payload.to_json_string();
@@ -770,7 +770,7 @@ mod platform {
     use crate::json::JsonValue;
 
     /// 非 Windows 平台（如 Linux Docker / Glama MCP Introspection 沙箱）占位后端：
-    /// 允许 `tools3000-cli mcp` 完整响应 initialize / ping / tools/list / resources/list / prompts/list，
+    /// 允许 `fuyukit-cli mcp` 完整响应 initialize / ping / tools/list / resources/list / prompts/list，
     /// 仅在实际执行依赖 NTFS MFT 服务的 tools/call 时给出清晰的跨平台提示。
     pub struct WinPipeBackend;
 

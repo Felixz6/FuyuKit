@@ -16,8 +16,8 @@ namespace {
 constexpr const wchar_t* kPrimaryWebViewDirName = L"webview2_data";
 constexpr const wchar_t* kSecondaryWebViewPrefix = L"webview2_data_slot_";
 constexpr const wchar_t* kSlotLockFileName = L".tools3000_slot.lock";
-constexpr const wchar_t* kSessionSingleInstanceMutex = L"Local\\Tools3000_SingleInstance_Mutex";
-constexpr const wchar_t* kLifecycleTestMutexPrefix = L"Local\\Tools3000_LifecycleTest_";
+constexpr const wchar_t* kSessionSingleInstanceMutex = L"Local\\FuyuKit_SingleInstance_Mutex";
+constexpr const wchar_t* kLifecycleTestMutexPrefix = L"Local\\FuyuKit_LifecycleTest_";
 
 HANDLE tryAcquireDirectorySlotLock(const std::filesystem::path& slotDir) noexcept {
     std::error_code ec;

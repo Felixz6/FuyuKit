@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 // 搜索服务命名管道端点与内核级安全描述符契约：
 // 1. SCM LocalSystem 服务固定发布内核身份鉴权端点 `KernelAuthPipeName`，通过
@@ -14,9 +14,9 @@
 
 namespace tools3000::service::pipe_endpoint {
 
-inline constexpr std::string_view KernelAuthPipeName = R"(\\.\pipe\Tools3000SearchPipe_KernelAuth)";
-inline constexpr std::string_view UserSidPipePrefix = "Tools3000SearchPipe_Sid_";
-constexpr std::string_view TokenPrefix = "Tools3000SearchPipe-";
+inline constexpr std::string_view KernelAuthPipeName = R"(\\.\pipe\FuyuKitSearchPipe_KernelAuth)";
+inline constexpr std::string_view UserSidPipePrefix = "FuyuKitSearchPipe_Sid_";
+constexpr std::string_view TokenPrefix = "FuyuKitSearchPipe-";
 constexpr size_t TokenHexLength = 32;  // 128 bit
 
 inline bool isValidToken(std::string_view token) noexcept {

@@ -363,7 +363,7 @@ fn emit_api_error(err: &ApiError, json: bool) -> i32 {
 fn render_status_human(res: &JsonValue) {
     let running = res.get("running").and_then(|v| v.as_bool()).unwrap_or(false);
     if !running {
-        println!("[INFO] Tools3000_SearchService: STOPPED (DEMAND_START)");
+        println!("[INFO] FuyuKit_SearchService: STOPPED (DEMAND_START)");
         if let Some(msg) = res.get("message").and_then(|v| v.as_str()) {
             println!("[INFO] {}", msg);
         }
@@ -375,7 +375,7 @@ fn render_status_human(res: &JsonValue) {
     let phase = res.get("phase").and_then(|v| v.as_str()).unwrap_or("idle");
     let pct = res.get("progressPercent").and_then(|v| v.as_i64()).unwrap_or(100);
     println!(
-        "[OK] Tools3000_SearchService: RUNNING | phase={} ({}%) | volumes={}/{} | records={}",
+        "[OK] FuyuKit_SearchService: RUNNING | phase={} ({}%) | volumes={}/{} | records={}",
         phase, pct, vols, total_vols, total
     );
 }

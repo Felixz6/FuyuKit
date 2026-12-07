@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
 Tools3000 官方 CLI 静默卸载工具 (Official CLI Uninstaller)
 
@@ -41,16 +41,16 @@ Write-Host "=======================================================" -Foreground
 
 # 1. 毫秒级极速停止运行中的 Tools3000、看图器与服务进程树
 Write-CliLog "正在检测运行中的 Tools3000 进程..." "INFO"
-$ActiveProcs = Get-Process -Name "Tools3000", "Tools3000_Service", "Tools3000_Picasa_Viewer" -ErrorAction SilentlyContinue
+$ActiveProcs = Get-Process -Name "Tools3000", "FuyuKit_Service", "FuyuKit_Picasa_Viewer" -ErrorAction SilentlyContinue
 if ($ActiveProcs) {
     Write-CliLog "检测到运行中的实例，正在极速终止进程树..." "INFO"
-    taskkill.exe /F /T /IM Tools3000.exe 2>$null | Out-Null
-    taskkill.exe /F /T /IM Tools3000_Service.exe 2>$null | Out-Null
-    taskkill.exe /F /T /IM Tools3000_Picasa_Viewer.exe 2>$null | Out-Null
+    taskkill.exe /F /T /IM FuyuKit.exe 2>$null | Out-Null
+    taskkill.exe /F /T /IM FuyuKit_Service.exe 2>$null | Out-Null
+    taskkill.exe /F /T /IM FuyuKit_Picasa_Viewer.exe 2>$null | Out-Null
 }
-$svc = Get-Service -Name "Tools3000_SearchService" -ErrorAction SilentlyContinue
+$svc = Get-Service -Name "FuyuKit_SearchService" -ErrorAction SilentlyContinue
 if ($svc -and $svc.Status -ne [System.ServiceProcess.ServiceControllerStatus]::Stopped) {
-    Stop-Service -Name "Tools3000_SearchService" -Force -NoWait -ErrorAction SilentlyContinue
+    Stop-Service -Name "FuyuKit_SearchService" -Force -NoWait -ErrorAction SilentlyContinue
 }
 
 # 2. 检索卸载程序路径
@@ -108,9 +108,9 @@ if ($UninstallerPath -and (Test-Path $UninstallerPath)) {
     }
 } else {
     Write-CliLog "未在注册表或默认路径检测到 Tools3000 安装包记录，执行绿色/便携与残留深度清理..." "WARN"
-    $svc = Get-Service -Name "Tools3000_SearchService" -ErrorAction SilentlyContinue
+    $svc = Get-Service -Name "FuyuKit_SearchService" -ErrorAction SilentlyContinue
     if ($svc) {
-        sc.exe delete Tools3000_SearchService 2>$null | Out-Null
+        sc.exe delete FuyuKit_SearchService 2>$null | Out-Null
     }
     try {
         $ts = New-Object -ComObject "Schedule.Service"
@@ -129,9 +129,9 @@ if ($UninstallerPath -and (Test-Path $UninstallerPath)) {
 
     # 便携模式卸载回退：优先调用同级或已知路径看图器静默注销，并兜底清理 HKCU 下全部 41 个支持格式与注册项
     $ViewerCandidates = @(
-        (Join-Path $ScriptDir "Tools3000_Picasa_Viewer.exe"),
-        (Join-Path $ScriptDir "deploy_dist\Tools3000_Picasa_Viewer.exe"),
-        "C:\Program Files\Tools3000\Tools3000_Picasa_Viewer.exe"
+        (Join-Path $ScriptDir "FuyuKit_Picasa_Viewer.exe"),
+        (Join-Path $ScriptDir "deploy_dist\FuyuKit_Picasa_Viewer.exe"),
+        "C:\Program Files\Tools3000\FuyuKit_Picasa_Viewer.exe"
     ) | Select-Object -Unique
     foreach ($Candidate in $ViewerCandidates) {
         if ($Candidate -and (Test-Path -LiteralPath $Candidate -PathType Leaf)) {
@@ -198,7 +198,7 @@ if ($UninstallerPath -and (Test-Path $UninstallerPath)) {
     foreach ($RegPath in @(
         "HKCU:\Software\Tools3000\PicasaViewer",
         "HKCU:\Software\Classes\Tools3000.PicasaViewer",
-        "HKCU:\Software\Classes\Applications\Tools3000_Picasa_Viewer.exe"
+        "HKCU:\Software\Classes\Applications\FuyuKit_Picasa_Viewer.exe"
     )) {
         if (Test-Path -LiteralPath $RegPath) {
             Remove-Item -LiteralPath $RegPath -Recurse -Force -ErrorAction SilentlyContinue
@@ -222,9 +222,9 @@ public static class Tools3000UninstallShellNotify {
 # 3. 默认清理全部个人数据；可用 -KeepPersonalData 明确保留
 if (-not $KeepPersonalData) {
     $PersonalDataDirs = @(
-        (Join-Path $env:LOCALAPPDATA "Tools3000"),
+        (Join-Path $env:LOCALAPPDATA "FuyuKit"),
         (Join-Path $env:APPDATA "Tools3000"),
-        (Join-Path $env:ProgramData "Tools3000")
+        (Join-Path $env:ProgramData "FuyuKit")
     )
     foreach ($dir in $PersonalDataDirs) {
         if (Test-Path -LiteralPath $dir) {

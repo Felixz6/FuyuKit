@@ -7,25 +7,25 @@ use windows::Win32::UI::WindowsAndMessaging::WM_APP;
 /// 当前引擎版本号（编译期直读 Cargo.toml，与 VERSION / window_kit.rc / window_kit.manifest 单一事实源自动对齐）
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// 宿主通讯隐藏控制窗口类名（供 Tools3000.exe 通过 FindWindowW 精准定位并 PostMessageW）
-pub const CONTROL_WINDOW_CLASS: &str = "Tools3000_WindowKit_Control";
+/// 宿主通讯隐藏控制窗口类名（供 FuyuKit.exe 通过 FindWindowW 精准定位并 PostMessageW）
+pub const CONTROL_WINDOW_CLASS: &str = "FuyuKit_WindowKit_Control";
 
 /// 自身所有辅助覆盖窗口类名（窗口过滤器必须永久跳过）
-pub const QUICK_SWITCH_WINDOW_CLASS: &str = "Tools3000_WindowKit_QuickSwitch";
-pub const SNAP_ZONES_WINDOW_CLASS: &str = "Tools3000_WindowKit_SnapZones";
-pub const LAYOUT_EDITOR_WINDOW_CLASS: &str = "Tools3000_WindowKit_LayoutEditor";
-pub const WORKSPACE_CAPTURE_FRAME_CLASS: &str = "Tools3000_WindowKit_CaptureFrame";
-pub const WORKSPACE_HUB_WINDOW_CLASS: &str = "Tools3000_WindowKit_WorkspaceHub";
-pub const PIN_BORDER_WINDOW_CLASS: &str = "Tools3000_WindowKit_PinBorder";
-pub const FOCUS_BORDER_WINDOW_CLASS: &str = "Tools3000_WindowKit_FocusBorder";
+pub const QUICK_SWITCH_WINDOW_CLASS: &str = "FuyuKit_WindowKit_QuickSwitch";
+pub const SNAP_ZONES_WINDOW_CLASS: &str = "FuyuKit_WindowKit_SnapZones";
+pub const LAYOUT_EDITOR_WINDOW_CLASS: &str = "FuyuKit_WindowKit_LayoutEditor";
+pub const WORKSPACE_CAPTURE_FRAME_CLASS: &str = "FuyuKit_WindowKit_CaptureFrame";
+pub const WORKSPACE_HUB_WINDOW_CLASS: &str = "FuyuKit_WindowKit_WorkspaceHub";
+pub const PIN_BORDER_WINDOW_CLASS: &str = "FuyuKit_WindowKit_PinBorder";
+pub const FOCUS_BORDER_WINDOW_CLASS: &str = "FuyuKit_WindowKit_FocusBorder";
 
 /// 宿主隐藏消息窗口类名与自定义回调消息（用于编辑器/工作区摆拍捕获/工作区对话框跳转零阻塞回传）
 pub const HOST_MESSAGE_WINDOW_CLASS: &str = "Tools3000_MessageWindow";
-pub const HOST_EDITOR_RESULT_MSG_NAME: &str = "Tools3000_WindowKit_EditorResult";
-pub const HOST_WORKSPACE_CAPTURE_RESULT_MSG_NAME: &str = "Tools3000_WindowKit_WorkspaceCaptureResult";
-pub const HOST_QUICKSWITCH_BOUNDS_MSG_NAME: &str = "Tools3000_WindowKit_QuickSwitchBounds";
-pub const HOST_WORKSPACE_DIALOG_JUMP_MSG_NAME: &str = "Tools3000_WindowKit_WorkspaceDialogJump";
-pub const HOST_OPEN_WORKSPACE_MANAGER_MSG_NAME: &str = "Tools3000_WindowKit_OpenWorkspaceManager";
+pub const HOST_EDITOR_RESULT_MSG_NAME: &str = "FuyuKit_WindowKit_EditorResult";
+pub const HOST_WORKSPACE_CAPTURE_RESULT_MSG_NAME: &str = "FuyuKit_WindowKit_WorkspaceCaptureResult";
+pub const HOST_QUICKSWITCH_BOUNDS_MSG_NAME: &str = "FuyuKit_WindowKit_QuickSwitchBounds";
+pub const HOST_WORKSPACE_DIALOG_JUMP_MSG_NAME: &str = "FuyuKit_WindowKit_WorkspaceDialogJump";
+pub const HOST_OPEN_WORKSPACE_MANAGER_MSG_NAME: &str = "FuyuKit_WindowKit_OpenWorkspaceManager";
 
 /// 控制窗口自定义消息契约（宿主 <-> WindowKit）
 pub const WM_WK_RELOAD_CONFIG: u32 = WM_APP + 1;

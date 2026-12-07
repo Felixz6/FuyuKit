@@ -56,7 +56,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 #endif
 SetupIconFile=resources\app.ico
-UninstallDisplayIcon={app}\Tools3000.exe
+UninstallDisplayIcon={app}\FuyuKit.exe
 ; 全盘 NTFS 索引服务需要管理员权限注册并读取 USN Journal。
 PrivilegesRequired=admin
 ; 进程管理由 Tools3000 原生互斥体与消息循环毫秒级接管；禁用重启管理器以消除 1000ms 开销
@@ -698,13 +698,13 @@ Source: "{#DeployDir}\*.dll"; DestDir: "{app}"; Excludes: "*gtest*.dll,*gmock*.d
 ; 插件目录严格仅打包 Plugin_*.dll 与 *.plugin.json（共享运行库统一复用 {app} 根目录唯一副本）
 Source: "{#DeployDir}\plugins\Plugin_*.dll"; DestDir: "{app}\plugins"; Flags: ignoreversion uninsrestartdelete
 Source: "{#DeployDir}\plugins\*.plugin.json"; DestDir: "{app}\plugins"; Flags: ignoreversion uninsrestartdelete
-Source: "{#DeployDir}\Tools3000.exe"; DestDir: "{app}"; Flags: ignoreversion uninsrestartdelete
-Source: "{#DeployDir}\Tools3000_Service.exe"; DestDir: "{app}"; Flags: ignoreversion uninsrestartdelete
-Source: "{#DeployDir}\Tools3000_Picasa_Viewer.exe"; DestDir: "{app}"; Flags: ignoreversion uninsrestartdelete
-Source: "{#DeployDir}\Tools3000_WindowKit.exe"; DestDir: "{app}"; Flags: ignoreversion uninsrestartdelete
-Source: "{#DeployDir}\tools3000-cli.exe"; DestDir: "{app}"; Flags: ignoreversion uninsrestartdelete
+Source: "{#DeployDir}\FuyuKit.exe"; DestDir: "{app}"; Flags: ignoreversion uninsrestartdelete
+Source: "{#DeployDir}\FuyuKit_Service.exe"; DestDir: "{app}"; Flags: ignoreversion uninsrestartdelete
+Source: "{#DeployDir}\FuyuKit_Picasa_Viewer.exe"; DestDir: "{app}"; Flags: ignoreversion uninsrestartdelete
+Source: "{#DeployDir}\FuyuKit_WindowKit.exe"; DestDir: "{app}"; Flags: ignoreversion uninsrestartdelete
+Source: "{#DeployDir}\fuyukit-cli.exe"; DestDir: "{app}"; Flags: ignoreversion uninsrestartdelete
 ; 其余全量资源与依赖文件（排除已明确声明的 DLL/EXE/JSON 避免二次拷贝冲突，且绝不配置 ProgramData users-modify）
-Source: "{#DeployDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs uninsrestartdelete; Excludes: "*.pdb,Tools3000Tests*.*,*Preview.*,*Integration.*,*.flag,debug.flag,*.dll,*.plugin.json,Tools3000.exe,Tools3000_Service.exe,Tools3000_Picasa_Viewer.exe,Tools3000_WindowKit.exe,tools3000-cli.exe"
+Source: "{#DeployDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs uninsrestartdelete; Excludes: "*.pdb,Tools3000Tests*.*,*Preview.*,*Integration.*,*.flag,debug.flag,*.dll,*.plugin.json,FuyuKit.exe,FuyuKit_Service.exe,FuyuKit_Picasa_Viewer.exe,FuyuKit_WindowKit.exe,fuyukit-cli.exe"
 
 [InstallDelete]
 Type: files; Name: "{app}\*gtest*.dll"
@@ -734,9 +734,9 @@ Type: files; Name: "{app}\opencv_highgui4.dll"
 Type: files; Name: "{app}\turbojpeg.dll"
 
 [UninstallDelete]
-Type: files; Name: "{autodesktop}\Tools3000.lnk"
-Type: files; Name: "{userdesktop}\Tools3000.lnk"
-Type: files; Name: "{commondesktop}\Tools3000.lnk"
+Type: files; Name: "{autodesktop}\FuyuKit.lnk"
+Type: files; Name: "{userdesktop}\FuyuKit.lnk"
+Type: files; Name: "{commondesktop}\FuyuKit.lnk"
 Type: filesandordirs; Name: "{autoprograms}\Tools3000"
 Type: filesandordirs; Name: "{userprograms}\Tools3000"
 Type: filesandordirs; Name: "{commonprograms}\Tools3000"
@@ -756,25 +756,25 @@ Type: dirifempty; Name: "{app}\ui"
 Type: dirifempty; Name: "{app}"
 
 [Icons]
-Name: "{group}\Tools3000"; Filename: "{app}\Tools3000.exe"; AppUserModelID: "Yy1.Tools3000"
+Name: "{group}\Tools3000"; Filename: "{app}\FuyuKit.exe"; AppUserModelID: "Yy1.Tools3000"
 Name: "{group}\{cm:UninstallProgram,Tools3000}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\Tools3000"; Filename: "{app}\Tools3000.exe"; Tasks: desktopicon; AppUserModelID: "Yy1.Tools3000"
+Name: "{autodesktop}\Tools3000"; Filename: "{app}\FuyuKit.exe"; Tasks: desktopicon; AppUserModelID: "Yy1.Tools3000"
 
 [Run]
 ; 服务只负责承载按需索引。安装、系统启动和 WebView 预加载都不得启动它；
 ; SearchWindow::show() 在用户通过快捷键、托盘或设置页按钮主动唤起时发送 search.warmup。
-Filename: "{sys}\sc.exe"; Parameters: "create Tools3000_SearchService binPath= ""{app}\Tools3000_Service.exe"" start= demand DisplayName= ""Tools3000 Search Service"""; Flags: runhidden waituntilterminated; StatusMsg: "{cm:InstallingService}"; Check: IsSearchServiceInstallNeeded
-Filename: "{sys}\sc.exe"; Parameters: "config Tools3000_SearchService binPath= ""{app}\Tools3000_Service.exe"" start= demand DisplayName= ""Tools3000 Search Service"""; Flags: runhidden waituntilterminated; Check: IsSearchServiceConfigNeeded
-Filename: "{sys}\sc.exe"; Parameters: "description Tools3000_SearchService ""Tools3000 本地文件快速搜索索引"""; Flags: runhidden waituntilterminated; Check: IsSearchComponentSelected
+Filename: "{sys}\sc.exe"; Parameters: "create FuyuKit_SearchService binPath= ""{app}\FuyuKit_Service.exe"" start= demand DisplayName= ""Tools3000 Search Service"""; Flags: runhidden waituntilterminated; StatusMsg: "{cm:InstallingService}"; Check: IsSearchServiceInstallNeeded
+Filename: "{sys}\sc.exe"; Parameters: "config FuyuKit_SearchService binPath= ""{app}\FuyuKit_Service.exe"" start= demand DisplayName= ""Tools3000 Search Service"""; Flags: runhidden waituntilterminated; Check: IsSearchServiceConfigNeeded
+Filename: "{sys}\sc.exe"; Parameters: "description FuyuKit_SearchService ""Tools3000 本地文件快速搜索索引"""; Flags: runhidden waituntilterminated; Check: IsSearchComponentSelected
 ; 授予本机交互式登录用户 (IU) 与已认证用户 (AU) 按需启动 (RP / SERVICE_START) 与查询状态 (LC) 权限，不开放配置篡改或删除权限
-Filename: "{sys}\sc.exe"; Parameters: "sdset Tools3000_SearchService ""D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWRPLOCRRC;;;IU)(A;;CCLCSWRPLOCRRC;;;AU)(A;;CCLCSWLOCRRC;;;SU)"""; Flags: runhidden waituntilterminated; Check: ServiceExists
+Filename: "{sys}\sc.exe"; Parameters: "sdset FuyuKit_SearchService ""D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWRPLOCRRC;;;IU)(A;;CCLCSWRPLOCRRC;;;AU)(A;;CCLCSWLOCRRC;;;SU)"""; Flags: runhidden waituntilterminated; Check: ServiceExists
 ; 若用户在安装时勾选了可选的 Picasa 图片查看器，则在交互桌面用户上下文静默关联全部支持的图片格式（避免主程序启动后再二次重复注册）
-Filename: "{app}\Tools3000_Picasa_Viewer.exe"; Parameters: "--register-silent"; Flags: runhidden waituntilterminated runasoriginaluser; StatusMsg: "{cm:RegisteringPicasaViewer}"; Check: IsPicasaViewerRegisterNeeded
+Filename: "{app}\FuyuKit_Picasa_Viewer.exe"; Parameters: "--register-silent"; Flags: runhidden waituntilterminated runasoriginaluser; StatusMsg: "{cm:RegisteringPicasaViewer}"; Check: IsPicasaViewerRegisterNeeded
 ; 使用 runasoriginaluser 兼容多账户 UAC 提权场景，确保客户端运行在发起安装的交互桌面用户上下文中
-Filename: "{app}\Tools3000.exe"; Description: "{cm:LaunchProgram,Tools3000}"; Flags: nowait postinstall skipifsilent runasoriginaluser
+Filename: "{app}\FuyuKit.exe"; Description: "{cm:LaunchProgram,Tools3000}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 ; 应用内一键静默更新 (/SILENT /RESTARTAPPLICATIONS 或 /AUTOUPDATE) 完成后自动无缝拉起新版 Tools3000；
 ; 普通运维静默部署 (/SILENT /VERYSILENT 不带上述参数) 仍保持静默不自动启动，确保严格 MECE 互斥。
-Filename: "{app}\Tools3000.exe"; Flags: nowait postinstall runasoriginaluser; Check: ShouldAutoLaunchAfterSilentUpgrade
+Filename: "{app}\FuyuKit.exe"; Flags: nowait postinstall runasoriginaluser; Check: ShouldAutoLaunchAfterSilentUpgrade
 
 
 [Code]
@@ -1006,11 +1006,11 @@ begin
      IsFileLocked(AppDir + '\avutil-60.dll') or
      IsFileLocked(AppDir + '\swresample-6.dll') or
      IsFileLocked(AppDir + '\swscale-9.dll') or
-     IsFileLocked(AppDir + '\Tools3000Core.dll') or
-     IsFileLocked(AppDir + '\Tools3000.exe') or
-     IsFileLocked(AppDir + '\Tools3000_Service.exe') or
-     IsFileLocked(AppDir + '\Tools3000_Picasa_Viewer.exe') or
-     IsFileLocked(AppDir + '\Tools3000_WindowKit.exe') then
+     IsFileLocked(AppDir + '\FuyuKitCore.dll') or
+     IsFileLocked(AppDir + '\FuyuKit.exe') or
+     IsFileLocked(AppDir + '\FuyuKit_Service.exe') or
+     IsFileLocked(AppDir + '\FuyuKit_Picasa_Viewer.exe') or
+     IsFileLocked(AppDir + '\FuyuKit_WindowKit.exe') then
   begin
     Result := True;
     Exit;
@@ -1022,8 +1022,8 @@ end;
 function IsTools3000Running(): Boolean;
 begin
   // 1. 会话级 (Local\) 与旧版全局 (Global\) 单实例互斥体秒级探测 (0.001ms)
-  if CheckForMutexes('Local\Tools3000_SingleInstance_Mutex') or
-     CheckForMutexes('Global\Tools3000_SingleInstance_Mutex') or
+  if CheckForMutexes('Local\FuyuKit_SingleInstance_Mutex') or
+     CheckForMutexes('Global\FuyuKit_SingleInstance_Mutex') or
      CheckForMutexes('Tools3000_SingleInstance_Mutex') then
   begin
     Result := True;
@@ -1052,7 +1052,7 @@ begin
   if hSCM <> 0 then
   begin
     try
-      hSvc := OpenService(hSCM, 'Tools3000_SearchService', SERVICE_QUERY_STATUS);
+      hSvc := OpenService(hSCM, 'FuyuKit_SearchService', SERVICE_QUERY_STATUS);
       if hSvc <> 0 then
       begin
         try
@@ -1087,7 +1087,7 @@ begin
   if hSCM <> 0 then
   begin
     try
-      hSvc := OpenService(hSCM, 'Tools3000_SearchService', SERVICE_STOP or SERVICE_QUERY_STATUS);
+      hSvc := OpenService(hSCM, 'FuyuKit_SearchService', SERVICE_STOP or SERVICE_QUERY_STATUS);
       if hSvc <> 0 then
       begin
         try
@@ -1103,12 +1103,12 @@ begin
   end;
   ServiceExePath := '';
   if Trim(TargetAppDir) <> '' then
-    ServiceExePath := RemoveBackslashUnlessRoot(Trim(TargetAppDir)) + '\Tools3000_Service.exe';
+    ServiceExePath := RemoveBackslashUnlessRoot(Trim(TargetAppDir)) + '\FuyuKit_Service.exe';
   // 仅当服务仍在运行或服务可执行文件仍锁定时才执行兜底 taskkill，绝不在已停止状态下空转创建外部进程
   if IsSearchServiceRunning() or ((ServiceExePath <> '') and IsFileLocked(ServiceExePath)) then
   begin
     Log('StopSearchServiceNativeForDir: Service process still active, issuing taskkill...');
-    Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /t /im Tools3000_Service.exe', '', SW_HIDE, ewWaitUntilTerminated, Dummy);
+    Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /t /im FuyuKit_Service.exe', '', SW_HIDE, ewWaitUntilTerminated, Dummy);
   end;
 end;
 
@@ -1127,7 +1127,7 @@ begin
   if hSCM <> 0 then
   begin
     try
-      hSvc := OpenService(hSCM, 'Tools3000_SearchService', SERVICE_STOP or DELETE_ACCESS or SERVICE_QUERY_STATUS);
+      hSvc := OpenService(hSCM, 'FuyuKit_SearchService', SERVICE_STOP or DELETE_ACCESS or SERVICE_QUERY_STATUS);
       if hSvc <> 0 then
       begin
         try
@@ -1149,10 +1149,10 @@ begin
     end;
   end;
   // 仅当服务仍在运行或文件锁定时才执行兜底 taskkill，绝不在已停止状态下空转创建外部进程
-  if IsSearchServiceRunning() or IsFileLocked(ExpandConstant('{app}\Tools3000_Service.exe')) then
+  if IsSearchServiceRunning() or IsFileLocked(ExpandConstant('{app}\FuyuKit_Service.exe')) then
   begin
     Log('DeleteSearchServiceNative: Service process still active, issuing taskkill fallback...');
-    Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /t /im Tools3000_Service.exe', '', SW_HIDE, ewWaitUntilTerminated, Dummy);
+    Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /t /im FuyuKit_Service.exe', '', SW_HIDE, ewWaitUntilTerminated, Dummy);
   end;
 end;
 
@@ -1231,7 +1231,7 @@ begin
   RegDeleteValue(RootKey, BasePrefix + 'Software\RegisteredApplications', 'Tools3000 Picasa Viewer');
   RegDeleteKeyIncludingSubkeys(RootKey, BasePrefix + 'Software\Tools3000\PicasaViewer');
   RegDeleteKeyIncludingSubkeys(RootKey, BasePrefix + 'Software\Classes\' + PICASA_PROG_ID);
-  RegDeleteKeyIncludingSubkeys(RootKey, BasePrefix + 'Software\Classes\Applications\Tools3000_Picasa_Viewer.exe');
+  RegDeleteKeyIncludingSubkeys(RootKey, BasePrefix + 'Software\Classes\Applications\FuyuKit_Picasa_Viewer.exe');
 end;
 
 procedure CleanScheduledTasksAndRegistries();
@@ -1307,7 +1307,7 @@ var
 begin
   NormDir := RemoveBackslashUnlessRoot(Trim(TargetAppDir));
   ExistingInstallPresent := (NormDir <> '') and
-                            (FileExists(NormDir + '\Tools3000.exe') or FileExists(NormDir + '\Tools3000_Service.exe'));
+                            (FileExists(NormDir + '\FuyuKit.exe') or FileExists(NormDir + '\FuyuKit_Service.exe'));
   NeedKillApp := IsTools3000Running();
   NeedKillService := IsSearchServiceRunning();
   FilesLocked := AreAppFilesLockedInDir(NormDir);
@@ -1335,18 +1335,18 @@ begin
     Log(Format('StopAndKillAllTools3000ProcessesForDir: Graceful exit wait finished in %d ms (stillRunning=%d).', [GetTickCount() - GraceStart, Ord(IsTools3000Running())]));
   end;
 
-  // 关键防自杀铁律：针对 Tools3000.exe 绝严禁加 /t（终止进程树）！
-  // 应用内一键更新时，Setup.exe / Setup.tmp 可能是旧版 Tools3000.exe 的子进程；加 /t 会沿 PPID 进程树把安装器自己当场强杀自爆！
-  // WebView2 等受管子进程已绑定至 Tools3000.exe 的 JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE Job，主进程退出后由内核自动清零。
+  // 关键防自杀铁律：针对 FuyuKit.exe 绝严禁加 /t（终止进程树）！
+  // 应用内一键更新时，Setup.exe / Setup.tmp 可能是旧版 FuyuKit.exe 的子进程；加 /t 会沿 PPID 进程树把安装器自己当场强杀自爆！
+  // WebView2 等受管子进程已绑定至 FuyuKit.exe 的 JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE Job，主进程退出后由内核自动清零。
   if IsTools3000Running() or AreAppFilesLockedInDir(NormDir) then
   begin
-    Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im Tools3000.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im FuyuKit.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   end;
-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /t /im Tools3000_Picasa_Viewer.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /t /im Tools3000_WindowKit.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /t /im tools3000-cli.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /t /im FuyuKit_Picasa_Viewer.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /t /im FuyuKit_WindowKit.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /t /im fuyukit-cli.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   StopSearchServiceNativeForDir(NormDir);
-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /t /im Tools3000_Service.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /t /im FuyuKit_Service.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 end;
 
 procedure StopAndKillAllTools3000Processes();
@@ -1381,15 +1381,15 @@ begin
 
     Sleep(30);
 
-    // 超过 500ms 仍未释放时周期性补发 taskkill 确保彻底干掉残留进程（针对 Tools3000.exe 严禁带 /t 防自杀）
+    // 超过 500ms 仍未释放时周期性补发 taskkill 确保彻底干掉残留进程（针对 FuyuKit.exe 严禁带 /t 防自杀）
     if (Elapsed > 500) and ((Elapsed mod 500) < 40) then
     begin
       Log('WaitForProcessesAndFilesReleasedInDir: Locks or processes still active, re-issuing taskkill...');
-      Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im Tools3000.exe', '', SW_HIDE, ewWaitUntilTerminated, Dummy);
-      Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /t /im Tools3000_Picasa_Viewer.exe', '', SW_HIDE, ewWaitUntilTerminated, Dummy);
-      Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /t /im Tools3000_WindowKit.exe', '', SW_HIDE, ewWaitUntilTerminated, Dummy);
-      Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /t /im tools3000-cli.exe', '', SW_HIDE, ewWaitUntilTerminated, Dummy);
-      Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /t /im Tools3000_Service.exe', '', SW_HIDE, ewWaitUntilTerminated, Dummy);
+      Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im FuyuKit.exe', '', SW_HIDE, ewWaitUntilTerminated, Dummy);
+      Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /t /im FuyuKit_Picasa_Viewer.exe', '', SW_HIDE, ewWaitUntilTerminated, Dummy);
+      Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /t /im FuyuKit_WindowKit.exe', '', SW_HIDE, ewWaitUntilTerminated, Dummy);
+      Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /t /im fuyukit-cli.exe', '', SW_HIDE, ewWaitUntilTerminated, Dummy);
+      Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /t /im FuyuKit_Service.exe', '', SW_HIDE, ewWaitUntilTerminated, Dummy);
     end;
   end;
 
@@ -1622,7 +1622,7 @@ begin
   end
   else
   begin
-    // 待重启替换条目（如上次残留 is-XXXXX.tmp -> Tools3000Core.dll）：
+    // 待重启替换条目（如上次残留 is-XXXXX.tmp -> FuyuKitCore.dll）：
     // 先清理过时临时文件，仅当临时文件已移除且目标文件当前未被进程锁定时才摘除
     if FileExists(CleanSrc) then
       DeleteFile(CleanSrc);
@@ -2336,7 +2336,7 @@ end;
 
 function ServiceExists(): Boolean;
 begin
-  Result := RegKeyExists(HKLM, 'SYSTEM\CurrentControlSet\Services\Tools3000_SearchService');
+  Result := RegKeyExists(HKLM, 'SYSTEM\CurrentControlSet\Services\FuyuKit_SearchService');
 end;
 
 function IsSearchComponentSelected(): Boolean;
@@ -2437,7 +2437,7 @@ var
   ResultCode: Integer;
   TargetExe, InteractiveUser, TaskName: String;
 begin
-  TargetExe := ExpandConstant('{app}\Tools3000.exe');
+  TargetExe := ExpandConstant('{app}\FuyuKit.exe');
   InteractiveUser := GetInteractiveUserHint();
 
   // 若处于跨账户 UAC 提权上下文（管理员账户与桌面登录账户不同），为交互桌面用户精准注册登录触发任务并写入 Run 兜底
@@ -2465,8 +2465,8 @@ var
   ResultCode: Integer;
   InteractiveUser: String;
 begin
-  if FileExists(ExpandConstant('{app}\Tools3000.exe')) then
-    Exec(ExpandConstant('{app}\Tools3000.exe'), '--unregister-autostart', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  if FileExists(ExpandConstant('{app}\FuyuKit.exe')) then
+    Exec(ExpandConstant('{app}\FuyuKit.exe'), '--unregister-autostart', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Exec(ExpandConstant('{sys}\schtasks.exe'), '/delete /tn "Tools3000\Autorun for ' + GetUserNameString() + '" /f', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   InteractiveUser := GetInteractiveUserHint();
   if (InteractiveUser <> '') and (CompareText(InteractiveUser, GetUserNameString()) <> 0) then
@@ -2506,7 +2506,7 @@ var
 begin
   if not ServiceExists() then Exit;
   if Exec(ExpandConstant('{sys}\sc.exe'),
-    'sdset Tools3000_SearchService "D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWRPLOCRRC;;;IU)(A;;CCLCSWRPLOCRRC;;;AU)(A;;CCLCSWLOCRRC;;;SU)"',
+    'sdset FuyuKit_SearchService "D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWRPLOCRRC;;;IU)(A;;CCLCSWRPLOCRRC;;;AU)(A;;CCLCSWLOCRRC;;;SU)"',
     '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0) then
     Log('ConfigureSearchServiceStartDacl: Granted SERVICE_START (RP) and QUERY_STATUS (LC) to IU/AU.')
   else
@@ -2542,13 +2542,13 @@ begin
   if (InteractiveUser <> '') and (CompareText(InteractiveUser, GetUserNameString()) <> 0) then
   begin
     UsersRoot := ExpandConstant('{sd}\Users\') + InteractiveUser + '\AppData\';
-    Candidate := UsersRoot + 'Local\Tools3000\config\config.json';
+    Candidate := UsersRoot + 'Local\FuyuKit\config\config.json';
     if FileExists(Candidate) then begin Result := Candidate; Exit; end;
     Candidate := UsersRoot + 'Roaming\Tools3000\config.json';
     if FileExists(Candidate) then begin Result := Candidate; Exit; end;
     Candidate := UsersRoot + 'Roaming\Tools3000\config\config.json';
     if FileExists(Candidate) then begin Result := Candidate; Exit; end;
-    Candidate := UsersRoot + 'Local\Tools3000\config.json';
+    Candidate := UsersRoot + 'Local\FuyuKit\config.json';
     if FileExists(Candidate) then begin Result := Candidate; Exit; end;
   end;
 
@@ -2655,7 +2655,7 @@ var
   ResultCode: Integer;
   TargetExe: String;
 begin
-  TargetExe := ExpandConstant('{app}\Tools3000.exe');
+  TargetExe := ExpandConstant('{app}\FuyuKit.exe');
 
   if Exec(TargetExe, '--update-shortcuts', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
     Log('Updated shortcuts and AUMID via native COM API')
@@ -2948,7 +2948,7 @@ begin
     UsersRoot := ExtractFileDrive(ExpandConstant('{win}')) + '\Users\' + InteractiveUser + '\AppData';
     if DirExists(UsersRoot) then
     begin
-      OrigLocalRoot := UsersRoot + '\Local\Tools3000';
+      OrigLocalRoot := UsersRoot + '\Local\FuyuKit';
       OrigRoamingRoot := UsersRoot + '\Roaming\Tools3000';
     end;
   end;
@@ -2996,16 +2996,16 @@ begin
   begin
     DelTree(LocalRoot + '\webview2_data', True, True, True);
     DelTree(LocalRoot + '\temp', True, True, True);
-    DeleteFile(LocalRoot + '\Tools3000.db');
-    DeleteFile(RoamingRoot + '\Tools3000.db');
+    DeleteFile(LocalRoot + '\FuyuKit.db');
+    DeleteFile(RoamingRoot + '\FuyuKit.db');
     if OrigLocalRoot <> '' then
     begin
       DelTree(OrigLocalRoot + '\webview2_data', True, True, True);
       DelTree(OrigLocalRoot + '\temp', True, True, True);
-      DeleteFile(OrigLocalRoot + '\Tools3000.db');
+      DeleteFile(OrigLocalRoot + '\FuyuKit.db');
     end;
     if OrigRoamingRoot <> '' then
-      DeleteFile(OrigRoamingRoot + '\Tools3000.db');
+      DeleteFile(OrigRoamingRoot + '\FuyuKit.db');
   end;
   if DeleteCaptures then
   begin
@@ -3034,9 +3034,9 @@ begin
   Result := '';
   TargetDir := ExpandConstant('{app}');
   IsExistingInstallation :=
-    FileExists(TargetDir + '\Tools3000.exe') or
+    FileExists(TargetDir + '\FuyuKit.exe') or
     FileExists(TargetDir + '\unins000.exe') or
-    FileExists(TargetDir + '\Tools3000_Service.exe');
+    FileExists(TargetDir + '\FuyuKit_Service.exe');
   Log(Format('PrepareToInstall: Existing installation check for %s -> %d', [TargetDir, Ord(IsExistingInstallation)]));
   Log('PrepareToInstall: Step 1 - Unconditionally terminating process tree and stopping services...');
 
@@ -3056,15 +3056,15 @@ begin
     Log(Format('PrepareToInstall: Critical DLL files still locked, waiting 200ms (attempt %d/15)...', [RetryCount]));
     Sleep(200);
 
-    // 第 3 次与第 8 次探测若仍有锁定，补发一次 taskkill 确保彻底清场（针对 Tools3000.exe 严禁带 /t 防自杀）
+    // 第 3 次与第 8 次探测若仍有锁定，补发一次 taskkill 确保彻底清场（针对 FuyuKit.exe 严禁带 /t 防自杀）
     if ((RetryCount = 3) or (RetryCount = 8)) and DllsLocked then
     begin
       Log(Format('PrepareToInstall: Locks still detected at attempt %d, re-issuing taskkill...', [RetryCount]));
-      Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im Tools3000.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-      Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /t /im Tools3000_Picasa_Viewer.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-      Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /t /im Tools3000_WindowKit.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-      Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /t /im tools3000-cli.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-      Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /t /im Tools3000_Service.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+      Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im FuyuKit.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+      Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /t /im FuyuKit_Picasa_Viewer.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+      Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /t /im FuyuKit_WindowKit.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+      Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /t /im fuyukit-cli.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+      Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /t /im FuyuKit_Service.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
     end;
   end;
 
@@ -3087,7 +3087,7 @@ begin
   begin
     // 1. 毫秒级停止并清理后台搜索服务，注销 Picasa 看图器文件关联，终止进程树并留足句柄释放窗口
     StopAndKillAllTools3000Processes();
-    ViewerExe := ExpandConstant('{app}\Tools3000_Picasa_Viewer.exe');
+    ViewerExe := ExpandConstant('{app}\FuyuKit_Picasa_Viewer.exe');
     if FileExists(ViewerExe) then
       Exec(ViewerExe, '--unregister-silent', '', SW_HIDE, ewWaitUntilTerminated, UnregCode);
     DeleteSearchServiceNative();

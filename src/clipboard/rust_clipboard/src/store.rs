@@ -713,7 +713,7 @@ mod tests {
             assert!(id1 > 0);
             let id2 = store.add_item(0, "#10b981", "", 0, 0, "", "Figma.exe", 0, 50, 30, "", "");
             assert_ne!(id1, id2);
-            let id3 = store.add_item(1, "", "img_abc123.png", 1920, 1080, "hash_img_1", "Tools3000.exe", 42000, 50, 30, "", "");
+            let id3 = store.add_item(1, "", "img_abc123.png", 1920, 1080, "hash_img_1", "FuyuKit.exe", 42000, 50, 30, "", "");
             assert!(id3 > id2);
 
             let id1_dup = store.add_item(0, "Hello Tools3000 世界级架构", "", 0, 0, "", "WindowsTerminal.exe", 0, 50, 30, "", "");

@@ -1,4 +1,4 @@
-﻿param(
+param(
     [switch]$NoRun
 )
 
@@ -61,8 +61,8 @@ if (-not (Test-Path $pluginsDist)) {
     New-Item -ItemType Directory -Path $pluginsDist -Force | Out-Null
 }
 
-Copy-Item "build\bin\Release\Tools3000.exe" (Join-Path $distDir "Tools3000.exe") -Force
-Copy-Item "build\bin\Release\Tools3000_Service.exe" (Join-Path $distDir "Tools3000_Service.exe") -Force
+Copy-Item "build\bin\Release\FuyuKit.exe" (Join-Path $distDir "FuyuKit.exe") -Force
+Copy-Item "build\bin\Release\FuyuKit_Service.exe" (Join-Path $distDir "FuyuKit_Service.exe") -Force
 
 # 复制主程序根目录运行所需 DLL (排除测试库与插件本体)
 Get-ChildItem -Path "build\bin\Release" -Filter "*.dll" -File -ErrorAction SilentlyContinue | Where-Object {
@@ -103,9 +103,9 @@ if (Test-Path "build\bin\plugins\Release") {
 $signScript = Join-Path $PSScriptRoot "sign-artifacts.ps1"
 if (Test-Path -LiteralPath $signScript) {
     $ownedToSign = @(
-        (Join-Path $distDir "Tools3000.exe"),
-        (Join-Path $distDir "Tools3000_Service.exe"),
-        (Join-Path $distDir "Tools3000Core.dll")
+        (Join-Path $distDir "FuyuKit.exe"),
+        (Join-Path $distDir "FuyuKit_Service.exe"),
+        (Join-Path $distDir "FuyuKitCore.dll")
     ) + @(Get-ChildItem -Path $pluginsDist -Filter "Plugin_*.dll" -File -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName)
     $existingToSign = @($ownedToSign | Where-Object { Test-Path -LiteralPath $_ })
     if ($existingToSign.Count -gt 0) {
@@ -118,6 +118,6 @@ Write-Host "[OK] [增量编译就绪] 耗时: $($sw.ElapsedMilliseconds) ms" -Fo
 
 if (-not $NoRun) {
     Write-Host "[INFO] 正在启动 Tools3000 桌面客户端..." -ForegroundColor Yellow
-    Start-Process -FilePath (Join-Path $distDir "Tools3000.exe") -WorkingDirectory $distDir
+    Start-Process -FilePath (Join-Path $distDir "FuyuKit.exe") -WorkingDirectory $distDir
 }
 

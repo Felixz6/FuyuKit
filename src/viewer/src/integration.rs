@@ -100,7 +100,7 @@ fn current_exe_file_name(exe: &Path) -> String {
     exe.file_name()
         .and_then(|n| n.to_str())
         .filter(|s| !s.is_empty())
-        .unwrap_or("Tools3000_Picasa_Viewer.exe")
+        .unwrap_or("FuyuKit_Picasa_Viewer.exe")
         .to_string()
 }
 
@@ -983,7 +983,7 @@ pub fn unregister_user_file_associations() -> Result<(), String> {
 
     let mut app_keys: Vec<String> = vec![
         format!("Software\\Classes\\{}", APP_PROG_ID),
-        "Software\\Classes\\Applications\\Tools3000_Picasa_Viewer.exe".to_string(),
+        "Software\\Classes\\Applications\\FuyuKit_Picasa_Viewer.exe".to_string(),
     ];
     if let Ok(exe) = std::env::current_exe() {
         let cur_name = current_exe_file_name(&exe);

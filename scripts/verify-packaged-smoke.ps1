@@ -6,9 +6,9 @@
 .DESCRIPTION
     无论 CAT-TIA 业务测试凭证是否 100% 命中，正式构建与发版在生成 deploy_dist 之后
     均强制执行本 10 秒级不可缓存实机冒烟，核验最终打包并签名后的真实二进制：
-      1. 在完全隔离的临时沙箱 (TOOLS3000_DATA_ROOT + --lifecycle-test-instance --no-elevate) 中启动 deploy_dist\Tools3000.exe；
+      1. 在完全隔离的临时沙箱 (TOOLS3000_DATA_ROOT + --lifecycle-test-instance --no-elevate) 中启动 deploy_dist\FuyuKit.exe；
       2. 断言主进程稳定存活、完成初始化与插件加载且 0 崩溃；
-      3. 断言 DEMAND_START 契约：冷启动期间绝不自行拉起 Tools3000_Service.exe；
+      3. 断言 DEMAND_START 契约：冷启动期间绝不自行拉起 FuyuKit_Service.exe；
       4. 发送 WM_CLOSE 并断言进程在超时内干净退出并彻底回收。
 #>
 param(
@@ -25,7 +25,7 @@ if ([string]::IsNullOrWhiteSpace($BinDirectory)) {
     $BinDirectory = Join-Path $ProjectRoot "deploy_dist"
 }
 $BinDirectory = (Resolve-Path -LiteralPath $BinDirectory).Path
-$MainExe = Join-Path $BinDirectory "Tools3000.exe"
+$MainExe = Join-Path $BinDirectory "FuyuKit.exe"
 if (-not (Test-Path -LiteralPath $MainExe -PathType Leaf)) {
     throw "[SMOKE] 未找到待测最终成品主程序: $MainExe"
 }
@@ -50,7 +50,7 @@ $cfgJson = @{
 } | ConvertTo-Json -Depth 4
 [System.IO.File]::WriteAllText((Join-Path $cfgDir "config.json"), $cfgJson, [System.Text.UTF8Encoding]::new($false))
 
-$preExistingServices = @(Get-Process -Name "Tools3000_Service" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Id)
+$preExistingServices = @(Get-Process -Name "FuyuKit_Service" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Id)
 
 $proc = $null
 try {
@@ -80,11 +80,11 @@ try {
         Start-Sleep -Milliseconds 150
     }
 
-    # 校验 DEMAND_START 契约：冷启动期间绝不得产生新的 Tools3000_Service 进程
-    $nowServices = @(Get-Process -Name "Tools3000_Service" -ErrorAction SilentlyContinue | Where-Object { $_.Id -notin $preExistingServices })
+    # 校验 DEMAND_START 契约：冷启动期间绝不得产生新的 FuyuKit_Service 进程
+    $nowServices = @(Get-Process -Name "FuyuKit_Service" -ErrorAction SilentlyContinue | Where-Object { $_.Id -notin $preExistingServices })
     if ($nowServices.Count -gt 0) {
         $nowServices | ForEach-Object { try { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue } catch {} }
-        throw "[SMOKE] 违反 DEMAND_START 契约：冷启动期间自行拉起了 Tools3000_Service.exe (PIDs: $($nowServices.Id -join ','))！"
+        throw "[SMOKE] 违反 DEMAND_START 契约：冷启动期间自行拉起了 FuyuKit_Service.exe (PIDs: $($nowServices.Id -join ','))！"
     }
 
     # 验证日志已正常落盘且无 CRITICAL/FATAL 级异常

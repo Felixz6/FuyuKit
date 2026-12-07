@@ -1,4 +1,4 @@
-﻿[CmdletBinding()]
+[CmdletBinding()]
 param(
     [ValidateSet('Start', 'Stop', 'Sample', 'Summarize', 'MeasureColdStart', 'MeasureSearchFirstOpen', 'SnapshotProcessTree', 'CheckColdModules')]
     [string]$Action = 'Start',
@@ -6,8 +6,8 @@ param(
     [ValidateRange(250, 60000)]
     [int]$SampleIntervalMilliseconds = 1000,
     [string]$ExecutablePath = $(
-        $t3000 = (Join-Path $PSScriptRoot '..\build\bin\Release\Tools3000.exe')
-        if (Test-Path $t3000) { $t3000 } else { (Join-Path $PSScriptRoot '..\build\bin\Release\Tools3000.exe') }
+        $t3000 = (Join-Path $PSScriptRoot '..\build\bin\Release\FuyuKit.exe')
+        if (Test-Path $t3000) { $t3000 } else { (Join-Path $PSScriptRoot '..\build\bin\Release\FuyuKit.exe') }
     ),
     [ValidateRange(1, 30)]
     [int]$Iterations = 5,
@@ -230,14 +230,14 @@ public static class Tools3000BaselineNative {
 function Get-Tools3000ProcessTreeSnapshot {
     param([int]$RootPid = 0)
 
-    $cimProcs = @(Get-CimInstance Win32_Process -Filter "Name='Tools3000.exe' OR Name='msedgewebview2.exe' OR Name='Tools3000_Service.exe'" -ErrorAction SilentlyContinue)
+    $cimProcs = @(Get-CimInstance Win32_Process -Filter "Name='FuyuKit.exe' OR Name='msedgewebview2.exe' OR Name='FuyuKit_Service.exe'" -ErrorAction SilentlyContinue)
     $byId = @{}
     foreach ($p in $cimProcs) { $byId[[int]$p.ProcessId] = $p }
 
     $roots = if ($RootPid -gt 0 -and $byId.ContainsKey($RootPid)) {
         @($byId[$RootPid])
     } else {
-        @($cimProcs | Where-Object { $_.Name -ieq 'Tools3000.exe' -and ([string]$_.CommandLine) -notmatch '--worker=' })
+        @($cimProcs | Where-Object { $_.Name -ieq 'FuyuKit.exe' -and ([string]$_.CommandLine) -notmatch '--worker=' })
     }
     $rootIdSet = [System.Collections.Generic.HashSet[int]]::new()
     foreach ($r in $roots) { [void]$rootIdSet.Add([int]$r.ProcessId) }
@@ -276,16 +276,16 @@ function Get-Tools3000ProcessTreeSnapshot {
     $entries = @()
     foreach ($p in $cimProcs) {
         $pidInt = [int]$p.ProcessId
-        $isService = $p.Name -ieq 'Tools3000_Service.exe'
+        $isService = $p.Name -ieq 'FuyuKit_Service.exe'
         if (-not $isService -and $rootIdSet.Count -gt 0 -and -not $treeIds.Contains($pidInt)) {
             continue
         }
         $procObj = Get-Process -Id $pidInt -ErrorAction SilentlyContinue
         if (-not $procObj) { continue }
         $cmd = [string]$p.CommandLine
-        $role = if ($p.Name -ieq 'Tools3000_Service.exe') {
+        $role = if ($p.Name -ieq 'FuyuKit_Service.exe') {
             'search-service'
-        } elseif ($p.Name -ieq 'Tools3000.exe') {
+        } elseif ($p.Name -ieq 'FuyuKit.exe') {
             if ($cmd -match '--worker=([a-zA-Z0-9_-]+)') { "worker:$($Matches[1])" } else { 'host' }
         } else {
             if ($cmd -match '--type=([a-zA-Z0-9_-]+)') { "wv2:$($Matches[1])" } else { 'wv2:browser' }
@@ -338,7 +338,7 @@ function Invoke-ColdModuleGateCheck {
         Get-Process -Name 'Tools3000' -ErrorAction SilentlyContinue | Select-Object -First 1
     }
     if (-not $target) {
-        throw '未找到运行中的 Tools3000.exe 进程，无法校验冷启动 DLL 加载门禁。'
+        throw '未找到运行中的 FuyuKit.exe 进程，无法校验冷启动 DLL 加载门禁。'
     }
 
     $forbiddenColdDlls = @(

@@ -442,7 +442,7 @@ struct SearchPipeClient::Impl {
             }
         } scmGuard{scm};
 
-        SC_HANDLE service = OpenServiceW(scm, L"Tools3000_SearchService",
+        SC_HANDLE service = OpenServiceW(scm, L"FuyuKit_SearchService",
                                          SERVICE_START | SERVICE_QUERY_STATUS);
         bool canStart = true;
         if (!service) {
@@ -451,7 +451,7 @@ struct SearchPipeClient::Impl {
                 return ScmOutcome::AllowPortableFallback;
             }
             if (error == ERROR_ACCESS_DENIED) {
-                service = OpenServiceW(scm, L"Tools3000_SearchService", SERVICE_QUERY_STATUS);
+                service = OpenServiceW(scm, L"FuyuKit_SearchService", SERVICE_QUERY_STATUS);
                 if (!service) {
                     error = GetLastError();
                     return ScmOutcome::AllowPortableFallback;
@@ -598,8 +598,8 @@ struct SearchPipeClient::Impl {
 
         // 与 Plugin_Search 严格共享同一防双开命名互斥量，确保全会话单实例搜索服务
         const std::wstring launchMutexName = forcePortableService
-            ? (L"Local\\Tools3000SearchLaunch-" + WinUtils::utf8ToWstring(pipeToken))
-            : (L"Local\\Tools3000SearchLaunch-" + clientSid);
+            ? (L"Local\\FuyuKitSearchLaunch-" + WinUtils::utf8ToWstring(pipeToken))
+            : (L"Local\\FuyuKitSearchLaunch-" + clientSid);
 
         HANDLE procMutex = CreateMutexW(nullptr, FALSE, launchMutexName.c_str());
         if (!procMutex) return false;
@@ -636,7 +636,7 @@ struct SearchPipeClient::Impl {
 
         // SCM 明确缺失或不可启动后，按需启动便携进程（不挂主进程 Job，满足首次搜索后本次 Windows 会话常驻）
         const std::filesystem::path exeDir = WinUtils::getExeDirectory();
-        const std::filesystem::path serviceExe = exeDir / L"Tools3000_Service.exe";
+        const std::filesystem::path serviceExe = exeDir / L"FuyuKit_Service.exe";
         std::error_code ec;
         if (!std::filesystem::exists(serviceExe, ec)) {
             SetLastError(ec ? static_cast<DWORD>(ec.value()) : ERROR_FILE_NOT_FOUND);
@@ -951,7 +951,7 @@ SearchQueryResponse SearchPipeClient::queryFiles(
         }
     } eventGuard{ioEvent};
 
-    // 构造与 Tools3000_Service 完全一致的 JSON 请求载荷
+    // 构造与 FuyuKit_Service 完全一致的 JSON 请求载荷
     auto& cfg = ConfigManager::instance();
     const std::string expandedQuery = expandUserEnvUtf8(
         effectiveQuery, tools3000::service::search_limits::MaxQueryUtf8Bytes);

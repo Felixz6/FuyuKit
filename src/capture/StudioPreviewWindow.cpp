@@ -643,7 +643,7 @@ void StudioPreviewWindow::discoverLocalWallpapers() {
     std::error_code ec;
     const std::wstring localAppData = queryKnownFolderPath(FOLDERID_LocalAppData);
     if (!localAppData.empty()) {
-        const auto userWallDir = std::filesystem::path(localAppData) / L"Tools3000" / L"wallpapers";
+        const auto userWallDir = std::filesystem::path(localAppData) / L"FuyuKit" / L"wallpapers";
         if (std::filesystem::is_directory(userWallDir, ec)) {
             for (const auto& de : std::filesystem::directory_iterator(userWallDir, ec)) {
                 if (!de.is_regular_file(ec)) continue;

@@ -92,13 +92,13 @@ if (-not [string]::IsNullOrWhiteSpace($Tag)) {
     }
 }
 
-# 6. 校验已构建二进制 Tools3000_Picasa_Viewer.exe 的 ProductVersion
+# 6. 校验已构建二进制 FuyuKit_Picasa_Viewer.exe 的 ProductVersion
 $ResolvedBinaryDir = if (-not [string]::IsNullOrWhiteSpace($BinaryDir)) {
     $BinaryDir
 } else {
     Join-Path $ProjectRoot "deploy_dist"
 }
-$ViewerExePath = Join-Path $ResolvedBinaryDir "Tools3000_Picasa_Viewer.exe"
+$ViewerExePath = Join-Path $ResolvedBinaryDir "FuyuKit_Picasa_Viewer.exe"
 if (Test-Path -LiteralPath $ViewerExePath) {
     $ViewerVerInfo = (Get-Item -LiteralPath $ViewerExePath).VersionInfo
     $ViewerProdVer = [string]$ViewerVerInfo.ProductVersion
@@ -106,7 +106,7 @@ if (Test-Path -LiteralPath $ViewerExePath) {
     if ($ViewerProdVer -ne $Version -and $ViewerSemVer -ne $Version) {
         throw "$ViewerExePath 的 ProductVersion ($ViewerProdVer / $ViewerSemVer) 与根目录 VERSION ($Version) 不一致"
     }
-    Write-Output "[OK] Tools3000_Picasa_Viewer.exe ProductVersion verified: $ViewerProdVer"
+    Write-Output "[OK] FuyuKit_Picasa_Viewer.exe ProductVersion verified: $ViewerProdVer"
 } elseif ($RequireBinary) {
     throw "已启用 -RequireBinary，但找不到待校验二进制: $ViewerExePath"
 } else {
@@ -122,7 +122,7 @@ if (Test-Path -LiteralPath $WindowKitCargoToml) {
         throw "src/window_kit/Cargo.toml 版本号与根目录 VERSION ($Version) 不一致"
     }
 }
-$WindowKitExePath = Join-Path $ResolvedBinaryDir "Tools3000_WindowKit.exe"
+$WindowKitExePath = Join-Path $ResolvedBinaryDir "FuyuKit_WindowKit.exe"
 if (Test-Path -LiteralPath $WindowKitExePath) {
     $WkVerInfo = (Get-Item -LiteralPath $WindowKitExePath).VersionInfo
     $WkProdVer = [string]$WkVerInfo.ProductVersion
@@ -130,7 +130,7 @@ if (Test-Path -LiteralPath $WindowKitExePath) {
     if ($WkProdVer -ne $Version -and $WkSemVer -ne $Version) {
         throw "$WindowKitExePath 的 ProductVersion ($WkProdVer / $WkSemVer) 与根目录 VERSION ($Version) 不一致"
     }
-    Write-Output "[OK] Tools3000_WindowKit.exe ProductVersion verified: $WkProdVer"
+    Write-Output "[OK] FuyuKit_WindowKit.exe ProductVersion verified: $WkProdVer"
 } elseif ($RequireBinary) {
     throw "已启用 -RequireBinary，但找不到待校验二进制: $WindowKitExePath"
 }
@@ -157,7 +157,7 @@ if (Test-Path -LiteralPath $ClipboardUiRc) {
         }
     }
 }
-$ClipboardUiDllPath = Join-Path $ResolvedBinaryDir "Tools3000_ClipboardUi.dll"
+$ClipboardUiDllPath = Join-Path $ResolvedBinaryDir "FuyuKit_ClipboardUi.dll"
 if (Test-Path -LiteralPath $ClipboardUiDllPath) {
     $ClipVerInfo = (Get-Item -LiteralPath $ClipboardUiDllPath).VersionInfo
     $ClipProdVer = [string]$ClipVerInfo.ProductVersion
@@ -165,7 +165,7 @@ if (Test-Path -LiteralPath $ClipboardUiDllPath) {
     if ($ClipProdVer -ne $Version -and $ClipSemVer -ne $Version) {
         throw "$ClipboardUiDllPath 的 ProductVersion ($ClipProdVer / $ClipSemVer) 与根目录 VERSION ($Version) 不一致"
     }
-    Write-Output "[OK] Tools3000_ClipboardUi.dll ProductVersion verified: $ClipProdVer"
+    Write-Output "[OK] FuyuKit_ClipboardUi.dll ProductVersion verified: $ClipProdVer"
 } elseif ($RequireBinary) {
     throw "已启用 -RequireBinary，但找不到待校验二进制: $ClipboardUiDllPath"
 }
