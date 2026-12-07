@@ -23,6 +23,7 @@ const ALIAS_TO_CANONICAL = new Map([
   ['windowmanager', 'window_manager'],
   ['keyboardremapper', 'keyboard_remapper'],
   ['filelocksmith', 'file_locksmith'],
+  ['taskmanager', 'task_manager'],
   ['quicklook', 'quick_look'],
 ]);
 

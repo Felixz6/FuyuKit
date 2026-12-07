@@ -1,0 +1,88 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// ui/icons.slint — 100% 原版 Lucide 24x24 真矢量 SVG 图标原语（零 Emoji）
+// ─────────────────────────────────────────────────────────────────────────────
+
+export component VectorIcon inherits Rectangle {
+    in property <image> icon-source;
+    in property <color> icon-color: #52525b;
+    in property <length> icon-size: 16px;
+
+    width: root.icon-size;
+    height: root.icon-size;
+    background: transparent;
+
+    Image {
+        width: 100%;
+        height: 100%;
+        source: root.icon-source;
+        colorize: root.icon-color;
+        image-fit: contain;
+    }
+}
+
+export global LucideIcons {
+    out property <image> search: @image-url("icons/search.svg");
+    out property <image> close: @image-url("icons/close.svg");
+    out property <image> pin: @image-url("icons/pin.svg");
+    out property <image> pin-off: @image-url("icons/pin-off.svg");
+    out property <image> minus: @image-url("icons/minus.svg");
+    out property <image> maximize2: @image-url("icons/maximize2.svg");
+    out property <image> minimize2: @image-url("icons/minimize2.svg");
+    out property <image> sliders-horizontal: @image-url("icons/sliders-horizontal.svg");
+    out property <image> help-circle: @image-url("icons/help-circle.svg");
+    out property <image> history: @image-url("icons/history.svg");
+    out property <image> clock: @image-url("icons/clock.svg");
+    out property <image> refresh-cw: @image-url("icons/refresh-cw.svg");
+    out property <image> arrow-up: @image-url("icons/arrow-up.svg");
+    out property <image> arrow-down: @image-url("icons/arrow-down.svg");
+    out property <image> sparkles: @image-url("icons/sparkles.svg");
+    out property <image> app-window: @image-url("icons/app-window.svg");
+    out property <image> bookmark: @image-url("icons/bookmark.svg");
+    out property <image> file-text: @image-url("icons/file-text.svg");
+    out property <image> file-spreadsheet: @image-url("icons/file-spreadsheet.svg");
+    out property <image> file-image: @image-url("icons/file-image.svg");
+    out property <image> file-video: @image-url("icons/file-video.svg");
+    out property <image> file-audio: @image-url("icons/file-audio.svg");
+    out property <image> file-archive: @image-url("icons/file-archive.svg");
+    out property <image> file-code: @image-url("icons/file-code.svg");
+    out property <image> file: @image-url("icons/file.svg");
+    out property <image> folder: @image-url("icons/folder.svg");
+    out property <image> folder-open: @image-url("icons/folder-open.svg");
+    out property <image> terminal: @image-url("icons/terminal.svg");
+    out property <image> globe: @image-url("icons/globe.svg");
+    out property <image> calculator: @image-url("icons/calculator.svg");
+    out property <image> copy: @image-url("icons/copy.svg");
+    out property <image> external-link: @image-url("icons/external-link.svg");
+    out property <image> trash: @image-url("icons/trash.svg");
+    out property <image> eye: @image-url("icons/eye.svg");
+    out property <image> eye-off: @image-url("icons/eye-off.svg");
+    out property <image> radio: @image-url("icons/radio.svg");
+    out property <image> chevron-down: @image-url("icons/chevron-down.svg");
+    out property <image> chevron-right: @image-url("icons/chevron-right.svg");
+    out property <image> check: @image-url("icons/check.svg");
+    // Tray icons
+    out property <image> zap: @image-url("icons/zap.svg");
+    out property <image> settings: @image-url("icons/settings.svg");
+    out property <image> crop: @image-url("icons/crop.svg");
+    out property <image> video: @image-url("icons/video.svg");
+    out property <image> clipboard-list: @image-url("icons/clipboard-list.svg");
+    out property <image> shield: @image-url("icons/shield.svg");
+    out property <image> shield-check: @image-url("icons/shield-check.svg");
+    out property <image> log-out: @image-url("icons/log-out.svg");
+    out property <image> rotate-cw: @image-url("icons/rotate-cw.svg");
+    out property <image> rotate-ccw: @image-url("icons/rotate-ccw.svg");
+    out property <image> download: @image-url("icons/download.svg");
+    out property <image> circle-check: @image-url("icons/circle-check.svg");
+    out property <image> camera: @image-url("icons/camera.svg");
+    out property <image> mouse: @image-url("icons/mouse.svg");
+    out property <image> keyboard: @image-url("icons/keyboard.svg");
+    out property <image> text-cursor-input: @image-url("icons/text-cursor-input.svg");
+    out property <image> layout-grid: @image-url("icons/layout-grid.svg");
+    out property <image> folder-symlink: @image-url("icons/folder-symlink.svg");
+    out property <image> lock-open: @image-url("icons/lock-open.svg");
+    out property <image> activity: @image-url("icons/activity.svg");
+    out property <image> cast: @image-url("icons/cast.svg");
+    out property <image> layers: @image-url("icons/layers.svg");
+    out property <image> languages: @image-url("icons/languages.svg");
+    out property <image> repeat: @image-url("icons/repeat.svg");
+}

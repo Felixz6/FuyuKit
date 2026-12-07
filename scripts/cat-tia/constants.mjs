@@ -84,6 +84,7 @@ export const VERSION_ONLY_IGNORED_PATTERNS = [
   /^src\/viewer\/viewer\.(rc|manifest)$/i,
   /^src\/window_kit\/window_kit\.(rc|manifest)$/i,
   /^src\/clipboard_ui\/clipboard_ui\.rc$/i,
+  /^src\/native_ui\/native_ui\.rc$/i,
   /^\.agents\//i,
 ];
 

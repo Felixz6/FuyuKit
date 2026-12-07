@@ -1,0 +1,1518 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// ui/search.slint — Tools3000 快速搜索窗 (Alt+Space) 原生 Slint 液态玻璃界面
+// ─────────────────────────────────────────────────────────────────────────────
+
+import { ListView, ScrollView } from "std-widgets.slint";
+import { ThemeTokens, SearchI18n } from "tokens.slint";
+import { VectorIcon, LucideIcons } from "icons.slint";
+import { GlassIconButton, GlassCapsuleGroup, CategoryPill, KeycapBadge, FooterHintItem } from "components.slint";
+
+export struct SearchResultRowView {
+    index: int,
+    name: string,
+    path: string,
+    directory: string,
+    size-text: string,
+    modified-text: string,
+    snippet: string,
+    icon-kind: string, // "folder"|"app"|"bookmark"|"command"|"image"|"video"|"audio"|"archive"|"code"|"doc"|"file"
+    is-directory: bool,
+    selected: bool,
+}
+
+export struct SearchHistoryItemView {
+    text: string,
+    count: int,
+}
+
+component SyntaxExampleRow inherits Rectangle {
+    in property <string> syntax;
+    in property <string> desc;
+    callback picked(string);
+
+    height: 32px;
+    border-radius: 7px;
+    background: ta.has-hover ? ThemeTokens.card-hover : transparent;
+
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 10px;
+        alignment: start;
+
+        Rectangle {
+            y: (parent.height - self.height) / 2;
+            height: 22px;
+            border-radius: 5px;
+            background: ThemeTokens.accent-soft-bg;
+            border-width: 1px;
+            border-color: ThemeTokens.accent-subtle-border;
+
+            HorizontalLayout {
+                padding-left: 7px;
+                padding-right: 7px;
+                Text {
+                    text: root.syntax;
+                    font-family: ThemeTokens.mono-font-family;
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: ThemeTokens.accent;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        Text {
+            text: root.desc;
+            font-size: 12px;
+            font-weight: 500;
+            color: ThemeTokens.text-secondary;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.picked(root.syntax); }
+    }
+}
+
+component ContextMenuItem inherits Rectangle {
+    in property <image> icon-source;
+    in property <string> label;
+    in property <string> shortcut: "";
+    in property <bool> danger: false;
+    callback clicked();
+
+    height: 32px;
+    border-radius: 7px;
+    background: ta.has-hover
+        ? (root.danger ? ThemeTokens.danger-soft-bg : ThemeTokens.card-hover)
+        : transparent;
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 8px;
+
+        VectorIcon {
+            y: (parent.height - self.height) / 2;
+            icon-source: root.icon-source;
+            icon-size: 14px;
+            icon-color: root.danger ? ThemeTokens.danger : ThemeTokens.text-secondary;
+        }
+
+        Text {
+            text: root.label;
+            font-size: 12.5px;
+            font-weight: 550;
+            color: root.danger ? ThemeTokens.danger : ThemeTokens.text-primary;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+
+        if root.shortcut != "" : Text {
+            text: root.shortcut;
+            font-family: ThemeTokens.mono-font-family;
+            font-size: 11.8px;
+            font-weight: 500;
+            color: ThemeTokens.text-muted;
+            vertical-alignment: center;
+        }
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component SearchPopupWindow inherits Window {
+    title: "Tools3000 Search";
+    no-frame: true;
+    resize-border-width: 0px;
+    background: ThemeTokens.bg-base;
+    default-font-family: ThemeTokens.font-family;
+    preferred-width: 920px;
+    preferred-height: 620px;
+
+    // ── 窗口状态 ──
+    in-out property <bool> is-pinned: false;
+    in-out property <bool> is-maximized: false;
+    in-out property <bool> ime-composing: false;
+
+    // ── 搜索与过滤状态 ──
+    in-out property <string> query: "";
+    in-out property <string> active-category: "all";
+    in-out property <string> folder-scope-path: "";
+    in-out property <string> folder-scope-label: "";
+    in-out property <string> sort-field: "relevance"; // "relevance"|"name"|"path"|"size"|"modified"
+    in-out property <bool> sort-desc: false;
+    in-out property <string> density: "standard"; // "compact"|"standard"|"comfortable"
+    in-out property <bool> live-refresh: true;
+
+    // ── 计算器横幅 ──
+    in-out property <bool> calc-visible: false;
+    in-out property <string> calc-expression: "";
+    in-out property <string> calc-result: "";
+
+    // ── 列表与状态 ──
+    in-out property <[SearchResultRowView]> results: [];
+    in-out property <int> results-count: 0;
+    in-out property <int> selected-index: 0;
+    in-out property <bool> is-loading: false;
+    in-out property <bool> is-service-starting: false;
+    in-out property <string> status-text: "";
+    in-out property <string> footer-stats-text: "";
+    in-out property <int> progress-percent: -1;
+    in-out property <string> toast-message: "";
+
+    // ── 浮层状态 ──
+    in-out property <bool> show-history-menu: false;
+    in-out property <[SearchHistoryItemView]> history-items: [];
+    in-out property <bool> show-view-settings: false;
+    in-out property <bool> show-syntax-help: false;
+    in-out property <bool> context-menu-open: false;
+    in-out property <length> context-menu-x: 0px;
+    in-out property <length> context-menu-y: 0px;
+    in-out property <int> context-menu-row: -1;
+
+    // ── 回调 ──
+    callback query-edited(string);
+    callback select-category(string);
+    callback clear-folder-scope();
+    callback toggle-sort(string);
+    callback select-row(int);
+    callback open-row(int);
+    callback open-row-folder(int);
+    callback open-row-admin(int);
+    callback copy-row-path(int);
+    callback copy-row-file(int);
+    callback quicklook-row(int);
+    callback delete-row(int);
+    callback copy-calc-result();
+    callback pick-history(string);
+    callback clear-history();
+    callback set-density(string);
+    callback toggle-live-refresh();
+    callback rebuild-index();
+    callback toggle-pin();
+    callback minimize-window();
+    callback toggle-maximize();
+    callback close-window();
+    callback begin-drag-move();
+    callback begin-resize(int);
+    callback key-navigate(string);
+
+    public function focus-search-input() {
+        search-input.focus();
+    }
+
+    property <length> row-height: root.density == "compact" ? 32px : (root.density == "comfortable" ? 46px : 38px);
+    property <length> col-size-w: 84px;
+    property <length> col-mod-w: 134px;
+    property <length> col-avail-w: max(220px, root.width - 38px - root.col-size-w - root.col-mod-w - 30px);
+    property <length> col-name-w: root.col-avail-w * 0.42;
+    property <length> col-dir-w: root.col-avail-w * 0.58;
+
+    pure function icon-for-kind(kind: string) -> image {
+        if (kind == "folder") { return LucideIcons.folder; }
+        if (kind == "app") { return LucideIcons.app-window; }
+        if (kind == "bookmark") { return LucideIcons.globe; }
+        if (kind == "command") { return LucideIcons.terminal; }
+        if (kind == "image") { return LucideIcons.file-image; }
+        if (kind == "video") { return LucideIcons.file-video; }
+        if (kind == "audio") { return LucideIcons.file-audio; }
+        if (kind == "archive") { return LucideIcons.file-archive; }
+        if (kind == "code") { return LucideIcons.file-code; }
+        if (kind == "doc") { return LucideIcons.file-text; }
+        return LucideIcons.file;
+    }
+
+    pure function color-for-kind(kind: string) -> color {
+        if (kind == "folder") { return ThemeTokens.icon-folder; }
+        if (kind == "app" || kind == "command") { return ThemeTokens.icon-app; }
+        if (kind == "bookmark") { return ThemeTokens.accent; }
+        if (kind == "image") { return ThemeTokens.icon-image; }
+        if (kind == "video") { return ThemeTokens.icon-video; }
+        if (kind == "audio") { return ThemeTokens.icon-audio; }
+        if (kind == "archive") { return ThemeTokens.icon-archive; }
+        if (kind == "code") { return ThemeTokens.icon-code; }
+        if (kind == "doc") { return ThemeTokens.icon-doc; }
+        return ThemeTokens.text-muted;
+    }
+
+    // ── 主液态玻璃画布 ──
+    shell := Rectangle {
+        width: 100%;
+        height: 100%;
+        background: ThemeTokens.glass-canvas;
+        border-radius: root.is-maximized ? 0px : 14px;
+        border-width: root.is-maximized ? 0px : 1px;
+        border-color: ThemeTokens.border-outer;
+        clip: true;
+
+        key-scope := FocusScope {
+            width: 100%;
+            height: 100%;
+
+            key-pressed(event) => {
+                if (event.text == Key.Escape) {
+                    if (root.context-menu-open) {
+                        root.context-menu-open = false;
+                        return accept;
+                    }
+                    if (root.show-syntax-help) {
+                        root.show-syntax-help = false;
+                        return accept;
+                    }
+                    if (root.show-view-settings) {
+                        root.show-view-settings = false;
+                        return accept;
+                    }
+                    if (root.show-history-menu) {
+                        root.show-history-menu = false;
+                        return accept;
+                    }
+                    if (!root.ime-composing) {
+                        root.close-window();
+                    }
+                    return accept;
+                }
+                if (event.text == Key.DownArrow) {
+                    root.key-navigate("down");
+                    return accept;
+                }
+                if (event.text == Key.UpArrow) {
+                    root.key-navigate("up");
+                    return accept;
+                }
+                if (event.text == Key.PageDown) {
+                    root.key-navigate("page-down");
+                    return accept;
+                }
+                if (event.text == Key.PageUp) {
+                    root.key-navigate("page-up");
+                    return accept;
+                }
+                if (event.text == Key.Return) {
+                    if (event.modifiers.control) {
+                        root.key-navigate("open-folder");
+                    } else {
+                        root.key-navigate("enter");
+                    }
+                    return accept;
+                }
+                if (event.modifiers.control && (event.text == "l" || event.text == "L")) {
+                    search-input.focus();
+                    return accept;
+                }
+                if (event.modifiers.control && event.modifiers.shift && (event.text == "c" || event.text == "C")) {
+                    root.key-navigate("copy-path");
+                    return accept;
+                }
+                reject
+            }
+
+            VerticalLayout {
+                width: 100%;
+                height: 100%;
+                spacing: 0px;
+
+                // ── 1. 顶部 Raycast / Spotlight 沉浸式搜索栏 ──
+                header-bar := Rectangle {
+                    height: 54px;
+                    background: ThemeTokens.glass-header-fill;
+
+                    // 拖拽空白区支持 4px 防抖拖移与双击最大化
+                    drag-ta := TouchArea {
+                        property <length> press-x;
+                        property <length> press-y;
+                        property <bool> drag-started: false;
+                        pointer-event(ev) => {
+                            if (ev.kind == PointerEventKind.down && ev.button == PointerEventButton.left) {
+                                self.press-x = self.mouse-x;
+                                self.press-y = self.mouse-y;
+                                self.drag-started = false;
+                            }
+                        }
+                        moved => {
+                            if (self.pressed && !self.drag-started) {
+                                if (abs(self.mouse-x - self.press-x) > 4px || abs(self.mouse-y - self.press-y) > 4px) {
+                                    self.drag-started = true;
+                                    root.begin-drag-move();
+                                }
+                            }
+                        }
+                        double-clicked => {
+                            root.toggle-maximize();
+                        }
+                    }
+
+                    HorizontalLayout {
+                        padding-left: 16px;
+                        padding-right: 12px;
+                        spacing: 8px;
+                        alignment: stretch;
+
+                        VectorIcon {
+                            y: (parent.height - self.height) / 2;
+                            icon-source: LucideIcons.search;
+                            icon-size: 19px;
+                            icon-color: search-input.has-focus ? ThemeTokens.accent : ThemeTokens.text-muted;
+                        }
+
+                        // 文件夹作用域芯片
+                        if root.folder-scope-label != "" : Rectangle {
+                            y: (parent.height - self.height) / 2;
+                            height: 26px;
+                            border-radius: 7px;
+                            background: ThemeTokens.accent-pill-bg;
+                            border-width: 1px;
+                            border-color: ThemeTokens.accent-subtle-border;
+
+                            HorizontalLayout {
+                                padding-left: 8px;
+                                padding-right: 6px;
+                                spacing: 5px;
+                                alignment: center;
+
+                                VectorIcon {
+                                    y: (parent.height - self.height) / 2;
+                                    icon-source: LucideIcons.folder-open;
+                                    icon-size: 13px;
+                                    icon-color: ThemeTokens.accent;
+                                }
+
+                                Text {
+                                    text: root.folder-scope-label;
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    color: ThemeTokens.accent;
+                                    vertical-alignment: center;
+                                }
+
+                                Rectangle {
+                                    width: 16px;
+                                    height: 16px;
+                                    y: (parent.height - self.height) / 2;
+                                    border-radius: 4px;
+                                    background: scope-close-ta.has-hover ? ThemeTokens.accent-soft-bg : transparent;
+                                    VectorIcon {
+                                        x: 2px;
+                                        y: 2px;
+                                        icon-source: LucideIcons.close;
+                                        icon-size: 12px;
+                                        icon-color: ThemeTokens.accent;
+                                    }
+                                    scope-close-ta := TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => { root.clear-folder-scope(); }
+                                    }
+                                }
+                            }
+                        }
+
+                        // 主搜索输入框
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            height: 36px;
+                            y: (parent.height - self.height) / 2;
+                            background: transparent;
+
+                            if root.query == "" && !root.ime-composing : Text {
+                                x: 2px;
+                                width: parent.width - 4px;
+                                height: parent.height;
+                                text: SearchI18n.placeholder;
+                                font-size: 15px;
+                                font-weight: 500;
+                                color: ThemeTokens.text-muted;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+
+                            search-input := TextInput {
+                                x: 2px;
+                                width: parent.width - 4px;
+                                height: parent.height;
+                                text <=> root.query;
+                                font-size: 15px;
+                                font-weight: 550;
+                                color: ThemeTokens.text-primary;
+                                selection-background-color: ThemeTokens.accent-soft-bg;
+                                selection-foreground-color: ThemeTokens.text-primary;
+                                vertical-alignment: center;
+                                single-line: true;
+                                edited => {
+                                    root.query-edited(self.text);
+                                }
+                                accepted => {
+                                    root.key-navigate("enter");
+                                }
+                            }
+                        }
+
+                        // 清空按钮
+                        if root.query != "" : GlassIconButton {
+                            y: (parent.height - self.height) / 2;
+                            icon-source: LucideIcons.close;
+                            btn-size: 26px;
+                            icon-size: 13px;
+                            clicked => {
+                                root.query = "";
+                                root.query-edited("");
+                                search-input.focus();
+                            }
+                        }
+
+                        // 一体化液态玻璃工具胶囊条（历史 / 视图设置 / 语法参考 / 置顶）
+                        GlassCapsuleGroup {
+                            width: 118px;
+                            y: (parent.height - self.height) / 2;
+
+                            GlassIconButton {
+                                y: (parent.height - self.height) / 2;
+                                btn-size: 26px;
+                                icon-source: LucideIcons.history;
+                                active: root.show-history-menu;
+                                clicked => {
+                                    root.show-view-settings = false;
+                                    root.show-syntax-help = false;
+                                    root.show-history-menu = !root.show-history-menu;
+                                }
+                            }
+
+                            GlassIconButton {
+                                y: (parent.height - self.height) / 2;
+                                btn-size: 26px;
+                                icon-source: LucideIcons.sliders-horizontal;
+                                active: root.show-view-settings;
+                                clicked => {
+                                    root.show-history-menu = false;
+                                    root.show-syntax-help = false;
+                                    root.show-view-settings = !root.show-view-settings;
+                                }
+                            }
+
+                            GlassIconButton {
+                                y: (parent.height - self.height) / 2;
+                                btn-size: 26px;
+                                icon-source: LucideIcons.help-circle;
+                                active: root.show-syntax-help;
+                                clicked => {
+                                    root.show-history-menu = false;
+                                    root.show-view-settings = false;
+                                    root.show-syntax-help = !root.show-syntax-help;
+                                }
+                            }
+
+                            GlassIconButton {
+                                y: (parent.height - self.height) / 2;
+                                btn-size: 26px;
+                                icon-source: root.is-pinned ? LucideIcons.pin : LucideIcons.pin-off;
+                                active: root.is-pinned;
+                                clicked => { root.toggle-pin(); }
+                            }
+                        }
+
+                        // 无框极简窗口控制组（与设置页完全一致：最小化 / 最大化 / 关闭）
+                        HorizontalLayout {
+                            width: 88px;
+                            horizontal-stretch: 0;
+                            spacing: 2px;
+                            alignment: center;
+
+                            GlassIconButton {
+                                y: (parent.height - self.height) / 2;
+                                icon-source: LucideIcons.minus;
+                                clicked => { root.minimize-window(); }
+                            }
+
+                            GlassIconButton {
+                                y: (parent.height - self.height) / 2;
+                                icon-source: root.is-maximized ? LucideIcons.minimize2 : LucideIcons.maximize2;
+                                clicked => { root.toggle-maximize(); }
+                            }
+
+                            GlassIconButton {
+                                y: (parent.height - self.height) / 2;
+                                icon-source: LucideIcons.close;
+                                danger: true;
+                                clicked => { root.close-window(); }
+                            }
+                        }
+                    }
+
+                    // 底部细描边
+                    Rectangle {
+                        y: parent.height - 1px;
+                        width: 100%;
+                        height: 1px;
+                        background: ThemeTokens.border-subtle;
+                    }
+                }
+
+                // ── 2. 分类过滤栏（横向可滚动胶囊条） ──
+                Rectangle {
+                    height: 40px;
+                    background: ThemeTokens.bg-surface;
+
+                    ScrollView {
+                        width: 100%;
+                        height: 100%;
+                        horizontal-scrollbar-policy: always-off;
+                        vertical-scrollbar-policy: always-off;
+
+                        HorizontalLayout {
+                            padding-left: 12px;
+                            padding-right: 12px;
+                            padding-top: 6px;
+                            padding-bottom: 6px;
+                            spacing: 5px;
+                            alignment: start;
+
+                            CategoryPill { label: SearchI18n.cat-all; icon-source: LucideIcons.sparkles; active: root.active-category == "all"; clicked => { root.select-category("all"); } }
+                            CategoryPill { label: SearchI18n.cat-apps; icon-source: LucideIcons.app-window; active: root.active-category == "app"; clicked => { root.select-category("app"); } }
+                            CategoryPill { label: SearchI18n.cat-bookmarks; icon-source: LucideIcons.bookmark; active: root.active-category == "bookmark"; clicked => { root.select-category("bookmark"); } }
+                            CategoryPill { label: SearchI18n.cat-content; icon-source: LucideIcons.file-text; active: root.active-category == "content"; clicked => { root.select-category("content"); } }
+                            CategoryPill { label: SearchI18n.cat-docs; icon-source: LucideIcons.file-spreadsheet; active: root.active-category == "doc"; clicked => { root.select-category("doc"); } }
+                            CategoryPill { label: SearchI18n.cat-images; icon-source: LucideIcons.file-image; active: root.active-category == "image"; clicked => { root.select-category("image"); } }
+                            CategoryPill { label: SearchI18n.cat-videos; icon-source: LucideIcons.file-video; active: root.active-category == "video"; clicked => { root.select-category("video"); } }
+                            CategoryPill { label: SearchI18n.cat-audio; icon-source: LucideIcons.file-audio; active: root.active-category == "audio"; clicked => { root.select-category("audio"); } }
+                            CategoryPill { label: SearchI18n.cat-archives; icon-source: LucideIcons.file-archive; active: root.active-category == "archive"; clicked => { root.select-category("archive"); } }
+                            CategoryPill { label: SearchI18n.cat-code; icon-source: LucideIcons.file-code; active: root.active-category == "code"; clicked => { root.select-category("code"); } }
+                            CategoryPill { label: SearchI18n.cat-folders; icon-source: LucideIcons.folder; active: root.active-category == "folder"; clicked => { root.select-category("folder"); } }
+                        }
+                    }
+
+                    Rectangle {
+                        y: parent.height - 1px;
+                        width: 100%;
+                        height: 1px;
+                        background: ThemeTokens.border-subtle;
+                    }
+                }
+
+                // ── 3. 即时计算器横幅（条件显示） ──
+                if root.calc-visible : Rectangle {
+                    height: 44px;
+                    background: ThemeTokens.accent-soft-bg;
+
+                    HorizontalLayout {
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        spacing: 10px;
+                        alignment: stretch;
+
+                        VectorIcon {
+                            y: (parent.height - self.height) / 2;
+                            icon-source: LucideIcons.calculator;
+                            icon-size: 16px;
+                            icon-color: ThemeTokens.accent;
+                        }
+
+                        Text {
+                            text: root.calc-expression + " =";
+                            font-family: ThemeTokens.mono-font-family;
+                            font-size: 13px;
+                            font-weight: 550;
+                            color: ThemeTokens.text-secondary;
+                            vertical-alignment: center;
+                        }
+
+                        Text {
+                            text: root.calc-result;
+                            font-family: ThemeTokens.mono-font-family;
+                            font-size: 16px;
+                            font-weight: 700;
+                            color: ThemeTokens.accent;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                        }
+
+                        Text {
+                            text: SearchI18n.calc-copy-hint;
+                            font-size: 12px;
+                            font-weight: 550;
+                            color: ThemeTokens.text-muted;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.copy-calc-result(); }
+                    }
+
+                    Rectangle {
+                        y: parent.height - 1px;
+                        width: 100%;
+                        height: 1px;
+                        background: ThemeTokens.accent-subtle-border;
+                    }
+                }
+
+                // ── 4. 表头列标题栏 ──
+                Rectangle {
+                    height: 30px;
+                    background: ThemeTokens.card-bg;
+
+                    HorizontalLayout {
+                        x: 0px;
+                        width: parent.width;
+                        height: parent.height;
+                        padding-left: 19px;
+                        padding-right: 19px;
+                        spacing: 10px;
+                        alignment: start;
+
+                        // Name column
+                        Rectangle {
+                            width: root.col-name-w;
+                            HorizontalLayout {
+                                spacing: 4px;
+                                alignment: start;
+                                Text {
+                                    text: SearchI18n.col-name;
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    color: root.sort-field == "name" ? ThemeTokens.accent : ThemeTokens.text-muted;
+                                    vertical-alignment: center;
+                                }
+                                if root.sort-field == "name" : VectorIcon {
+                                    y: (parent.height - self.height) / 2;
+                                    icon-source: root.sort-desc ? LucideIcons.arrow-down : LucideIcons.arrow-up;
+                                    icon-size: 12px;
+                                    icon-color: ThemeTokens.accent;
+                                }
+                            }
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.toggle-sort("name"); }
+                            }
+                        }
+
+                        // Directory column
+                        Rectangle {
+                            width: root.col-dir-w;
+                            HorizontalLayout {
+                                spacing: 4px;
+                                alignment: start;
+                                Text {
+                                    text: SearchI18n.col-directory;
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    color: root.sort-field == "path" ? ThemeTokens.accent : ThemeTokens.text-muted;
+                                    vertical-alignment: center;
+                                }
+                                if root.sort-field == "path" : VectorIcon {
+                                    y: (parent.height - self.height) / 2;
+                                    icon-source: root.sort-desc ? LucideIcons.arrow-down : LucideIcons.arrow-up;
+                                    icon-size: 12px;
+                                    icon-color: ThemeTokens.accent;
+                                }
+                            }
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.toggle-sort("path"); }
+                            }
+                        }
+
+                        // Size column
+                        Rectangle {
+                            width: root.col-size-w;
+                            HorizontalLayout {
+                                spacing: 4px;
+                                alignment: end;
+                                if root.sort-field == "size" : VectorIcon {
+                                    y: (parent.height - self.height) / 2;
+                                    icon-source: root.sort-desc ? LucideIcons.arrow-down : LucideIcons.arrow-up;
+                                    icon-size: 12px;
+                                    icon-color: ThemeTokens.accent;
+                                }
+                                Text {
+                                    text: SearchI18n.col-size;
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    color: root.sort-field == "size" ? ThemeTokens.accent : ThemeTokens.text-muted;
+                                    vertical-alignment: center;
+                                }
+                            }
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.toggle-sort("size"); }
+                            }
+                        }
+
+                        // Modified column
+                        Rectangle {
+                            width: root.col-mod-w;
+                            HorizontalLayout {
+                                spacing: 4px;
+                                alignment: end;
+                                if root.sort-field == "modified" : VectorIcon {
+                                    y: (parent.height - self.height) / 2;
+                                    icon-source: root.sort-desc ? LucideIcons.arrow-down : LucideIcons.arrow-up;
+                                    icon-size: 12px;
+                                    icon-color: ThemeTokens.accent;
+                                }
+                                Text {
+                                    text: SearchI18n.col-modified;
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    color: root.sort-field == "modified" ? ThemeTokens.accent : ThemeTokens.text-muted;
+                                    vertical-alignment: center;
+                                }
+                            }
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.toggle-sort("modified"); }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        y: parent.height - 1px;
+                        width: 100%;
+                        height: 1px;
+                        background: ThemeTokens.border-subtle;
+                    }
+                }
+
+                // ── 5. 虚拟滚动结果列表区域 ──
+                Rectangle {
+                    vertical-stretch: 1;
+                    background: transparent;
+                    clip: true;
+
+                    if root.results-count > 0 : ListView {
+                        width: 100%;
+                        height: 100%;
+
+                        for item in root.results : Rectangle {
+                            height: item.snippet != "" ? root.row-height + 18px : root.row-height;
+                            background: transparent;
+
+                            row-card := Rectangle {
+                                x: 8px;
+                                y: 2px;
+                                width: parent.width - 16px;
+                                height: parent.height - 4px;
+                                border-radius: 9px;
+                                background: item.selected
+                                    ? ThemeTokens.accent-pill-bg
+                                    : (row-ta.has-hover ? ThemeTokens.card-hover : transparent);
+                                border-width: 1px;
+                                border-color: item.selected
+                                    ? ThemeTokens.accent-subtle-border
+                                    : transparent;
+
+                                // 左侧选中指示条（对齐 SearchApp.css ::before）
+                                if item.selected : Rectangle {
+                                    x: 3px;
+                                    y: (parent.height - self.height) / 2;
+                                    width: 3px;
+                                    height: parent.height * 0.56;
+                                    border-radius: 999px;
+                                    background: ThemeTokens.accent;
+                                }
+
+                                VerticalLayout {
+                                    padding-left: 11px;
+                                    padding-right: 11px;
+                                    padding-top: 2px;
+                                    padding-bottom: 2px;
+                                    spacing: 2px;
+                                    alignment: center;
+
+                                    HorizontalLayout {
+                                        spacing: 10px;
+                                        alignment: start;
+
+                                        // Name + Icon (固定与表头同宽)
+                                        Rectangle {
+                                            width: root.col-name-w;
+                                            height: 22px;
+                                            clip: true;
+
+                                            HorizontalLayout {
+                                                width: parent.width;
+                                                height: parent.height;
+                                                spacing: 8px;
+                                                alignment: start;
+
+                                                VectorIcon {
+                                                    y: (parent.height - self.height) / 2;
+                                                    icon-source: root.icon-for-kind(item.icon-kind);
+                                                    icon-size: 16px;
+                                                    icon-color: root.color-for-kind(item.icon-kind);
+                                                }
+
+                                                Text {
+                                                    width: max(0px, parent.width - 24px);
+                                                    text: item.name;
+                                                    font-size: 13px;
+                                                    font-weight: item.selected ? 650 : 550;
+                                                    color: ThemeTokens.text-primary;
+                                                    vertical-alignment: center;
+                                                    overflow: elide;
+                                                }
+                                            }
+                                        }
+
+                                        // Directory (固定与表头同宽)
+                                        Text {
+                                            width: root.col-dir-w;
+                                            text: item.directory;
+                                            font-size: 12px;
+                                            font-weight: 500;
+                                            color: ThemeTokens.text-secondary;
+                                            vertical-alignment: center;
+                                            overflow: elide;
+                                        }
+
+                                        // Size (固定与表头同宽)
+                                        Text {
+                                            width: root.col-size-w;
+                                            text: item.size-text;
+                                            font-family: ThemeTokens.mono-font-family;
+                                            font-size: 12px;
+                                            font-weight: 500;
+                                            color: ThemeTokens.text-muted;
+                                            horizontal-alignment: right;
+                                            vertical-alignment: center;
+                                            overflow: elide;
+                                        }
+
+                                        // Modified (固定与表头同宽)
+                                        Text {
+                                            width: root.col-mod-w;
+                                            text: item.modified-text;
+                                            font-family: ThemeTokens.mono-font-family;
+                                            font-size: 12px;
+                                            font-weight: 500;
+                                            color: ThemeTokens.text-muted;
+                                            horizontal-alignment: right;
+                                            vertical-alignment: center;
+                                            overflow: elide;
+                                        }
+                                    }
+
+                                    // 内容搜索摘要行
+                                    if item.snippet != "" : Text {
+                                        text: item.snippet;
+                                        font-size: 12px;
+                                        font-weight: 500;
+                                        color: ThemeTokens.text-muted;
+                                        overflow: elide;
+                                    }
+                                }
+
+                                row-ta := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => {
+                                        root.context-menu-open = false;
+                                        root.select-row(item.index);
+                                    }
+                                    double-clicked => {
+                                        root.context-menu-open = false;
+                                        root.open-row(item.index);
+                                    }
+                                    pointer-event(ev) => {
+                                        if (ev.kind == PointerEventKind.down && ev.button == PointerEventButton.right) {
+                                            root.select-row(item.index);
+                                            root.context-menu-row = item.index;
+                                            root.context-menu-x = min(
+                                                max(8px, self.absolute-position.x + self.mouse-x),
+                                                max(8px, root.width - 236px)
+                                            );
+                                            root.context-menu-y = min(
+                                                max(8px, self.absolute-position.y + self.mouse-y),
+                                                max(8px, root.height - 248px)
+                                            );
+                                            root.context-menu-open = true;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // 空态 / 加载态
+                    if root.results-count == 0 : VerticalLayout {
+                        width: 100%;
+                        height: 100%;
+                        alignment: center;
+                        spacing: 10px;
+
+                        Rectangle {
+                            x: (parent.width - self.width) / 2;
+                            width: 48px;
+                            height: 48px;
+                            border-radius: 14px;
+                            background: ThemeTokens.glass-card-fill;
+                            border-width: 1px;
+                            border-color: ThemeTokens.glass-rim;
+
+                            VectorIcon {
+                                x: (parent.width - self.width) / 2;
+                                y: (parent.height - self.height) / 2;
+                                icon-source: root.is-service-starting ? LucideIcons.refresh-cw : LucideIcons.search;
+                                icon-size: 22px;
+                                icon-color: ThemeTokens.accent;
+                            }
+                        }
+
+                        Text {
+                            text: root.is-service-starting
+                                ? SearchI18n.service-starting
+                                : (root.is-loading
+                                    ? SearchI18n.loading-text
+                                    : (root.query == "" ? SearchI18n.empty-title : SearchI18n.no-results));
+                            font-size: 14px;
+                            font-weight: 600;
+                            color: ThemeTokens.text-primary;
+                            horizontal-alignment: center;
+                        }
+
+                        if root.query == "" && !root.is-service-starting : Text {
+                            text: SearchI18n.empty-sub;
+                            font-size: 12px;
+                            font-weight: 500;
+                            color: ThemeTokens.text-muted;
+                            horizontal-alignment: center;
+                        }
+                    }
+                }
+
+                // ── 6. 底部状态与快捷键栏 ──
+                Rectangle {
+                    height: 34px;
+                    background: ThemeTokens.glass-header-fill;
+
+                    Rectangle {
+                        y: 0px;
+                        width: 100%;
+                        height: 1px;
+                        background: ThemeTokens.border-subtle;
+                    }
+
+                    HorizontalLayout {
+                        padding-left: 14px;
+                        padding-right: 14px;
+                        spacing: 12px;
+
+                        // 左侧统计与进度
+                        HorizontalLayout {
+                            spacing: 8px;
+                            horizontal-stretch: 1;
+                            alignment: start;
+
+                            Text {
+                                text: root.status-text != "" ? root.status-text : root.footer-stats-text;
+                                font-size: 12px;
+                                font-weight: 550;
+                                color: ThemeTokens.text-secondary;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+
+                            if root.progress-percent >= 0 : Rectangle {
+                                y: (parent.height - self.height) / 2;
+                                width: 88px;
+                                height: 5px;
+                                border-radius: 999px;
+                                background: ThemeTokens.badge-bg;
+                                clip: true;
+
+                                Rectangle {
+                                    x: 0px;
+                                    width: parent.width * clamp(root.progress-percent, 8, 100) / 100;
+                                    height: 100%;
+                                    border-radius: 999px;
+                                    background: ThemeTokens.accent;
+                                }
+                            }
+                        }
+
+                        // 实时刷新 / 重建索引微按钮
+                        Rectangle {
+                            y: (parent.height - self.height) / 2;
+                            height: 22px;
+                            border-radius: 6px;
+                            background: root.live-refresh ? ThemeTokens.accent-soft-bg : ThemeTokens.pill-bg;
+                            border-width: 1px;
+                            border-color: root.live-refresh ? ThemeTokens.accent-subtle-border : ThemeTokens.border-subtle;
+                            HorizontalLayout {
+                                padding-left: 7px;
+                                padding-right: 7px;
+                                spacing: 4px;
+                                VectorIcon {
+                                    y: (parent.height - self.height) / 2;
+                                    icon-source: LucideIcons.radio;
+                                    icon-size: 11px;
+                                    icon-color: root.live-refresh ? ThemeTokens.accent : ThemeTokens.text-muted;
+                                }
+                                Text {
+                                    text: SearchI18n.live-refresh;
+                                    font-size: 11.8px;
+                                    font-weight: 550;
+                                    color: root.live-refresh ? ThemeTokens.accent : ThemeTokens.text-secondary;
+                                    vertical-alignment: center;
+                                }
+                            }
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.toggle-live-refresh(); }
+                            }
+                        }
+
+                        Rectangle {
+                            y: (parent.height - self.height) / 2;
+                            height: 22px;
+                            border-radius: 6px;
+                            background: rebuild-ta.has-hover ? ThemeTokens.pill-hover : ThemeTokens.pill-bg;
+                            border-width: 1px;
+                            border-color: ThemeTokens.border-subtle;
+                            HorizontalLayout {
+                                padding-left: 7px;
+                                padding-right: 7px;
+                                spacing: 4px;
+                                VectorIcon {
+                                    y: (parent.height - self.height) / 2;
+                                    icon-source: LucideIcons.refresh-cw;
+                                    icon-size: 11px;
+                                    icon-color: ThemeTokens.text-secondary;
+                                }
+                                Text {
+                                    text: SearchI18n.rebuild-index;
+                                    font-size: 11.8px;
+                                    font-weight: 550;
+                                    color: ThemeTokens.text-secondary;
+                                    vertical-alignment: center;
+                                }
+                            }
+                            rebuild-ta := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.rebuild-index(); }
+                            }
+                        }
+
+                        // 快捷键提示组
+                        FooterHintItem { key-text: "Enter"; label-text: SearchI18n.hint-open; }
+                        FooterHintItem { key-text: "Ctrl+Enter"; label-text: SearchI18n.hint-folder; }
+                        FooterHintItem { key-text: "Esc"; label-text: SearchI18n.hint-close; }
+                    }
+                }
+            }
+
+            // ── 浮层 1：右键上下文菜单 ──
+            if root.context-menu-open : Rectangle {
+                width: 100%;
+                height: 100%;
+                background: transparent;
+
+                TouchArea {
+                    clicked => { root.context-menu-open = false; }
+                }
+
+                Rectangle {
+                    x: root.context-menu-x;
+                    y: root.context-menu-y;
+                    width: 224px;
+                    height: 236px;
+                    border-radius: 11px;
+                    background: ThemeTokens.menu-bg;
+                    border-width: 1px;
+                    border-color: ThemeTokens.border-strong;
+                    drop-shadow-blur: 18px;
+                    drop-shadow-offset-y: 6px;
+                    drop-shadow-color: ThemeTokens.menu-shadow;
+
+                    VerticalLayout {
+                        padding: 6px;
+                        spacing: 2px;
+
+                        ContextMenuItem {
+                            icon-source: LucideIcons.external-link;
+                            label: SearchI18n.ctx-open;
+                            shortcut: "Enter";
+                            clicked => { root.context-menu-open = false; root.open-row(root.context-menu-row); }
+                        }
+                        ContextMenuItem {
+                            icon-source: LucideIcons.folder-open;
+                            label: SearchI18n.ctx-open-folder;
+                            shortcut: "Ctrl+Enter";
+                            clicked => { root.context-menu-open = false; root.open-row-folder(root.context-menu-row); }
+                        }
+                        ContextMenuItem {
+                            icon-source: LucideIcons.shield;
+                            label: SearchI18n.ctx-open-admin;
+                            clicked => { root.context-menu-open = false; root.open-row-admin(root.context-menu-row); }
+                        }
+                        ContextMenuItem {
+                            icon-source: LucideIcons.eye;
+                            label: SearchI18n.ctx-quicklook;
+                            shortcut: "Space";
+                            clicked => { root.context-menu-open = false; root.quicklook-row(root.context-menu-row); }
+                        }
+                        Rectangle { height: 1px; background: ThemeTokens.border-subtle; }
+                        ContextMenuItem {
+                            icon-source: LucideIcons.copy;
+                            label: SearchI18n.ctx-copy-file;
+                            clicked => { root.context-menu-open = false; root.copy-row-file(root.context-menu-row); }
+                        }
+                        ContextMenuItem {
+                            icon-source: LucideIcons.file-text;
+                            label: SearchI18n.ctx-copy-path;
+                            shortcut: "Ctrl+Shift+C";
+                            clicked => { root.context-menu-open = false; root.copy-row-path(root.context-menu-row); }
+                        }
+                        ContextMenuItem {
+                            icon-source: LucideIcons.trash;
+                            label: SearchI18n.ctx-delete;
+                            danger: true;
+                            clicked => { root.context-menu-open = false; root.delete-row(root.context-menu-row); }
+                        }
+                    }
+                }
+            }
+
+            // ── 浮层 2：搜索历史下拉菜单 ──
+            if root.show-history-menu : Rectangle {
+                width: 100%;
+                height: 100%;
+                background: transparent;
+
+                TouchArea { clicked => { root.show-history-menu = false; } }
+
+                Rectangle {
+                    x: max(12px, root.width - 336px);
+                    y: 52px;
+                    width: 320px;
+                    height: 260px;
+                    border-radius: 12px;
+                    background: ThemeTokens.menu-bg;
+                    border-width: 1px;
+                    border-color: ThemeTokens.border-strong;
+                    drop-shadow-blur: 18px;
+                    drop-shadow-offset-y: 6px;
+                    drop-shadow-color: ThemeTokens.menu-shadow;
+
+                    VerticalLayout {
+                        padding: 8px;
+                        spacing: 6px;
+
+                        HorizontalLayout {
+                            padding-left: 4px;
+                            padding-right: 4px;
+                            Text {
+                                text: SearchI18n.history-empty;
+                                visible: root.history-items.length == 0;
+                                font-size: 12px;
+                                font-weight: 550;
+                                color: ThemeTokens.text-muted;
+                                horizontal-stretch: 1;
+                            }
+                            if root.history-items.length > 0 : Rectangle {
+                                horizontal-stretch: 1;
+                                height: 1px;
+                            }
+                            if root.history-items.length > 0 : Rectangle {
+                                height: 22px;
+                                border-radius: 6px;
+                                background: clr-ta.has-hover ? ThemeTokens.danger-soft-bg : transparent;
+                                HorizontalLayout {
+                                    padding-left: 6px;
+                                    padding-right: 6px;
+                                    Text {
+                                        text: SearchI18n.history-clear;
+                                        font-size: 12px;
+                                        font-weight: 550;
+                                        color: ThemeTokens.danger;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                                clr-ta := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.clear-history(); root.show-history-menu = false; }
+                                }
+                            }
+                        }
+
+                        ListView {
+                            vertical-stretch: 1;
+                            for h in root.history-items : Rectangle {
+                                height: 32px;
+                                border-radius: 7px;
+                                background: h-ta.has-hover ? ThemeTokens.card-hover : transparent;
+                                HorizontalLayout {
+                                    padding-left: 8px;
+                                    padding-right: 8px;
+                                    spacing: 8px;
+                                    VectorIcon {
+                                        y: (parent.height - self.height) / 2;
+                                        icon-source: LucideIcons.clock;
+                                        icon-size: 13px;
+                                        icon-color: ThemeTokens.text-muted;
+                                    }
+                                    Text {
+                                        text: h.text;
+                                        font-size: 12.5px;
+                                        font-weight: 550;
+                                        color: ThemeTokens.text-primary;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                        horizontal-stretch: 1;
+                                    }
+                                }
+                                h-ta := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => {
+                                        root.show-history-menu = false;
+                                        root.pick-history(h.text);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── 浮层 3：视图密度设置浮窗 ──
+            if root.show-view-settings : Rectangle {
+                width: 100%;
+                height: 100%;
+                background: transparent;
+
+                TouchArea { clicked => { root.show-view-settings = false; } }
+
+                Rectangle {
+                    x: max(12px, root.width - 276px);
+                    y: 52px;
+                    width: 260px;
+                    height: 100px;
+                    border-radius: 12px;
+                    background: ThemeTokens.menu-bg;
+                    border-width: 1px;
+                    border-color: ThemeTokens.border-strong;
+                    drop-shadow-blur: 18px;
+                    drop-shadow-offset-y: 6px;
+                    drop-shadow-color: ThemeTokens.menu-shadow;
+
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 10px;
+
+                        Text {
+                            text: SearchI18n.view-settings-title;
+                            font-size: 12.5px;
+                            font-weight: 650;
+                            color: ThemeTokens.text-primary;
+                        }
+
+                        HorizontalLayout {
+                            spacing: 6px;
+                            for d in [
+                                { id: "compact", label: SearchI18n.density-compact },
+                                { id: "standard", label: SearchI18n.density-standard },
+                                { id: "comfortable", label: SearchI18n.density-comfortable },
+                            ] : Rectangle {
+                                horizontal-stretch: 1;
+                                height: 30px;
+                                border-radius: 8px;
+                                background: root.density == d.id ? ThemeTokens.accent-pill-fill : ThemeTokens.pill-bg;
+                                border-width: 1px;
+                                border-color: root.density == d.id ? ThemeTokens.accent : ThemeTokens.border-subtle;
+                                Text {
+                                    text: d.label;
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    color: root.density == d.id ? ThemeTokens.text-on-accent : ThemeTokens.text-primary;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                                TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.set-density(d.id); }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── 浮层 4：搜索语法速查 ──
+            if root.show-syntax-help : Rectangle {
+                width: 100%;
+                height: 100%;
+                background: ThemeTokens.scrim;
+
+                TouchArea { clicked => { root.show-syntax-help = false; } }
+
+                Rectangle {
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    width: min(560px, parent.width - 32px);
+                    height: min(360px, parent.height - 64px);
+                    border-radius: 14px;
+                    background: ThemeTokens.menu-bg;
+                    border-width: 1px;
+                    border-color: ThemeTokens.border-strong;
+                    drop-shadow-blur: 24px;
+                    drop-shadow-offset-y: 8px;
+                    drop-shadow-color: ThemeTokens.menu-shadow;
+
+                    VerticalLayout {
+                        padding: 14px;
+                        spacing: 8px;
+
+                        HorizontalLayout {
+                            Text {
+                                text: SearchI18n.syntax-title;
+                                font-size: 14px;
+                                font-weight: 650;
+                                color: ThemeTokens.text-primary;
+                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+                            }
+                            GlassIconButton {
+                                icon-source: LucideIcons.close;
+                                btn-size: 26px;
+                                icon-size: 13px;
+                                clicked => { root.show-syntax-help = false; }
+                            }
+                        }
+
+                        ScrollView {
+                            vertical-stretch: 1;
+                            VerticalLayout {
+                                spacing: 4px;
+                                SyntaxExampleRow { syntax: "content:SELECT"; desc: "Full-text search inside docs, code, PDF and Office"; picked(s) => { root.show-syntax-help = false; root.pick-history(s); } }
+                                SyntaxExampleRow { syntax: "ext:pdf;docx"; desc: "Filter multiple extensions at once"; picked(s) => { root.show-syntax-help = false; root.pick-history(s); } }
+                                SyntaxExampleRow { syntax: "c:\\repo\\ *.ts"; desc: "Restrict search inside a directory path"; picked(s) => { root.show-syntax-help = false; root.pick-history(s); } }
+                                SyntaxExampleRow { syntax: "size:>10mb"; desc: "Filter by file size (> < >= <= kb/mb/gb)"; picked(s) => { root.show-syntax-help = false; root.pick-history(s); } }
+                                SyntaxExampleRow { syntax: "dm:today"; desc: "Filter by modified date (today / yesterday / thisweek)"; picked(s) => { root.show-syntax-help = false; root.pick-history(s); } }
+                                SyntaxExampleRow { syntax: "app:code"; desc: "Offline Start Menu apps and portable tools"; picked(s) => { root.show-syntax-help = false; root.pick-history(s); } }
+                                SyntaxExampleRow { syntax: "b:github"; desc: "Offline Edge / Chrome / Brave bookmarks"; picked(s) => { root.show-syntax-help = false; root.pick-history(s); } }
+                                SyntaxExampleRow { syntax: "cmd:env"; desc: "Launch built-in Windows system commands"; picked(s) => { root.show-syntax-help = false; root.pick-history(s); } }
+                                SyntaxExampleRow { syntax: "report !draft"; desc: "Exclude items matching term (NOT)"; picked(s) => { root.show-syntax-help = false; root.pick-history(s); } }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── 微晶 Toast 提示条 ──
+            if root.toast-message != "" : Rectangle {
+                x: (parent.width - self.width) / 2;
+                y: parent.height - 76px;
+                height: 32px;
+                border-radius: 999px;
+                background: ThemeTokens.menu-bg;
+                border-width: 1px;
+                border-color: ThemeTokens.accent-subtle-border;
+                drop-shadow-blur: 14px;
+                drop-shadow-offset-y: 4px;
+                drop-shadow-color: ThemeTokens.menu-shadow;
+
+                HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 14px;
+                    spacing: 6px;
+                    alignment: center;
+                    VectorIcon {
+                        y: (parent.height - self.height) / 2;
+                        icon-source: LucideIcons.check;
+                        icon-size: 13px;
+                        icon-color: ThemeTokens.accent;
+                    }
+                    Text {
+                        text: root.toast-message;
+                        font-size: 12px;
+                        font-weight: 600;
+                        color: ThemeTokens.text-primary;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+
+        // ── 8 向隐形边缘缩放热区（非最大化态启用） ──
+        if !root.is-maximized : Rectangle {
+            x: 0px; y: 6px; width: 5px; height: parent.height - 12px;
+            TouchArea {
+                mouse-cursor: ew-resize;
+                pointer-event(ev) => {
+                    if (ev.kind == PointerEventKind.down && ev.button == PointerEventButton.left) { root.begin-resize(1); }
+                }
+            }
+        }
+        if !root.is-maximized : Rectangle {
+            x: parent.width - 5px; y: 6px; width: 5px; height: parent.height - 12px;
+            TouchArea {
+                mouse-cursor: ew-resize;
+                pointer-event(ev) => {
+                    if (ev.kind == PointerEventKind.down && ev.button == PointerEventButton.left) { root.begin-resize(2); }
+                }
+            }
+        }
+        if !root.is-maximized : Rectangle {
+            x: 6px; y: 0px; width: parent.width - 12px; height: 5px;
+            TouchArea {
+                mouse-cursor: ns-resize;
+                pointer-event(ev) => {
+                    if (ev.kind == PointerEventKind.down && ev.button == PointerEventButton.left) { root.begin-resize(3); }
+                }
+            }
+        }
+        if !root.is-maximized : Rectangle {
+            x: 6px; y: parent.height - 5px; width: parent.width - 12px; height: 5px;
+            TouchArea {
+                mouse-cursor: ns-resize;
+                pointer-event(ev) => {
+                    if (ev.kind == PointerEventKind.down && ev.button == PointerEventButton.left) { root.begin-resize(6); }
+                }
+            }
+        }
+        if !root.is-maximized : Rectangle {
+            x: 0px; y: 0px; width: 8px; height: 8px;
+            TouchArea {
+                mouse-cursor: nwse-resize;
+                pointer-event(ev) => {
+                    if (ev.kind == PointerEventKind.down && ev.button == PointerEventButton.left) { root.begin-resize(4); }
+                }
+            }
+        }
+        if !root.is-maximized : Rectangle {
+            x: parent.width - 8px; y: 0px; width: 8px; height: 8px;
+            TouchArea {
+                mouse-cursor: nesw-resize;
+                pointer-event(ev) => {
+                    if (ev.kind == PointerEventKind.down && ev.button == PointerEventButton.left) { root.begin-resize(5); }
+                }
+            }
+        }
+        if !root.is-maximized : Rectangle {
+            x: 0px; y: parent.height - 8px; width: 8px; height: 8px;
+            TouchArea {
+                mouse-cursor: nesw-resize;
+                pointer-event(ev) => {
+                    if (ev.kind == PointerEventKind.down && ev.button == PointerEventButton.left) { root.begin-resize(7); }
+                }
+            }
+        }
+        if !root.is-maximized : Rectangle {
+            x: parent.width - 8px; y: parent.height - 8px; width: 8px; height: 8px;
+            TouchArea {
+                mouse-cursor: nwse-resize;
+                pointer-event(ev) => {
+                    if (ev.kind == PointerEventKind.down && ev.button == PointerEventButton.left) { root.begin-resize(8); }
+                }
+            }
+        }
+    }
+}

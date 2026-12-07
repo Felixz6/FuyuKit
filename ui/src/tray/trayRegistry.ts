@@ -16,6 +16,7 @@ import {
   Sparkles,
   FolderSymlink,
   LockOpen,
+  Activity,
   Cast,
 } from 'lucide-react';
 import { KeyboardRemapIcon } from '../components/icons/KeyboardRemapIcon';
@@ -181,6 +182,17 @@ export const TRAY_CONTROL_REGISTRY: TrayControlItem[] = [
     fallbackDesc: 'File Locksmith (Zero-resident Explorer right-click file lock inspector)',
     icon: LockOpen,
     order: 70,
+  },
+  {
+    id: 'task_manager',
+    pluginId: 'task_manager',
+    aliasPluginIds: ['task_manager', 'taskmanager'],
+    labelKey: 'tray.pillTaskManager',
+    fallbackLabel: 'Task Mgr',
+    descKey: 'tray.pillTaskManagerFullDesc',
+    fallbackDesc: 'Task Manager (Processes, live telemetry, ports & file locks)',
+    icon: Activity,
+    order: 72,
   },
   {
     id: 'quick_look',

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FC } from 'react';
 import {
+  Activity,
   Camera,
   Cast,
   ChevronDown,
@@ -77,6 +78,8 @@ const ICONS = {
   dialog_enhancer: FolderSymlink,
   file_locksmith: LockOpen,
   filelocksmith: LockOpen,
+  task_manager: Activity,
+  taskmanager: Activity,
   remote_boost: Cast,
   remote: Cast,
   picasa_viewer: ImageIcon,
@@ -280,6 +283,13 @@ export const PluginsPage: FC<PluginsPageProps> = ({ initialPlugins = [], onNavig
     const payload = data && typeof data === 'object' ? (data as { enabled?: boolean }) : null;
     if (payload && typeof payload.enabled === 'boolean') {
       updatePluginState('file_locksmith', payload.enabled);
+    }
+  });
+
+  useBridgeEvent('taskManager:stateChanged', (data: unknown) => {
+    const payload = data && typeof data === 'object' ? (data as { enabled?: boolean }) : null;
+    if (payload && typeof payload.enabled === 'boolean') {
+      updatePluginState('task_manager', payload.enabled);
     }
   });
 

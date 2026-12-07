@@ -109,6 +109,12 @@ struct TaskPerformanceSnapshot {
     uint64_t gpuDedicatedTotalBytes = 0;
     uint64_t gpuSharedUsedBytes = 0;
     uint64_t gpuSharedTotalBytes = 0;
+    int32_t gpuTempC = 0;
+    bool gpuTempAvailable = false;
+    double gpuPowerWatts = 0.0;
+    bool gpuPowerAvailable = false;
+    uint32_t gpuFanPct = 0;
+    bool gpuFanAvailable = false;
 };
 
 struct TaskConnectionEntry {
@@ -273,6 +279,12 @@ private:
     void* m_pdhGpuCounter = nullptr;
     bool m_pdhGpuInitAttempted = false;
     bool m_pdhGpuPrimed = false;
+
+    // 动态加载的 NVIDIA NVML 句柄（系统显卡驱动自带 nvml.dll，零额外内核驱动）
+    HMODULE m_nvmlModule = nullptr;
+    void* m_nvmlDevice = nullptr;
+    bool m_nvmlInitAttempted = false;
+    bool m_nvmlInitialized = false;
 };
 
 }  // namespace tools3000::core

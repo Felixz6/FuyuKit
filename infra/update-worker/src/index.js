@@ -55,6 +55,7 @@ export const MODULE_CATALOG = Object.freeze({
   rb:  { since: 1, zh: '远程协助增强', en: 'Remote Boost' },
   fl:  { since: 1, zh: '文件占用解锁', en: 'File Locksmith' },
   pv:  { since: 1, zh: 'Picasa 图片查看器', en: 'Picasa Viewer' },
+  tm:  { since: 2, zh: '任务管理器', en: 'Task Manager' },
   // 窗口管理套件 (WindowKit) 8 大细分子模块开关（since: 2，按 c>=2 样本独立计算分母，零跨版本稀释）
   wm_sz:   { since: 2, parent: 'wm', zh: '屏幕分区停靠 (SnapZones)', en: 'SnapZones' },
   wm_ws:   { since: 2, parent: 'wm', zh: '工作区快照 (Workspaces)', en: 'Workspaces' },

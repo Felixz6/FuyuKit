@@ -83,13 +83,9 @@ const JELLY_SELECTOR = [
   '.tm-seg-btn',
   '.tm-action-btn',
   '.tm-perf-item',
-  '.tray-quick-tile',
-  '.tray-pill',
-  '.tray-footer-btn',
-  '.tray-header__admin-pill',
 ].join(',');
 
-const SPECULAR_SELECTOR = '.uikit-card, .plugins-domain-card, .history-card, .about-showcase-card, .about-story-card, .about-portal-card, .about-tech-details, .sidebar__item--active, .uikit-btn--secondary, .uikit-btn--primary, .tm-spark-card, .tm-perf-item, .tm-action-btn, .tray-quick-tile, .tray-pill--active';
+const SPECULAR_SELECTOR = '.uikit-card, .plugins-domain-card, .history-card, .about-showcase-card, .about-story-card, .about-portal-card, .about-tech-details, .sidebar__item--active, .uikit-btn--secondary, .uikit-btn--primary, .tm-spark-card, .tm-perf-item, .tm-action-btn';
 
 const BEAM_SELECTOR = [
   '.sidebar__item',
@@ -103,8 +99,6 @@ const BEAM_SELECTOR = [
   '.tm-seg-btn',
   '.tm-action-btn',
   '.tm-perf-item',
-  '.tray-quick-tile',
-  '.tray-pill',
 ].join(',');
 
 export function initLensMotion(): () => void {
