@@ -79,13 +79,9 @@ const JELLY_SELECTOR = [
   '.titlebar__pill-btn',
   '.plugins-page__filter-pill',
   '.activity-range-switch__btn',
-  '.clip-popup__pill',
-  '.clip-popup__win-btn',
-  '.clip-popup__action-btn',
-  '.clip-popup__quick-btn',
 ].join(',');
 
-const SPECULAR_SELECTOR = '.uikit-card, .plugins-domain-card, .history-card, .about-showcase-card, .about-story-card, .about-portal-card, .about-tech-details, .sidebar__item--active, .uikit-btn--secondary, .uikit-btn--primary, .clip-popup__item, .clip-popup__pill, .clip-popup__detail';
+const SPECULAR_SELECTOR = '.uikit-card, .plugins-domain-card, .history-card, .about-showcase-card, .about-story-card, .about-portal-card, .about-tech-details, .sidebar__item--active, .uikit-btn--secondary, .uikit-btn--primary';
 
 const BEAM_SELECTOR = [
   '.sidebar__item',
@@ -93,9 +89,6 @@ const BEAM_SELECTOR = [
   '.general-fm__seg-btn',
   '.general-theme-card',
   '.uikit-btn--primary',
-  '.clip-popup__pill',
-  '.clip-popup__item',
-  '.clip-popup__action-btn--primary',
 ].join(',');
 
 export function initLensMotion(): () => void {
