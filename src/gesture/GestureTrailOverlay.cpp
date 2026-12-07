@@ -2561,130 +2561,167 @@ void GestureTrailOverlay::drawTrailGeometryDirect(
 
     ensureStrokeStyleLocked();
 
-    if (points.size() >= 2 && m_d2dFactory) {
-        // 路径几何缓存：淡出高光脉冲、色态切换或静止刷新时 100% 复用已构建平滑贝塞尔 PathGeometry
-        const bool pathCacheHit =
-            m_smoothPathGeometry &&
-            m_cachedPathPointCount == points.size() &&
-            m_cachedPathOriginX == originX &&
-            m_cachedPathOriginY == originY &&
-            m_cachedPathFirstX == points.front().x &&
-            m_cachedPathFirstY == points.front().y &&
-            m_cachedPathLastX == points.back().x &&
-            m_cachedPathLastY == points.back().y;
+    const float origLineOp = lineBrush ? lineBrush->GetOpacity() : 1.0f;
+    const float origGlowOp = glowBrush ? glowBrush->GetOpacity() : 1.0f;
+    const float origHeadOp = headCoreBrush ? headCoreBrush->GetOpacity() : 1.0f;
 
-        ComPtr<ID2D1PathGeometry> linePath = pathCacheHit ? m_smoothPathGeometry : nullptr;
-        if (!linePath) {
-            ComPtr<ID2D1PathGeometry> rebuilt;
-            if (SUCCEEDED(m_d2dFactory->CreatePathGeometry(rebuilt.GetAddressOf())) && rebuilt) {
-                ComPtr<ID2D1GeometrySink> sink;
-                if (SUCCEEDED(rebuilt->Open(sink.GetAddressOf())) && sink) {
-                    sink->BeginFigure(getPt(0), D2D1_FIGURE_BEGIN_HOLLOW);
-                    if (points.size() == 2) {
-                        sink->AddLine(getPt(1));
-                    } else {
-                        // C1 连续二次贝塞尔中点平滑算法 (Smooth Quadratic Bezier Spline)
-                        const D2D1_POINT_2F p0 = getPt(0);
-                        const D2D1_POINT_2F p1 = getPt(1);
-                        sink->AddLine(D2D1::Point2F((p0.x + p1.x) * 0.5f, (p0.y + p1.y) * 0.5f));
-                        for (size_t i = 1; i < points.size() - 1; ++i) {
-                            const D2D1_POINT_2F pi = getPt(i);
-                            const D2D1_POINT_2F pi1 = getPt(i + 1);
-                            const D2D1_POINT_2F mid = D2D1::Point2F((pi.x + pi1.x) * 0.5f, (pi.y + pi1.y) * 0.5f);
-                            sink->AddQuadraticBezier(D2D1::QuadraticBezierSegment(pi, mid));
-                        }
-                        sink->AddLine(getPt(points.size() - 1));
-                    }
-                    sink->EndFigure(D2D1_FIGURE_END_OPEN);
-                    if (SUCCEEDED(sink->Close())) {
-                        linePath = rebuilt;
-                        m_smoothPathGeometry = rebuilt;
-                        m_cachedPathPointCount = points.size();
-                        m_cachedPathOriginX = originX;
-                        m_cachedPathOriginY = originY;
-                        m_cachedPathFirstX = points.front().x;
-                        m_cachedPathFirstY = points.front().y;
-                        m_cachedPathLastX = points.back().x;
-                        m_cachedPathLastY = points.back().y;
-                    }
-                }
-            }
+    // 确定性伪随机哈希 [0, 1]，确保星尘沿轨迹自然分布且帧间稳定不乱跳
+    auto hash01 = [](uint32_t seed) noexcept -> float {
+        seed ^= seed >> 16;
+        seed *= 0x7feb352du;
+        seed ^= seed >> 15;
+        seed *= 0x846ca68bu;
+        seed ^= seed >> 16;
+        return static_cast<float>(seed & 0x00FFFFFFu) / 16777215.0f;
+    };
+
+    // 绘制精致四芒星 (4-Point Sparkle Star)
+    auto drawSparkleStar = [&](D2D1_POINT_2F center, float armLen, float alpha, bool warmTint) {
+        if (alpha <= 0.02f) return;
+        if (glowBrush) {
+            glowBrush->SetOpacity((std::min)(1.0f, alpha * 0.38f));
+            rt->FillEllipse(D2D1::Ellipse(center, armLen * 0.72f, armLen * 0.72f), glowBrush);
         }
+        ID2D1SolidColorBrush* rayBrush = (warmTint && lineBrush) ? lineBrush : (headCoreBrush ? headCoreBrush : lineBrush);
+        if (rayBrush) {
+            const float strokeW = (std::max)(1.0f, armLen * 0.22f);
+            rayBrush->SetOpacity((std::min)(1.0f, alpha));
+            rt->DrawLine(
+                D2D1::Point2F(center.x - armLen, center.y),
+                D2D1::Point2F(center.x + armLen, center.y),
+                rayBrush, strokeW, m_strokeStyle.Get());
+            rt->DrawLine(
+                D2D1::Point2F(center.x, center.y - armLen),
+                D2D1::Point2F(center.x, center.y + armLen),
+                rayBrush, strokeW, m_strokeStyle.Get());
+            // 斜向短星芒增强星光层次
+            const float diag = armLen * 0.42f;
+            rayBrush->SetOpacity((std::min)(1.0f, alpha * 0.55f));
+            rt->DrawLine(
+                D2D1::Point2F(center.x - diag, center.y - diag),
+                D2D1::Point2F(center.x + diag, center.y + diag),
+                rayBrush, strokeW * 0.72f, m_strokeStyle.Get());
+            rt->DrawLine(
+                D2D1::Point2F(center.x - diag, center.y + diag),
+                D2D1::Point2F(center.x + diag, center.y - diag),
+                rayBrush, strokeW * 0.72f, m_strokeStyle.Get());
+        }
+        if (headCoreBrush) {
+            headCoreBrush->SetOpacity((std::min)(1.0f, alpha));
+            rt->FillEllipse(D2D1::Ellipse(center, (std::max)(1.1f, armLen * 0.24f), (std::max)(1.1f, armLen * 0.24f)), headCoreBrush);
+        }
+    };
 
-        if (linePath) {
-            const float coreW = (std::max)(m_style.lineWidth * m_dpiScale, 4.0f);
-            const float outlineW = clampTrailOutlineWidth(m_style.outlineWidth) * m_dpiScale;
-            const float whiteW = trailOutlineWidenWidth(coreW, outlineW);
-            if (whiteW > 0.0f && outlineBrush) {
-                rt->DrawGeometry(linePath.Get(), outlineBrush, whiteW, m_strokeStyle.Get());
-                if (glowBrush) {
-                    glowBrush->SetOpacity(0.22f * fadeAlpha);
-                    rt->DrawGeometry(linePath.Get(), glowBrush, coreW * 1.35f, m_strokeStyle.Get());
-                }
-            } else if (glowBrush) {
-                glowBrush->SetOpacity(0.28f * fadeAlpha);
-                rt->DrawGeometry(linePath.Get(), glowBrush, coreW * 2.4f, m_strokeStyle.Get());
+    const float timeSec = static_cast<float>(GetTickCount64() % 100000ULL) * 0.001f;
+    const float coreW = (std::max)(m_style.lineWidth * m_dpiScale, 4.0f);
+
+    if (points.size() >= 2) {
+        const size_t n = points.size();
+        const float invSeg = 1.0f / static_cast<float>(n - 1);
+
+        // 1. 渐细流星拖尾 (Tapered Comet Ribbon：尾端纤细半透 -> 头部饱满晶亮)
+        for (size_t i = 0; i + 1 < n; ++i) {
+            const D2D1_POINT_2F p0 = getPt(i);
+            const D2D1_POINT_2F p1 = getPt(i + 1);
+            const float t = (static_cast<float>(i) + 0.5f) * invSeg;
+            const float tPow = t * t;
+
+            // 外层星云柔光
+            if (glowBrush) {
+                glowBrush->SetOpacity((0.04f + 0.24f * tPow) * fadeAlpha);
+                rt->DrawLine(p0, p1, glowBrush, coreW * (0.75f + 2.15f * t), m_strokeStyle.Get());
             }
+            // 中层主题色渐细光带
             if (lineBrush) {
-                rt->DrawGeometry(linePath.Get(), lineBrush, coreW, m_strokeStyle.Get());
+                lineBrush->SetOpacity((0.12f + 0.86f * t) * fadeAlpha);
+                rt->DrawLine(p0, p1, lineBrush, coreW * (0.20f + 0.85f * tPow), m_strokeStyle.Get());
+            }
+            // 内层高亮纯白流星丝芯
+            if (headCoreBrush && t > 0.18f) {
+                const float coreT = (t - 0.18f) / 0.82f;
+                headCoreBrush->SetOpacity((0.18f + 0.72f * coreT) * fadeAlpha);
+                rt->DrawLine(p0, p1, headCoreBrush, coreW * (0.12f + 0.30f * coreT), m_strokeStyle.Get());
             }
         }
 
-        // 起点圆头笔刷与发光增强 (Start Cap & Glow)，彻底消除起点平整直角裁切
-        const float startR = (std::max)(m_style.lineWidth * m_dpiScale * 0.55f, 3.0f);
-        const float outlineW = clampTrailOutlineWidth(m_style.outlineWidth) * m_dpiScale;
+        // 2. 沿轨迹飘散闪烁的星星点点与精致四芒星 (Twinkling Stardust & Sparkles)
+        const float stepPx = 12.5f * m_dpiScale;
+        float accumDist = 0.0f;
+        uint32_t starIdx = 0;
+        for (size_t i = 0; i + 1 < n; ++i) {
+            const D2D1_POINT_2F p0 = getPt(i);
+            const D2D1_POINT_2F p1 = getPt(i + 1);
+            const float dx = p1.x - p0.x;
+            const float dy = p1.y - p0.y;
+            const float segLen = std::hypot(dx, dy);
+            if (segLen < 0.5f) continue;
+
+            const float nx = -dy / segLen;
+            const float ny = dx / segLen;
+            float cursor = stepPx - accumDist;
+            while (cursor <= segLen) {
+                const float frac = cursor / segLen;
+                const float t = (static_cast<float>(i) + frac) * invSeg;
+                const uint32_t seed = (starIdx + 1u) * 2654435761u ^ static_cast<uint32_t>(i * 97u + 13u);
+
+                const float side = (hash01(seed) * 2.0f - 1.0f);
+                // 尾部略微向外飘散，头部紧贴流星主体
+                const float spread = (3.5f + (1.0f - t) * 9.5f) * m_dpiScale;
+                const float offset = side * spread;
+                const D2D1_POINT_2F sp = D2D1::Point2F(
+                    p0.x + dx * frac + nx * offset,
+                    p0.y + dy * frac + ny * offset);
+
+                const float phase = hash01(seed ^ 0xA511E9B3u) * 6.283185f;
+                const float twinkle = 0.52f + 0.48f * std::sin(timeSec * 8.5f + phase);
+                const float starAlpha = (0.28f + 0.72f * t) * twinkle * fadeAlpha;
+                const bool isFourPoint = (starIdx % 3u == 0u);
+
+                if (isFourPoint) {
+                    const float arm = (3.6f + hash01(seed ^ 0x517CC1B7u) * 3.4f) * m_dpiScale * (0.65f + 0.35f * t);
+                    drawSparkleStar(sp, arm, starAlpha, (starIdx % 2u) == 0u);
+                } else {
+                    const float dotR = (1.1f + hash01(seed ^ 0x9E3779B9u) * 1.6f) * m_dpiScale;
+                    if (glowBrush) {
+                        glowBrush->SetOpacity(starAlpha * 0.35f);
+                        rt->FillEllipse(D2D1::Ellipse(sp, dotR * 2.2f, dotR * 2.2f), glowBrush);
+                    }
+                    ID2D1SolidColorBrush* dotBrush = ((starIdx % 2u) == 0u && headCoreBrush) ? headCoreBrush : lineBrush;
+                    if (dotBrush) {
+                        dotBrush->SetOpacity(starAlpha);
+                        rt->FillEllipse(D2D1::Ellipse(sp, dotR, dotR), dotBrush);
+                    }
+                }
+
+                ++starIdx;
+                cursor += stepPx;
+            }
+            accumDist = segLen - (cursor - stepPx);
+        }
+
+        // 3. 终点头部流星晶核与星芒 (Comet Head Sparkle)
+        const D2D1_POINT_2F headPt = getPt(n - 1);
+        const float headR = (std::max)(coreW * 0.62f, 3.2f);
         if (glowBrush) {
-            glowBrush->SetOpacity(0.25f * fadeAlpha);
-            rt->FillEllipse(
-                D2D1::Ellipse(getPt(0), startR * 2.2f, startR * 2.2f),
-                glowBrush);
+            glowBrush->SetOpacity(0.42f * fadeAlpha);
+            rt->FillEllipse(D2D1::Ellipse(headPt, headR * 2.6f, headR * 2.6f), glowBrush);
         }
-        if (outlineBrush && outlineW > 0.0f) {
-            rt->FillEllipse(
-                D2D1::Ellipse(getPt(0), startR + outlineW, startR + outlineW),
-                outlineBrush);
-        }
-        if (lineBrush) {
-            rt->FillEllipse(
-                D2D1::Ellipse(getPt(0), startR, startR),
-                lineBrush);
-        }
-
-        // 终点头部能量晶体 (End Head Crystal)
-        ID2D1SolidColorBrush* activeHead = (isRecognized || points.size() < 4)
-            ? headCoreBrush
-            : lineBrush;
-        if (activeHead) {
-            const float headR = (std::max)(m_style.lineWidth * m_dpiScale * 0.55f, 3.0f);
-            if (outlineBrush && outlineW > 0.0f) {
-                rt->FillEllipse(
-                    D2D1::Ellipse(getPt(points.size() - 1), headR + outlineW, headR + outlineW),
-                    outlineBrush);
-            }
-            rt->FillEllipse(
-                D2D1::Ellipse(getPt(points.size() - 1), headR, headR), activeHead);
-        }
+        drawSparkleStar(headPt, headR * 2.1f, 0.96f * fadeAlpha, !isRecognized);
     } else if (points.size() == 1) {
-        // 单点起始能量点渲染：按下瞬间即刻呈现圆润微光，杜绝白板延迟与直角切面
-        const float startR = (std::max)(m_style.lineWidth * m_dpiScale * 0.55f, 3.0f);
-        const float outlineW = clampTrailOutlineWidth(m_style.outlineWidth) * m_dpiScale;
+        // 单点起始星芒：按下瞬间即刻浮现柔和星光点
+        const D2D1_POINT_2F p0 = getPt(0);
+        const float startR = (std::max)(coreW * 0.60f, 3.2f);
         if (glowBrush) {
-            glowBrush->SetOpacity(0.28f * fadeAlpha);
-            rt->FillEllipse(
-                D2D1::Ellipse(getPt(0), startR * 2.2f, startR * 2.2f),
-                glowBrush);
+            glowBrush->SetOpacity(0.36f * fadeAlpha);
+            rt->FillEllipse(D2D1::Ellipse(p0, startR * 2.4f, startR * 2.4f), glowBrush);
         }
-        if (outlineBrush && outlineW > 0.0f) {
-            rt->FillEllipse(
-                D2D1::Ellipse(getPt(0), startR + outlineW, startR + outlineW),
-                outlineBrush);
-        }
-        if (lineBrush) {
-            rt->FillEllipse(
-                D2D1::Ellipse(getPt(0), startR, startR),
-                lineBrush);
-        }
+        drawSparkleStar(p0, startR * 1.9f, 0.92f * fadeAlpha, false);
     }
+
+    if (lineBrush) lineBrush->SetOpacity(origLineOp);
+    if (glowBrush) glowBrush->SetOpacity(origGlowOp);
+    if (headCoreBrush) headCoreBrush->SetOpacity(origHeadOp);
+    (void)outlineBrush;
 }
 
 void GestureTrailOverlay::drawTrailGeometry(ID2D1RenderTarget* rt,
