@@ -882,8 +882,8 @@ export default function TrayApp() {
       <div ref={headerRef} className="tray-header-dock">
         <div className="tray-header">
           <div className="tray-header__brand">
-            <Tools3000Bolt size={16} colorVariant />
-            <span className="tray-header__title">{t('tray.brandName', 'Tools3000')}</span>
+            <Tools3000Bolt size={20} colorVariant />
+            <span className="tray-header__title">{t('tray.brandName', 'FuyuKit')}</span>
             <button
               type="button"
               role="menuitem"

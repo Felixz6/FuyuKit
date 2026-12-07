@@ -1,4 +1,5 @@
 #include "ui/FileLocksmithWindow.h"
+#include "ui/NativeUiHost.h"
 #include "core/config/ConfigManager.h"
 #include "core/i18n/UiI18n.h"
 #include "core/utils/DWriteFontUtils.h"
@@ -122,7 +123,7 @@ public:
         const int x = work.left + (work.right - work.left - w) / 2;
         const int y = work.top + (work.bottom - work.top - h) / 2;
 
-        const std::wstring title = tools3000::core::trW(L"文件占用解锁 - Tools3000", L"File Locksmith - Tools3000");
+        const std::wstring title = tools3000::core::trW(L"文件占用解锁 - FuyuKit", L"File Locksmith - FuyuKit");
         m_hwnd = CreateWindowExW(
             WS_EX_APPWINDOW,
             kLocksmithWindowClass,
@@ -573,7 +574,7 @@ int runFileLocksmithWindow(HINSTANCE hInstance, const std::wstring& targetPath) 
     tools3000::core::UiI18n::setConfiguredLanguage(
         tools3000::core::ConfigManager::instance().get<std::string>("/general/language", "auto"));
     int code = 0;
-    {
+    if (!NativeUiHost::instance().runFileLocksmithBlocking(targetPath, code)) {
         FileLocksmithDialog dlg(targetPath);
         code = dlg.run(hInstance ? hInstance : GetModuleHandleW(nullptr));
     }

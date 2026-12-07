@@ -310,17 +310,17 @@ void TrayIcon::applyResolvedIconAndTooltipLocked() {
         const std::wstring verW = tools3000::core::WinUtils::utf8ToWstring(m_updateLatestVersion);
         if (verW.empty()) {
             tip = m_updateReadyToInstall
-                ? tools3000::core::trW(L"Tools3000 — 新版本已下载就绪，点击安装", L"Tools3000 - Update ready to install")
-                : tools3000::core::trW(L"Tools3000 — 发现新版本可更新", L"Tools3000 - Update available");
+                ? tools3000::core::trW(L"FuyuKit — 新版本已下载就绪，点击安装", L"FuyuKit - Update ready to install")
+                : tools3000::core::trW(L"FuyuKit — 发现新版本可更新", L"FuyuKit - Update available");
         } else {
             tip = m_updateReadyToInstall
-                ? tools3000::core::trFmtW(L"Tools3000 — 新版本 {0} 已就绪，点击安装", L"Tools3000 - Update {0} ready to install", {verW})
-                : tools3000::core::trFmtW(L"Tools3000 — 发现新版本 {0}，右键查看更新", L"Tools3000 - Update {0} available", {verW});
+                ? tools3000::core::trFmtW(L"FuyuKit — 新版本 {0} 已就绪，点击安装", L"FuyuKit - Update {0} ready to install", {verW})
+                : tools3000::core::trFmtW(L"FuyuKit — 发现新版本 {0}，右键查看更新", L"FuyuKit - Update {0} available", {verW});
         }
     } else if (m_gesturePaused.load(std::memory_order_acquire)) {
-        tip = tools3000::core::trW(L"Tools3000 — 手势已暂停", L"Tools3000 - Gesture Paused");
+        tip = tools3000::core::trW(L"FuyuKit — 手势已暂停", L"FuyuKit - Gesture Paused");
     } else {
-        tip = tools3000::core::trW(L"Tools3000 — 桌面效率工具", L"Tools3000 - Desktop Utility");
+        tip = tools3000::core::trW(L"FuyuKit — 桌面效率工具", L"FuyuKit - Desktop Utility");
     }
     wcsncpy_s(m_nid.szTip, tip.c_str(), _TRUNCATE);
 
@@ -399,9 +399,9 @@ bool TrayIcon::create(HWND hwnd, HICON icon) {
     m_nid.hIcon = m_icon;
 
     if (m_gesturePaused.load(std::memory_order_acquire)) {
-        wcsncpy_s(m_nid.szTip, tools3000::core::trWCstr(L"Tools3000 — 手势已暂停", L"Tools3000 - Gesture Paused"), _TRUNCATE);
+        wcsncpy_s(m_nid.szTip, tools3000::core::trWCstr(L"FuyuKit — 手势已暂停", L"FuyuKit - Gesture Paused"), _TRUNCATE);
     } else {
-        wcsncpy_s(m_nid.szTip, tools3000::core::trWCstr(L"Tools3000 — 桌面效率工具", L"Tools3000 - Desktop Utility"), _TRUNCATE);
+        wcsncpy_s(m_nid.szTip, tools3000::core::trWCstr(L"FuyuKit — 桌面效率工具", L"FuyuKit - Desktop Utility"), _TRUNCATE);
     }
 
     m_nid.cbSize = sizeof(NOTIFYICONDATAW);
@@ -973,7 +973,7 @@ void TrayIcon::showNativeContextMenu(POINT pt) {
                     tools3000::core::trWCstr(L"以管理员身份重启", L"Restart as Administrator"));
     }
     AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(hMenu, MF_STRING, static_cast<UINT_PTR>(TrayMenuId::Exit), tools3000::core::trWCstr(L"退出 Tools3000", L"Exit Tools3000"));
+    AppendMenuW(hMenu, MF_STRING, static_cast<UINT_PTR>(TrayMenuId::Exit), tools3000::core::trWCstr(L"退出 FuyuKit", L"Exit FuyuKit"));
 
     LOG_INFO("呼出 Windows 原生托盘快捷菜单 (自愈降级/Shift直通管线)");
     SetForegroundWindow(m_hwnd);

@@ -2278,7 +2278,7 @@ bool QuickLookWindow::createWindow(HINSTANCE hInstance) {
     m_hwnd = CreateWindowExW(
         WS_EX_APPWINDOW | WS_EX_TOPMOST,
         QUICKLOOK_WINDOW_CLASS,
-        L"Tools3000 QuickLook",
+        L"FuyuKit QuickLook",
         WS_POPUP | WS_THICKFRAME | WS_CLIPCHILDREN | WS_CLIPSIBLINGS,
         x, y, targetW, targetH,
         nullptr, nullptr, hInstance, this

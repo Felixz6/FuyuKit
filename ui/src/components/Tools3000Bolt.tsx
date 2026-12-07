@@ -48,23 +48,25 @@ export const LogoGlyph: FC<LogoGlyphProps> = ({
       aria-hidden="true"
       {...props}
     >
-      {/* 1. 基础轮廓体 (Base Ribbon Body) */}
+      {/* 1. 左上樱花粉玻璃棱面 (Sakura Pink Glass Prism Facet) */}
       <path
-        d="M3 11L48 3L61 15L43 23L39 56L23 62L27 27L5 30Z"
-        fill={isColor ? '#F15B42' : fill}
-        fillOpacity={isColor ? 1 : 0.88}
+        d="M14 14C14 9.58 17.58 6 22 6H36C40.42 6 44 9.58 44 14V28C44 32.42 40.42 36 36 36H22C17.58 36 14 32.42 14 28V14Z"
+        transform="rotate(-14 29 21)"
+        fill={isColor ? '#F28EB6' : fill}
+        fillOpacity={isColor ? 0.92 : 0.88}
       />
-      {/* 2. 顶部折叠受光高亮切面 (Top Ribbon Highlight Facet) */}
+      {/* 2. 右下冬川冰蓝玻璃棱面 (Glacier Ice-Blue Glass Prism Facet) */}
       <path
-        d="M3 11L48 3L61 15L16 23Z"
-        fill={isColor ? '#FF8B62' : fill}
-        fillOpacity={isColor ? 1 : 1.0}
+        d="M22 26C22 21.58 25.58 18 30 18H44C48.42 18 52 21.58 52 26V40C52 44.42 48.42 48 44 48H30C25.58 48 22 44.42 22 40V26Z"
+        transform="rotate(14 37 33)"
+        fill={isColor ? '#76C2FF' : fill}
+        fillOpacity={isColor ? 0.88 : 0.72}
       />
-      {/* 3. 竖干折叠阴影切面 (Stem Ribbon Shadow Facet) */}
+      {/* 3. 中央折射光菱高光核心 (Center Luminous Refraction Diamond) */}
       <path
-        d="M27 27L43 23L39 56L23 62Z"
-        fill={isColor ? '#D64132' : fill}
-        fillOpacity={isColor ? 1 : 0.72}
+        d="M32 17L42 31L32 45L22 31Z"
+        fill={isColor ? '#FFFFFF' : fill}
+        fillOpacity={isColor ? 0.86 : 1.0}
       />
     </svg>
   );

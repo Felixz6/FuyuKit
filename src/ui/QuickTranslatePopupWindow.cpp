@@ -3,6 +3,9 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 #include "ui/QuickTranslatePopupWindow.h"
+#include "ui/NativeUiHost.h"
+#include "core/utils/DpiUtils.h"
+#include <nlohmann/json.hpp>
 
 #include "core/config/ConfigManager.h"
 #include "core/events/EventBus.h"
@@ -828,7 +831,7 @@ void QuickTranslatePopupWindow::ensureWindowCreated() {
     HWND hwnd = CreateWindowExW(
         WS_EX_TOPMOST | WS_EX_TOOLWINDOW,
         kPopupClassName,
-        L"Tools3000 Quick Translate",
+        L"FuyuKit Quick Translate",
         WS_POPUP | WS_CLIPCHILDREN | WS_CLIPSIBLINGS,
         0, 0, 468, 220,
         m_helperOwnerHwnd,
@@ -1138,11 +1141,11 @@ void QuickTranslatePopupWindow::presentLoadingOnUiThread(
     if (m_shuttingDown.load(std::memory_order_acquire)) return;
     if (requestId < m_activeUiRequestId) return;
 
-    ensureWindowCreated();
-    HWND hwnd = m_hwnd.load(std::memory_order_acquire);
-    if (!hwnd || !IsWindow(hwnd)) return;
+    const bool useNativeSlint = NativeUiHost::instance().isAvailable();
+    const bool wasVisible = useNativeSlint
+        ? NativeUiHost::instance().isQuickTranslateVisible()
+        : (m_hwnd.load(std::memory_order_acquire) && IsWindowVisible(m_hwnd.load(std::memory_order_acquire)) != FALSE);
 
-    const bool wasVisible = (IsWindowVisible(hwnd) != FALSE);
     m_activeUiRequestId = requestId;
     m_sourceTextUtf8 = sourceText;
     m_translatedTextUtf8.clear();
@@ -1164,6 +1167,67 @@ void QuickTranslatePopupWindow::presentLoadingOnUiThread(
     m_anchorPt = anchorPt;
     m_state.store(PopupState::Loading, std::memory_order_release);
 
+    if (useNativeSlint) {
+        NativeUiHost::instance().setQuickTranslateActionHandler(
+            [this](const std::string& type, const std::string& arg) {
+                if (type == "selectSourceLang") {
+                    applyLanguageSelection(arg.empty() ? "auto" : arg, m_targetLangPref, false);
+                } else if (type == "selectTargetLang") {
+                    applyLanguageSelection(m_sourceLangPref, arg.empty() ? "auto" : arg, false);
+                } else if (type == "swapLanguages") {
+                    swapLanguages();
+                } else if (type == "copyResult") {
+                    copyTranslationToClipboard();
+                } else if (type == "retry") {
+                    triggerRetry();
+                } else if (type == "pinChanged") {
+                    m_pinned = (arg == "1");
+                } else if (type == "openSettings") {
+                    if (!m_pinned) {
+                        hide();
+                    }
+                    tools3000::core::EventBus::instance().publish(
+                        tools3000::core::ActionOpenTranslateSettingsEvent{});
+                } else if (type == "hidden") {
+                    m_state.store(PopupState::Hidden, std::memory_order_release);
+                    m_pinned = false;
+                }
+            });
+        const bool zh = tools3000::core::isUiLanguageChinese();
+        HMONITOR mon = MonitorFromPoint(anchorPt, MONITOR_DEFAULTTONEAREST);
+        MONITORINFO mi{};
+        mi.cbSize = sizeof(mi);
+        GetMonitorInfoW(mon, &mi);
+        const UINT dpi = tools3000::core::dpi::effectiveDpiForMonitor(mon);
+        nlohmann::json st = {
+            {"state", "loading"},
+            {"fromClipboard", m_fromClipboard},
+            {"pinned", m_pinned},
+            {"sourceLangLabel", formatLanguagePillLabel(m_sourceLangPref, zh, false, m_detectedSourceLang)},
+            {"targetLangLabel", formatLanguagePillLabel(m_targetLangPref == "auto" ? m_effectiveTargetLang : m_targetLangPref, zh, m_targetLangPref == "auto")},
+            {"sourceText", m_sourceTextUtf8},
+            {"translatedText", ""},
+            {"loadingStageText", m_loadingStageTextUtf8},
+            {"errorText", ""},
+            {"providerLabel", m_providerLabelUtf8},
+            {"providerDetail", ""},
+            {"anchorX", anchorPt.x},
+            {"anchorY", anchorPt.y},
+            {"workLeft", mi.rcWork.left},
+            {"workTop", mi.rcWork.top},
+            {"workRight", mi.rcWork.right},
+            {"workBottom", mi.rcWork.bottom},
+            {"dpi", dpi},
+            {"reposition", !wasVisible},
+        };
+        NativeUiHost::instance().presentQuickTranslate(st.dump());
+        return;
+    }
+
+    ensureWindowCreated();
+    HWND hwnd = m_hwnd.load(std::memory_order_acquire);
+    if (!hwnd || !IsWindow(hwnd)) return;
+
     // 浮窗当前已可见（例如原地切换目标语种/互译/重试）时保持当前位置不跳动
     const bool shouldReposition = !wasVisible;
     rebuildTextFormats();
@@ -1180,13 +1244,32 @@ void QuickTranslatePopupWindow::updateLoadingStageOnUiThread(
     if (m_shuttingDown.load(std::memory_order_acquire)) return;
     if (requestId != m_activeUiRequestId) return;
     if (m_state.load(std::memory_order_acquire) != PopupState::Loading) return;
-    HWND hwnd = m_hwnd.load(std::memory_order_acquire);
-    if (!hwnd || !IsWindow(hwnd) || !IsWindowVisible(hwnd)) return;
-
     m_loadingStageTextUtf8 = stageTextUtf8;
     if (!updatedProviderLabel.empty()) {
         m_providerLabelUtf8 = updatedProviderLabel;
     }
+    if (NativeUiHost::instance().isAvailable()) {
+        const bool zh = tools3000::core::isUiLanguageChinese();
+        nlohmann::json st = {
+            {"state", "loading"},
+            {"fromClipboard", m_fromClipboard},
+            {"pinned", m_pinned},
+            {"sourceLangLabel", formatLanguagePillLabel(m_sourceLangPref, zh, false, m_detectedSourceLang)},
+            {"targetLangLabel", formatLanguagePillLabel(m_targetLangPref == "auto" ? m_effectiveTargetLang : m_targetLangPref, zh, m_targetLangPref == "auto")},
+            {"sourceText", m_sourceTextUtf8},
+            {"translatedText", ""},
+            {"loadingStageText", m_loadingStageTextUtf8},
+            {"errorText", ""},
+            {"providerLabel", m_providerLabelUtf8},
+            {"providerDetail", ""},
+            {"reposition", false},
+        };
+        NativeUiHost::instance().presentQuickTranslate(st.dump());
+        return;
+    }
+    HWND hwnd = m_hwnd.load(std::memory_order_acquire);
+    if (!hwnd || !IsWindow(hwnd) || !IsWindowVisible(hwnd)) return;
+
     rebuildLayoutsAndResize(false);
     render();
 }
@@ -1200,12 +1283,8 @@ void QuickTranslatePopupWindow::presentResultOnUiThread(
     const std::string& providerDetail) {
     if (m_shuttingDown.load(std::memory_order_acquire)) return;
     if (requestId != m_activeUiRequestId) return;
-    HWND hwnd = m_hwnd.load(std::memory_order_acquire);
-    if (!hwnd || !IsWindow(hwnd) || m_state.load(std::memory_order_acquire) == PopupState::Hidden) {
-        return;
-    }
+    if (m_state.load(std::memory_order_acquire) == PopupState::Hidden) return;
 
-    KillTimer(hwnd, kTimerLoadingAnim);
     m_translatedTextUtf8 = translatedText;
     m_errorTextUtf8.clear();
     if (!detectedSourceLang.empty()) {
@@ -1219,6 +1298,29 @@ void QuickTranslatePopupWindow::presentResultOnUiThread(
     m_scrollY = 0.0f;
     m_state.store(PopupState::Ready, std::memory_order_release);
 
+    if (NativeUiHost::instance().isAvailable()) {
+        const bool zh = tools3000::core::isUiLanguageChinese();
+        nlohmann::json st = {
+            {"state", "ready"},
+            {"fromClipboard", m_fromClipboard},
+            {"pinned", m_pinned},
+            {"sourceLangLabel", formatLanguagePillLabel(m_sourceLangPref, zh, false, m_detectedSourceLang)},
+            {"targetLangLabel", formatLanguagePillLabel(m_targetLangPref == "auto" ? m_effectiveTargetLang : m_targetLangPref, zh, m_targetLangPref == "auto")},
+            {"sourceText", m_sourceTextUtf8},
+            {"translatedText", m_translatedTextUtf8},
+            {"loadingStageText", ""},
+            {"errorText", ""},
+            {"providerLabel", m_providerLabelUtf8},
+            {"providerDetail", m_providerDetailUtf8},
+            {"reposition", false},
+        };
+        NativeUiHost::instance().presentQuickTranslate(st.dump());
+        return;
+    }
+
+    HWND hwnd = m_hwnd.load(std::memory_order_acquire);
+    if (!hwnd || !IsWindow(hwnd)) return;
+    KillTimer(hwnd, kTimerLoadingAnim);
     rebuildLayoutsAndResize(false);
     render();
 }
@@ -1229,23 +1331,46 @@ void QuickTranslatePopupWindow::presentErrorOnUiThread(
     const std::string& providerLabel) {
     if (m_shuttingDown.load(std::memory_order_acquire)) return;
     if (requestId != m_activeUiRequestId) return;
-    HWND hwnd = m_hwnd.load(std::memory_order_acquire);
-    if (!hwnd || !IsWindow(hwnd) || m_state.load(std::memory_order_acquire) == PopupState::Hidden) {
-        return;
-    }
+    if (m_state.load(std::memory_order_acquire) == PopupState::Hidden) return;
 
-    KillTimer(hwnd, kTimerLoadingAnim);
     m_errorTextUtf8 = errorMessage;
     m_providerLabelUtf8 = providerLabel;
     m_providerDetailUtf8.clear();
     m_scrollY = 0.0f;
     m_state.store(PopupState::Error, std::memory_order_release);
 
+    if (NativeUiHost::instance().isAvailable()) {
+        const bool zh = tools3000::core::isUiLanguageChinese();
+        nlohmann::json st = {
+            {"state", "error"},
+            {"fromClipboard", m_fromClipboard},
+            {"pinned", m_pinned},
+            {"sourceLangLabel", formatLanguagePillLabel(m_sourceLangPref, zh, false, m_detectedSourceLang)},
+            {"targetLangLabel", formatLanguagePillLabel(m_targetLangPref == "auto" ? m_effectiveTargetLang : m_targetLangPref, zh, m_targetLangPref == "auto")},
+            {"sourceText", m_sourceTextUtf8},
+            {"translatedText", ""},
+            {"loadingStageText", ""},
+            {"errorText", m_errorTextUtf8},
+            {"providerLabel", m_providerLabelUtf8},
+            {"providerDetail", ""},
+            {"reposition", false},
+        };
+        NativeUiHost::instance().presentQuickTranslate(st.dump());
+        return;
+    }
+
+    HWND hwnd = m_hwnd.load(std::memory_order_acquire);
+    if (!hwnd || !IsWindow(hwnd)) return;
+    KillTimer(hwnd, kTimerLoadingAnim);
     rebuildLayoutsAndResize(false);
     render();
 }
 
 void QuickTranslatePopupWindow::reloadTheme() {
+    if (NativeUiHost::instance().isAvailable()) {
+        NativeUiHost::instance().syncAppearance();
+        return;
+    }
     HWND hwnd = m_hwnd.load(std::memory_order_acquire);
     if (hwnd && IsWindow(hwnd) && IsWindowVisible(hwnd)) {
         rebuildTextFormats();
@@ -1265,6 +1390,9 @@ void QuickTranslatePopupWindow::hide() {
     m_copiedFeedbackActive = false;
     m_hoveredButton = HitButton::None;
     m_providerDetailUtf8.clear();
+    if (NativeUiHost::instance().isAvailable()) {
+        NativeUiHost::instance().hideQuickTranslate();
+    }
     if (HWND hwnd = m_hwnd.load(std::memory_order_acquire); hwnd && IsWindow(hwnd)) {
         KillTimer(hwnd, kTimerLoadingAnim);
         KillTimer(hwnd, kTimerCopyReset);
@@ -1276,6 +1404,9 @@ void QuickTranslatePopupWindow::hide() {
 }
 
 bool QuickTranslatePopupWindow::isVisible() const noexcept {
+    if (NativeUiHost::instance().isAvailable()) {
+        return NativeUiHost::instance().isQuickTranslateVisible();
+    }
     HWND hwnd = m_hwnd.load(std::memory_order_acquire);
     return hwnd && IsWindow(hwnd) && IsWindowVisible(hwnd) != FALSE;
 }

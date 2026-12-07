@@ -43,9 +43,9 @@ describe('LogoGlyph & Tools3000Bolt Component', () => {
     const { container } = render(<LogoGlyph colorVariant={true} />);
     const paths = container.querySelectorAll('path');
     expect(paths.length).toBe(3);
-    expect(paths[0]?.getAttribute('fill')).toBe('#F15B42');
-    expect(paths[1]?.getAttribute('fill')).toBe('#FF8B62');
-    expect(paths[2]?.getAttribute('fill')).toBe('#D64132');
+    expect(paths[0]?.getAttribute('fill')).toBe('#F28EB6');
+    expect(paths[1]?.getAttribute('fill')).toBe('#76C2FF');
+    expect(paths[2]?.getAttribute('fill')).toBe('#FFFFFF');
   });
 
   it('supports themeAdaptive mode with adaptive className and data attributes', () => {

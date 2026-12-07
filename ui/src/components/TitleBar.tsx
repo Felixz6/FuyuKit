@@ -322,9 +322,9 @@ export const TitleBar: FC<TitleBarProps> = ({
       {/* ── 左侧品牌标识与标题 ────────────────────────────────────── */}
       <div className="titlebar__brand">
         <span className="titlebar__logo">
-          <LogoGlyph size={16} colorVariant />
+          <LogoGlyph size={20} colorVariant />
         </span>
-        <span className="titlebar__title">{t('app.title', 'Tools3000')}</span>
+        <span className="titlebar__title">{t('app.title', 'FuyuKit')}</span>
         {isElevated && (
           <span className="titlebar__admin-badge" title={t('sidebar.adminTitle', 'Running as Administrator')}>
             {t('sidebar.adminBadge', 'Admin')}

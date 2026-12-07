@@ -119,8 +119,8 @@ void SettingsWindow::show(HINSTANCE hInstance) {
         KillTimer(m_hwnd, IDT_IDLE_DESTROY);
 
         const std::wstring windowTitle = tools3000::core::WinUtils::isCurrentProcessElevated()
-            ? L"Tools3000 设置 (管理员)"
-            : L"Tools3000 设置";
+            ? L"FuyuKit 设置 (管理员)"
+            : L"FuyuKit 设置";
         SetWindowTextW(m_hwnd, windowTitle.c_str());
 
         if (m_webViewReady && m_webView && m_controller) {
@@ -363,8 +363,8 @@ bool SettingsWindow::createWindow(HINSTANCE hInstance) {
     const bool zh = tools3000::core::isUiLanguageChinese();
     const bool elevated = tools3000::core::WinUtils::isCurrentProcessElevated();
     const std::wstring windowTitle = zh
-        ? (elevated ? L"Tools3000 设置 (管理员)" : L"Tools3000 设置")
-        : (elevated ? L"Tools3000 Settings (Administrator)" : L"Tools3000 Settings");
+        ? (elevated ? L"FuyuKit 设置 (管理员)" : L"FuyuKit 设置")
+        : (elevated ? L"FuyuKit Settings (Administrator)" : L"FuyuKit Settings");
 
     m_hwnd = CreateWindowExW(
         WS_EX_APPWINDOW,

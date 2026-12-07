@@ -307,8 +307,12 @@ std::wstring resolveWorkerExecutablePath() {
     // 严格白名单：仅宿主 Tools3000.exe 可直接作为独立对话框 Worker 自拉起；
     // 任何测试二进制（Tools3000Tests.exe / Tools3000Tests_*.exe）或其他辅助进程绝不自递归拉起，
     // 统一安全回退至同目录 Tools3000.exe，彻底杜绝测试进程无限自派生。
-    if (filenameLower != L"tools3000.exe") {
+    if (filenameLower != L"tools3000.exe" && filenameLower != L"fuyukit.exe") {
         std::error_code ec;
+        const std::filesystem::path siblingFuyu = selfPath.parent_path() / L"FuyuKit.exe";
+        if (std::filesystem::exists(siblingFuyu, ec)) {
+            return siblingFuyu.wstring();
+        }
         const std::filesystem::path siblingHost = selfPath.parent_path() / L"Tools3000.exe";
         if (std::filesystem::exists(siblingHost, ec)) {
             return siblingHost.wstring();

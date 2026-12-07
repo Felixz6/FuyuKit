@@ -22,6 +22,8 @@
 #include "core/utils/OutOfProcessFileDialog.h"
 #include "core/utils/QuickLookSelectionProvider.h"
 #include "core/utils/FileLocksmithEngine.h"
+#include "core/taskmanager/TaskManagerEngine.h"
+#include "core/taskmanager/TaskManagerSystemOps.h"
 #include "core/stats/StatsManager.h"
 #include "core/stats/PerformanceMonitor.h"
 #include "core/update/UpdateChecker.h"
@@ -309,7 +311,7 @@ std::optional<std::filesystem::path> choosePath(bool save, bool folder = false) 
     } else {
         req.mode = save ? tools3000::core::FileDialogMode::SaveFile : tools3000::core::FileDialogMode::OpenFile;
         req.filters = {
-            {tools3000::core::trWCstrFor(isZh, L"Tools3000 配置 (*.json)", L"Tools3000 Configuration (*.json)"), L"*.json"},
+            {tools3000::core::trWCstrFor(isZh, L"FuyuKit 配置 (*.json)", L"FuyuKit Configuration (*.json)"), L"*.json"},
             {tools3000::core::trWCstrFor(isZh, L"所有文件 (*.*)", L"All Files (*.*)"), L"*.*"},
         };
         req.defaultExtension = L"json";
@@ -317,8 +319,8 @@ std::optional<std::filesystem::path> choosePath(bool save, bool folder = false) 
             req.defaultFileName = L"Tools3000-config.json";
         }
         req.title = save
-            ? tools3000::core::trWCstrFor(isZh, L"导出 Tools3000 配置", L"Export Tools3000 Configuration")
-            : tools3000::core::trWCstrFor(isZh, L"导入 Tools3000 配置", L"Import Tools3000 Configuration");
+            ? tools3000::core::trWCstrFor(isZh, L"导出 FuyuKit 配置", L"Export FuyuKit Configuration")
+            : tools3000::core::trWCstrFor(isZh, L"导入 FuyuKit 配置", L"Import FuyuKit Configuration");
     }
     const auto res = tools3000::core::OutOfProcessFileDialog::show(req);
     if (!res.accepted || res.selectedPath.empty()) {
@@ -1920,6 +1922,7 @@ bool isCoreBuiltinPlugin(const std::string& id) {
            id == "window_manager" || id == "windowmanager" ||
            id == "keyboard_remapper" || id == "keyboardremapper" ||
            id == "file_locksmith" || id == "filelocksmith" ||
+           id == "task_manager" || id == "taskmanager" ||
            id == "quick_look" || id == "quicklook";
 }
 
@@ -2647,6 +2650,28 @@ void MessageBridge::registerBuiltinHandlers() {
         });
         existingIds.insert("file_locksmith");
 
+        // 内置零常驻模块：任务管理器 (task_manager，按需独立液态玻璃窗口 + 实时进程/性能/端口/文件占用，关闭零驻留)
+        const bool taskManagerEnabled = ConfigManager::instance().has("/plugins/task_manager/enabled")
+            ? ConfigManager::instance().get<bool>("/plugins/task_manager/enabled", true)
+            : ConfigManager::instance().get<bool>("/taskManager/enabled", true);
+        plugins.push_back({
+            {"id", "task_manager"},
+            {"name", "任务管理器"},
+            {"version", tools3000::version::string()},
+            {"fileName", "Tools3000.exe"},
+            {"abiVersion", 1},
+            {"capabilities", {"process-manager", "performance-monitor", "network-ports", "file-locks", "zero-resident"}},
+            {"permissions", {}},
+            {"executionModel", "trusted-native-in-process"},
+            {"enabled", taskManagerEnabled},
+            {"active", taskManagerEnabled},
+            {"restartRequired", false},
+            {"state", taskManagerEnabled ? "running" : "disabled"},
+            {"error", ""},
+            {"isExtension", false}
+        });
+        existingIds.insert("task_manager");
+
         // 内置核心模块：空格快速预览 (quick_look，默认关闭，关闭后底层钩子 0ms 原生放行空格键，与第三方预览工具零冲突)
         const bool quickLookEnabled = ConfigManager::instance().has("/plugins/quick_look/enabled")
             ? ConfigManager::instance().get<bool>("/plugins/quick_look/enabled", false)
@@ -2832,6 +2857,21 @@ void MessageBridge::registerBuiltinHandlers() {
                 });
             }
             return {{"success", ok}, {"restartRequired", false}};
+        }
+
+        if (id == "task_manager" || id == "taskmanager") {
+            auto& cfg = ConfigManager::instance();
+            cfg.set<bool>("/taskManager/enabled", enabled);
+            cfg.set<bool>("/plugins/task_manager/enabled", enabled);
+            MessageBridge::instance().pushEvent("taskManager:stateChanged", {
+                {"enabled", enabled}
+            });
+            MessageBridge::instance().pushEvent("plugins:changed", {
+                {"id", "task_manager"},
+                {"enabled", enabled}
+            });
+            releasePluginResourcesAndTrim();
+            return {{"success", true}, {"restartRequired", false}};
         }
 
         if (id == "picasa_viewer" || id == "picasaviewer") {
@@ -4815,6 +4855,268 @@ void MessageBridge::registerBuiltinHandlers() {
         std::string error;
         const bool ok = launchPicasaViewerDetached(langArg, error);
         return {{"success", ok}, {"error", error}};
+    });
+
+    // ── 任务管理器 (Task Manager) 异步 IPC 处理器 ────────────────────────────
+    auto buildTaskManagerConfigJson = []() -> json {
+        auto& cfg = ConfigManager::instance();
+        const bool enabled = cfg.has("/plugins/task_manager/enabled")
+            ? cfg.get<bool>("/plugins/task_manager/enabled", true)
+            : cfg.get<bool>("/taskManager/enabled", true);
+        return {
+            {"enabled", enabled},
+            {"hotkey", cfg.get<std::string>("/taskManager/hotkey", "Ctrl+Alt+Esc")},
+            {"refreshIntervalMs", cfg.get<int>("/taskManager/refreshIntervalMs", 1000)},
+            {"defaultTab", cfg.get<std::string>("/taskManager/defaultTab", "processes")},
+            {"confirmTerminate", cfg.get<bool>("/taskManager/confirmTerminate", true)},
+        };
+    };
+
+    registerHostHandler("taskManager.getConfig", [buildTaskManagerConfigJson](const json&) -> json {
+        return buildTaskManagerConfigJson();
+    });
+
+    registerHostHandler("taskManager.updateConfig", [buildTaskManagerConfigJson](const json& params) -> json {
+        if (!params.is_object()) {
+            return {{"success", false}, {"error", "invalid params"}};
+        }
+        auto& cfg = ConfigManager::instance();
+        json patch = json::object();
+        if (params.contains("enabled") && params["enabled"].is_boolean()) {
+            const bool en = params["enabled"].get<bool>();
+            patch["taskManager"]["enabled"] = en;
+            patch["plugins"]["task_manager"]["enabled"] = en;
+        }
+        if (params.contains("hotkey") && params["hotkey"].is_string()) {
+            patch["taskManager"]["hotkey"] = params["hotkey"].get<std::string>();
+        }
+        if (params.contains("refreshIntervalMs") && params["refreshIntervalMs"].is_number_integer()) {
+            const int ms = std::clamp(params["refreshIntervalMs"].get<int>(), 500, 5000);
+            patch["taskManager"]["refreshIntervalMs"] = ms;
+        }
+        if (params.contains("defaultTab") && params["defaultTab"].is_string()) {
+            const std::string tab = params["defaultTab"].get<std::string>();
+            if (tab == "processes" || tab == "performance" || tab == "history" ||
+                tab == "connections" || tab == "services" || tab == "startup" || tab == "locks") {
+                patch["taskManager"]["defaultTab"] = tab;
+            }
+        }
+        if (params.contains("confirmTerminate") && params["confirmTerminate"].is_boolean()) {
+            patch["taskManager"]["confirmTerminate"] = params["confirmTerminate"].get<bool>();
+        }
+        if (!patch.empty()) {
+            cfg.mergePatch(patch, "/taskManager");
+        }
+        const json nextCfg = buildTaskManagerConfigJson();
+        MessageBridge::instance().pushEvent("taskManager:configChanged", nextCfg);
+        if (params.contains("enabled") && params["enabled"].is_boolean()) {
+            MessageBridge::instance().pushEvent("plugins:changed", {
+                {"id", "task_manager"},
+                {"enabled", nextCfg["enabled"].get<bool>()}
+            });
+        }
+        return {{"success", true}, {"config", nextCfg}};
+    });
+
+    registerAsyncHostHandler("taskManager.getSnapshot", [](const json&) -> json {
+        const auto snap = TaskManagerEngine::instance().collectSnapshot();
+        return TaskManagerEngine::snapshotToJson(snap);
+    });
+
+    registerAsyncHostHandler("taskManager.getConnections", [](const json&) -> json {
+        const auto conns = TaskManagerEngine::instance().collectConnections();
+        return {
+            {"timestampMs", GetTickCount64()},
+            {"connections", TaskManagerEngine::connectionsToJson(conns)},
+        };
+    });
+
+    registerAsyncHostHandler("taskManager.terminateProcesses", [](const json& params) -> json {
+        std::vector<uint32_t> pids;
+        if (params.is_object() && params.contains("pids") && params["pids"].is_array()) {
+            for (const auto& item : params["pids"]) {
+                if (item.is_number_unsigned() || item.is_number_integer()) {
+                    const auto v = item.get<int64_t>();
+                    if (v > 0) pids.push_back(static_cast<uint32_t>(v));
+                }
+            }
+        }
+        const bool killTree = params.is_object() && params.contains("killTree") && params["killTree"].is_boolean()
+            ? params["killTree"].get<bool>()
+            : false;
+        const auto res = TaskManagerEngine::instance().terminateProcesses(pids, killTree);
+        json failedArr = json::array();
+        for (const auto& f : res.failed) {
+            failedArr.push_back({{"pid", f.pid}, {"error", f.error}});
+        }
+        return {
+            {"success", res.ok},
+            {"succeededPids", res.succeededPids},
+            {"failed", std::move(failedArr)},
+        };
+    });
+
+    registerAsyncHostHandler("taskManager.setPriority", [](const json& params) -> json {
+        const uint32_t pid = (params.is_object() && params.contains("pid") && params["pid"].is_number())
+            ? params["pid"].get<uint32_t>() : 0;
+        const std::string priority = (params.is_object() && params.contains("priority") && params["priority"].is_string())
+            ? params["priority"].get<std::string>() : "";
+        std::string err;
+        const bool ok = TaskManagerEngine::instance().setProcessPriority(pid, priority, err);
+        return {{"success", ok}, {"error", err}};
+    });
+
+    registerAsyncHostHandler("taskManager.setEfficiencyMode", [](const json& params) -> json {
+        const uint32_t pid = (params.is_object() && params.contains("pid") && params["pid"].is_number())
+            ? params["pid"].get<uint32_t>() : 0;
+        const bool enabled = (params.is_object() && params.contains("enabled") && params["enabled"].is_boolean())
+            ? params["enabled"].get<bool>() : false;
+        std::string err;
+        const bool ok = TaskManagerEngine::instance().setProcessEfficiencyMode(pid, enabled, err);
+        return {{"success", ok}, {"error", err}};
+    });
+
+    registerAsyncHostHandler("taskManager.openProcessLocation", [](const json& params) -> json {
+        const uint32_t pid = (params.is_object() && params.contains("pid") && params["pid"].is_number())
+            ? params["pid"].get<uint32_t>() : 0;
+        std::string err;
+        const bool ok = TaskManagerEngine::instance().openProcessLocation(pid, err);
+        return {{"success", ok}, {"error", err}};
+    });
+
+    registerAsyncHostHandler("taskManager.closeTcpConnection", [](const json& params) -> json {
+        const std::string localAddr = params.value("localAddr", std::string{});
+        const uint16_t localPort = static_cast<uint16_t>(params.value("localPort", 0));
+        const std::string remoteAddr = params.value("remoteAddr", std::string{});
+        const uint16_t remotePort = static_cast<uint16_t>(params.value("remotePort", 0));
+        std::string err;
+        const bool ok = TaskManagerEngine::instance().closeTcpConnection(
+            localAddr, localPort, remoteAddr, remotePort, err);
+        return {{"success", ok}, {"error", err}};
+    });
+
+    registerAsyncHostHandler("taskManager.scanFileLocks", [](const json& params) -> json {
+        const std::string pathUtf8 = params.value("path", std::string{});
+        if (pathUtf8.empty()) {
+            return {{"ok", false}, {"error", "empty path"}, {"processes", json::array()}};
+        }
+        const std::wstring pathW = WinUtils::utf8ToWstring(pathUtf8);
+        const auto scan = FileLocksmithEngine::scanTargetLocks(pathW, 3500);
+        json procs = json::array();
+        for (const auto& p : scan.processes) {
+            json lockedPaths = json::array();
+            for (const auto& lp : p.lockedPaths) {
+                lockedPaths.push_back(WinUtils::wstringToUtf8(lp));
+            }
+            std::string risk = "normal";
+            if (p.risk == LockProcessRisk::Explorer) risk = "explorer";
+            else if (p.risk == LockProcessRisk::CriticalSystem) risk = "critical";
+            procs.push_back({
+                {"pid", p.pid},
+                {"exeName", WinUtils::wstringToUtf8(p.exeName)},
+                {"exePath", WinUtils::wstringToUtf8(p.exePath)},
+                {"displayName", WinUtils::wstringToUtf8(p.displayName)},
+                {"lockedPaths", std::move(lockedPaths)},
+                {"risk", risk},
+                {"viaRestartManager", p.viaRestartManager},
+                {"viaHandleScan", p.viaHandleScan},
+            });
+        }
+        return {
+            {"ok", scan.ok},
+            {"isDirectory", scan.isDirectory},
+            {"isElevated", scan.currentProcessElevated},
+            {"inaccessibleProcessCount", scan.inaccessibleProcessCount},
+            {"elapsedMs", scan.elapsedMs},
+            {"targetPath", WinUtils::wstringToUtf8(scan.targetPath)},
+            {"processes", std::move(procs)},
+        };
+    });
+
+    registerAsyncHostHandler("taskManager.restartExplorer", [](const json&) -> json {
+        std::string err;
+        const bool ok = FileLocksmithEngine::restartExplorerSafely(err);
+        return {{"success", ok}, {"error", err}};
+    });
+
+    // ── 任务管理器二期 IPC：服务、开机启动项、历史回溯、系统替换与运行新任务 ──
+    registerAsyncHostHandler("taskManager.getServices", [](const json&) -> json {
+        const auto list = TaskManagerSystemOps::instance().collectServices();
+        return {{"services", TaskManagerSystemOps::servicesToJson(list)}};
+    });
+
+    registerAsyncHostHandler("taskManager.controlService", [](const json& params) -> json {
+        const std::string name = params.value("serviceName", std::string{});
+        const std::string action = params.value("action", std::string{});
+        std::string err;
+        const bool ok = TaskManagerSystemOps::instance().controlService(name, action, err);
+        return {{"success", ok}, {"error", err}};
+    });
+
+    registerAsyncHostHandler("taskManager.setServiceStartType", [](const json& params) -> json {
+        const std::string name = params.value("serviceName", std::string{});
+        const std::string startType = params.value("startType", std::string{});
+        std::string err;
+        const bool ok = TaskManagerSystemOps::instance().setServiceStartType(name, startType, err);
+        return {{"success", ok}, {"error", err}};
+    });
+
+    registerAsyncHostHandler("taskManager.getStartupItems", [](const json&) -> json {
+        const auto list = TaskManagerSystemOps::instance().collectStartupItems();
+        return {{"items", TaskManagerSystemOps::startupItemsToJson(list)}};
+    });
+
+    registerAsyncHostHandler("taskManager.setStartupItemEnabled", [](const json& params) -> json {
+        const std::string id = params.value("id", std::string{});
+        const bool enabled = params.value("enabled", true);
+        std::string err;
+        const bool ok = TaskManagerSystemOps::instance().setStartupItemEnabled(id, enabled, err);
+        return {{"success", ok}, {"error", err}};
+    });
+
+    registerAsyncHostHandler("taskManager.deleteStartupItem", [](const json& params) -> json {
+        const std::string id = params.value("id", std::string{});
+        std::string err;
+        const bool ok = TaskManagerSystemOps::instance().deleteStartupItem(id, err);
+        return {{"success", ok}, {"error", err}};
+    });
+
+    registerAsyncHostHandler("taskManager.getHistory", [](const json& params) -> json {
+        const int rangeMinutes = params.value("rangeMinutes", 60);
+        const int maxPoints = params.value("maxPoints", 240);
+        const auto points = TaskManagerSystemOps::instance().queryHistory(rangeMinutes, maxPoints);
+        return {{"points", TaskManagerSystemOps::historyToJson(points)}};
+    });
+
+    registerAsyncHostHandler("taskManager.clearHistory", [](const json&) -> json {
+        const bool ok = TaskManagerSystemOps::instance().clearHistory();
+        return {{"success", ok}};
+    });
+
+    registerAsyncHostHandler("taskManager.getSystemIntegration", [](const json&) -> json {
+        return {
+            {"replaceSystemTaskManager", TaskManagerSystemOps::instance().isSystemTaskManagerReplaced()},
+            {"isElevated", WinUtils::isCurrentProcessElevated()},
+        };
+    });
+
+    registerAsyncHostHandler("taskManager.setReplaceSystemTaskManager", [](const json& params) -> json {
+        const bool enabled = params.value("enabled", false);
+        std::string err;
+        const bool ok = TaskManagerSystemOps::instance().setReplaceSystemTaskManager(enabled, err);
+        return {
+            {"success", ok},
+            {"error", err},
+            {"replaceSystemTaskManager", TaskManagerSystemOps::instance().isSystemTaskManagerReplaced()},
+        };
+    });
+
+    registerAsyncHostHandler("taskManager.runNewTask", [](const json& params) -> json {
+        const std::string commandLine = params.value("commandLine", std::string{});
+        const bool runAsAdmin = params.value("runAsAdmin", false);
+        std::string err;
+        const bool ok = TaskManagerSystemOps::instance().runNewTask(commandLine, runAsAdmin, err);
+        return {{"success", ok}, {"error", err}};
     });
 
     LOG_INFO("内置核心 IPC 处理器注册完成（含性能监控、配置管理、系统信息、窗口枚举）");

@@ -277,7 +277,8 @@ inline std::filesystem::path resolveHostWorkerExecutablePath(
         return {};
     }
     const std::filesystem::path selfPath(modulePath);
-    if (toLowerWideAscii(selfPath.filename().wstring()) == L"tools3000.exe") {
+    const auto exeLower = toLowerWideAscii(selfPath.filename().wstring());
+    if (exeLower == L"tools3000.exe" || exeLower == L"fuyukit.exe") {
         return selfPath;
     }
     return {};

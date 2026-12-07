@@ -1,4 +1,5 @@
 #include "ui/SearchWindow.h"
+#include "ui/NativeUiHost.h"
 #include "ui/QuickLookWindow.h"
 #include "core/logger/Logger.h"
 #include "core/ipc/MessageBridge.h"
@@ -184,6 +185,10 @@ void SearchWindow::setWindowSize(int baseWidth, int baseHeight, bool forceCenter
 void SearchWindow::setMaximized(bool maximized) {
     m_isMaximized.store(maximized);
     tools3000::core::ConfigManager::instance().set<bool>("/search/windowMaximized", maximized);
+    if (NativeUiHost::instance().isAvailable()) {
+        NativeUiHost::instance().setSearchMaximized(maximized);
+        return;
+    }
     if (!m_hwnd || !IsWindow(m_hwnd)) return;
     const DWORD winThread = GetWindowThreadProcessId(m_hwnd, nullptr);
     if (winThread != 0 && winThread != GetCurrentThreadId()) {
@@ -221,6 +226,10 @@ void SearchWindow::toggleMaximized() {
 
 void SearchWindow::setPinned(bool pinned) {
     m_isPinned.store(pinned);
+    if (NativeUiHost::instance().isAvailable()) {
+        NativeUiHost::instance().setSearchPinned(pinned);
+        return;
+    }
     if (!m_hwnd || !IsWindow(m_hwnd)) return;
     const DWORD winThread = GetWindowThreadProcessId(m_hwnd, nullptr);
     if (winThread != 0 && winThread != GetCurrentThreadId()) {
@@ -358,6 +367,12 @@ void SearchWindow::flushPendingServiceWarmup() {
 }
 
 void SearchWindow::focusSearchIfVisible() {
+    if (NativeUiHost::instance().isAvailable()) {
+        if (NativeUiHost::instance().isSearchVisible()) {
+            NativeUiHost::instance().focusSearchInput();
+        }
+        return;
+    }
     if (!isVisible()) return;
     if (!m_webViewReady.load(std::memory_order_acquire)) {
         if (m_hwnd && IsWindow(m_hwnd)) {
@@ -530,6 +545,10 @@ void SearchWindow::completeFirstPaintReady(bool viaFallback) {
 void SearchWindow::applyFolderScope(const std::string& folderPath) {
     m_pendingFolderScope = folderPath;
     m_hasPendingFolderScope = true;
+    if (NativeUiHost::instance().isAvailable()) {
+        NativeUiHost::instance().applySearchFolderScope(folderPath);
+        return;
+    }
     if (m_webView && m_webViewReady.load(std::memory_order_acquire) &&
         m_uiFirstPaintReady.load(std::memory_order_acquire)) {
         flushPendingFolderScope();
@@ -576,6 +595,9 @@ void SearchWindow::stepQuickLookSelection(int delta) {
 }
 
 void SearchWindow::preload(HINSTANCE hInstance) {
+    if (NativeUiHost::instance().isAvailable()) {
+        return;
+    }
     if (m_hwnd && IsWindow(m_hwnd)) return;
     if (!createWindow(hInstance)) {
         LOG_ERROR("SearchWindow: preload createWindow failed");
@@ -593,6 +615,19 @@ void SearchWindow::show(HINSTANCE hInstance) {
                 std::chrono::steady_clock::now() - showStarted).count());
     };
     m_showTimeTick = GetTickCount64();
+    if (NativeUiHost::instance().isAvailable()) {
+        const bool forceServiceForScope = m_hasPendingFolderScope && !m_pendingFolderScope.empty();
+        warmUpSearchService(forceServiceForScope);
+        const std::string scope = m_pendingFolderScope;
+        const bool hasScope = m_hasPendingFolderScope;
+        m_hasPendingFolderScope = false;
+        if (NativeUiHost::instance().showSearch(scope, hasScope)) {
+            m_visible = true;
+            m_minimized = false;
+            recordShown();
+            return;
+        }
+    }
     // 先同步记录“原生窗口被显式唤起”，再决定是否立即唤醒搜索服务。
     // 热态未挂起：0ms 立即唤醒服务；
     // 冷启动未就绪或刚从 TrySuspend / 最小化恢复：先将磁盘 I/O 让给 WebView2 恢复首帧，
@@ -733,6 +768,10 @@ void SearchWindow::show(HINSTANCE hInstance) {
 }
 
 void SearchWindow::minimize() {
+    if (NativeUiHost::instance().isAvailable()) {
+        NativeUiHost::instance().minimizeSearch();
+        return;
+    }
     if (!m_hwnd || !IsWindow(m_hwnd)) return;
     const DWORD winThread = GetWindowThreadProcessId(m_hwnd, nullptr);
     if (winThread != 0 && winThread != GetCurrentThreadId()) {
@@ -747,6 +786,12 @@ void SearchWindow::minimize() {
 }
 
 void SearchWindow::hide() {
+    if (NativeUiHost::instance().isAvailable()) {
+        NativeUiHost::instance().hideSearch();
+        m_visible = false;
+        m_minimized = false;
+        return;
+    }
     if (!m_hwnd || !IsWindow(m_hwnd)) return;
     KillTimer(m_hwnd, IDT_DEFERRED_BLUR_HIDE);
     KillTimer(m_hwnd, IDT_POST_SHOW_REPAINT_VERIFY);
@@ -770,21 +815,38 @@ void SearchWindow::hide() {
         R"({"id":0,"method":"search.windowHidden","params":{}})");
 }
 
+HWND SearchWindow::getHwnd() const {
+    if (HWND nativeHwnd = NativeUiHost::instance().getSearchHwnd()) {
+        return nativeHwnd;
+    }
+    return m_hwnd;
+}
+
 bool SearchWindow::isVisible() const {
+    if (NativeUiHost::instance().isAvailable()) {
+        return NativeUiHost::instance().isSearchVisible();
+    }
     return m_visible.load() && m_hwnd && IsWindow(m_hwnd) && IsWindowVisible(m_hwnd) && !IsIconic(m_hwnd);
 }
 
 bool SearchWindow::isMinimized() const {
+    if (NativeUiHost::instance().isAvailable()) {
+        return NativeUiHost::instance().isSearchMinimized();
+    }
     return m_hwnd && IsWindow(m_hwnd) && IsWindowVisible(m_hwnd) && (IsIconic(m_hwnd) != FALSE);
 }
 
 bool SearchWindow::isForegroundActive() const {
+    if (NativeUiHost::instance().isAvailable()) {
+        return NativeUiHost::instance().isSearchForeground();
+    }
     if (!isVisible()) return false;
     const HWND fg = GetForegroundWindow();
     return fg == m_hwnd || (fg != nullptr && IsChild(m_hwnd, fg));
 }
 
 void SearchWindow::destroy() {
+    NativeUiHost::instance().hideSearch();
     unregisterEnvironmentLostListener();
     ++m_generation;
     m_wasSuspended = false;
@@ -870,7 +932,7 @@ bool SearchWindow::createWindow(HINSTANCE hInstance) {
     }
 
     const bool zh = tools3000::core::isUiLanguageChinese();
-    const std::wstring windowTitle = zh ? L"Tools3000 搜索" : L"Tools3000 Search";
+    const std::wstring windowTitle = zh ? L"FuyuKit 搜索" : L"FuyuKit Search";
 
     // 原生独立应用窗口样式 (WS_EX_APPWINDOW + WS_OVERLAPPEDWINDOW)：
     // 完整支持任务栏按钮、Alt+Tab、最小化/恢复、Win+方向键 Aero Snap 分屏、

@@ -260,7 +260,7 @@ GestureProfile GestureProfile::createDefaultGlobal() {
     addKeys("U-D",      tools3000::core::trUtf8CstrFor(zh, "新建标签页", "New Tab"),               "Ctrl+T",           tools3000::core::trUtf8CstrFor(zh, "新建标签页", "Open new tab"));
     addKeys("L-D",      tools3000::core::trUtf8CstrFor(zh, "显示桌面", "Show Desktop"),            "Win+D",            tools3000::core::trUtf8CstrFor(zh, "一键显示/隐藏桌面", "Show or hide desktop"));
     addKeys("R-U",      tools3000::core::trUtf8CstrFor(zh, "任务视图", "Task View"),               "Win+Tab",          tools3000::core::trUtf8CstrFor(zh, "打开 Windows 任务视图", "Open Windows Task View"));
-    addBuiltin("D-R-D", tools3000::core::trUtf8CstrFor(zh, "屏幕截图", "Take Screenshot"),         BuiltinCommand::TakeScreenshot, tools3000::core::trUtf8CstrFor(zh, "唤起 Tools3000 屏幕截图", "Trigger Tools3000 screenshot"));
+    addBuiltin("D-R-D", tools3000::core::trUtf8CstrFor(zh, "屏幕截图", "Take Screenshot"),         BuiltinCommand::TakeScreenshot, tools3000::core::trUtf8CstrFor(zh, "唤起 FuyuKit 屏幕截图", "Trigger FuyuKit screenshot"));
     addBuiltin("L-R-D", tools3000::core::trUtf8CstrFor(zh, "划词翻译", "Quick Translate"),         BuiltinCommand::QuickTranslate, tools3000::core::trUtf8CstrFor(zh, "画 T 形（←→↓）翻译当前选中或剪贴板中的文字", "Draw T-shape (L-R-D) to translate selected or clipboard text"));
     addKeys("L-U",      tools3000::core::trUtf8CstrFor(zh, "剪切", "Cut"),                         "Ctrl+X",           tools3000::core::trUtf8CstrFor(zh, "剪切选中内容", "Cut selected content"));
     addKeys("R-L",      tools3000::core::trUtf8CstrFor(zh, "全选", "Select All"),                  "Ctrl+A",           tools3000::core::trUtf8CstrFor(zh, "全选当前内容", "Select all content"));
@@ -333,9 +333,9 @@ GestureProfile GestureProfile::createDesktopProfile() {
 
     // 桌面高频实用手势预设
     addKeys("U",      tools3000::core::trUtf8CstrFor(zh, "刷新桌面", "Refresh Desktop"),     "F5",               tools3000::core::trUtf8CstrFor(zh, "刷新桌面图标与排列", "Refresh desktop icons and layout"));
-    addBuiltin("D-R", tools3000::core::trUtf8CstrFor(zh, "屏幕截图", "Take Screenshot"),     BuiltinCommand::TakeScreenshot, tools3000::core::trUtf8CstrFor(zh, "唤起 Tools3000 屏幕截图", "Trigger Tools3000 screenshot"));
+    addBuiltin("D-R", tools3000::core::trUtf8CstrFor(zh, "屏幕截图", "Take Screenshot"),     BuiltinCommand::TakeScreenshot, tools3000::core::trUtf8CstrFor(zh, "唤起 FuyuKit 屏幕截图", "Trigger FuyuKit screenshot"));
     addKeys("L",      tools3000::core::trUtf8CstrFor(zh, "打开此电脑", "Open File Explorer"),"Win+E",            tools3000::core::trUtf8CstrFor(zh, "快速打开 Windows 资源管理器", "Open Windows File Explorer"));
-    addBuiltin("R",   tools3000::core::trUtf8CstrFor(zh, "全局秒搜", "Instant Search"),      BuiltinCommand::ToggleSearch,   tools3000::core::trUtf8CstrFor(zh, "呼出 Tools3000 文件与内容搜索", "Open Tools3000 instant file & content search"));
+    addBuiltin("R",   tools3000::core::trUtf8CstrFor(zh, "全局秒搜", "Instant Search"),      BuiltinCommand::ToggleSearch,   tools3000::core::trUtf8CstrFor(zh, "呼出 FuyuKit 文件与内容搜索", "Open FuyuKit instant file & content search"));
     addBuiltin("D",   tools3000::core::trUtf8CstrFor(zh, "显示桌面", "Show Desktop"),        BuiltinCommand::ShowDesktop,    tools3000::core::trUtf8CstrFor(zh, "一键最小化所有窗口显示桌面", "Minimize all windows to show desktop"));
 
     LOG_INFO("创建桌面专属手势配置集, 手势数量={}", profile.getMappings().size());
