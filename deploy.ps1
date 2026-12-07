@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
 Tools3000 CI/CD 自动化部署脚本 (Idempotent Deployment Script)
 
@@ -1330,7 +1330,7 @@ if (-not (Test-Path -LiteralPath $OutputInstallerDir)) {
     New-Item -ItemType Directory -Path $OutputInstallerDir -Force | Out-Null
 }
 $PortableArchivePath = Join-Path $OutputInstallerDir "Tools3000-v$ProjectVersion-win-$Arch-portable.zip"
-$SetupBaseName = if ($Arch -eq "arm64") { "Tools3000-v$ProjectVersion-Setup-arm64" } else { "Tools3000-v$ProjectVersion-Setup" }
+$SetupBaseName = if ($Arch -eq "arm64") { "FuyuKit-v$ProjectVersion-Setup-arm64" } else { "FuyuKit-v$ProjectVersion-Setup" }
 $TargetSetupFile = Join-Path $OutputInstallerDir "$SetupBaseName.exe"
 $PortableZipTask = $null
 

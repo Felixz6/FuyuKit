@@ -6,7 +6,7 @@
   #define Tools3000Architecture "x64"
 #endif
 #ifndef Tools3000SetupBaseFilename
-  #define Tools3000SetupBaseFilename "Tools3000-Setup"
+  #define Tools3000SetupBaseFilename "FuyuKit-Setup"
 #endif
 #ifndef DeployDir
   #define DeployDir "deploy_dist"
@@ -18,16 +18,16 @@
 [Setup]
 SourceDir=..\..
 OutputDir=Output
-AppName=Tools3000
+AppName=FuyuKit
 AppVersion={#Tools3000Version}
-UninstallDisplayName=Tools3000
+UninstallDisplayName=FuyuKit
 AppPublisher=Yy1 (yuan278501381)
-AppPublisherURL=https://github.com/yuan278501381/Tools3000
-AppCopyright=Copyright (c) 2026 Yy1 (yuan278501381) & Tools3000 contributors
-AppSupportURL=https://github.com/yuan278501381/Tools3000/issues
-AppUpdatesURL=https://github.com/yuan278501381/Tools3000/releases
-DefaultDirName={autopf}\Tools3000
-DefaultGroupName=Tools3000
+AppPublisherURL=https://github.com/Felixz6/FuyuKit
+AppCopyright=Copyright (c) 2026 Yy1 (yuan278501381) & FuyuKit contributors
+AppSupportURL=https://github.com/Felixz6/FuyuKit/issues
+AppUpdatesURL=https://github.com/Felixz6/FuyuKit/releases
+DefaultDirName={autopf}\FuyuKit
+DefaultGroupName=FuyuKit
 DisableProgramGroupPage=yes
 OutputBaseFilename={#Tools3000SetupBaseFilename}
 #ifndef CompressionLevel
