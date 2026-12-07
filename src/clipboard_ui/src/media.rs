@@ -409,8 +409,8 @@ impl MediaCache {
         }
         let key = ImageCacheKey {
             file_name: image_file.to_string(),
-            max_w: max_w.clamp(32, 320),
-            max_h: max_h.clamp(24, 240),
+            max_w: max_w.clamp(32, 960),
+            max_h: max_h.clamp(24, 480),
         };
         if let Some(hit) = self.thumbs.get(&key).cloned() {
             self.touch_thumb_lru(&key);
@@ -418,12 +418,13 @@ impl MediaCache {
         }
 
         let full_path = self.blobs_dir.join(image_file);
-        let (primary_path, fallback_path) =
-            if let Some(thumb_name) = crate::domain::resolve_thumbnail_filename(image_file, width, height) {
-                (self.blobs_dir.join(thumb_name), Some(full_path))
-            } else {
-                (full_path, None)
-            };
+        let (primary_path, fallback_path) = if key.max_w > 320 || key.max_h > 240 {
+            (full_path, None)
+        } else if let Some(thumb_name) = crate::domain::resolve_thumbnail_filename(image_file, width, height) {
+            (self.blobs_dir.join(thumb_name), Some(full_path))
+        } else {
+            (full_path, None)
+        };
 
         let (lock, cv) = &*self.queue;
         if let Ok(mut q) = lock.lock() {

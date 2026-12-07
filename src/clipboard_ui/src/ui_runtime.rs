@@ -439,8 +439,8 @@ impl Model for ClipboardListModel {
                     let app_name = guard.app_display_name(&item.source_app);
                     let app_icon_img = guard.get_app_icon(&item.source_app).map(rgba_to_slint_image);
                     let thumb_img = if item.kind == "image" && !item.image_file.is_empty() {
-                        let tw = (56.0 * inner.dpi_scale.max(1.0)).round() as u32;
-                        let th = (40.0 * inner.dpi_scale.max(1.0)).round() as u32;
+                        let tw = (360.0 * inner.dpi_scale.max(1.0)).round() as u32;
+                        let th = (140.0 * inner.dpi_scale.max(1.0)).round() as u32;
                         guard
                             .request_thumb(
                                 row,

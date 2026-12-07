@@ -173,7 +173,7 @@ target_include_directories(Tools3000Core PUBLIC
 target_link_libraries(Tools3000Core PUBLIC
     spdlog::spdlog nlohmann_json::nlohmann_json sol2::sol2 ${LUA_LIBRARIES} fmt::fmt ZLIB::ZLIB
     user32 shell32 advapi32 dbghelp psapi shlwapi winhttp crypt32 bcrypt uiautomationcore oleaut32 ole32 dwmapi gdiplus imm32 shcore propsys windowsapp
-    d2d1 dwrite d3d11 dxgi dcomp wbemuuid
+    d2d1 dwrite d3d11 dxgi dcomp wbemuuid iphlpapi ws2_32 powrprof
 )
 
 # ── OBJECT 库定义 (消除 43 个核心源文件在单测中的二次编译) ───────────────────
