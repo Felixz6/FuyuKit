@@ -341,8 +341,12 @@ impl DownloadManager {
         cmd: IpcCommand,
         reply: Option<std::sync::mpsc::SyncSender<String>>,
     ) {
-        if cmd.show.as_deref().is_some_and(|s| s.starts_with("options")) {
-            self.emit("downloader:openOptions", &serde_json::json!({}));
+        if let Some(show_target) = cmd.show.as_deref() {
+            if show_target.starts_with("options") {
+                self.emit("downloader:openOptions", &serde_json::json!({}));
+            } else {
+                self.emit("downloader:openWindow", &serde_json::json!({}));
+            }
             if let Some(tx) = reply {
                 let _ = tx.send("ok".to_owned());
             }
@@ -426,7 +430,7 @@ impl DownloadManager {
             };
 
             if silent {
-                let _ = self.add_download(AddDownloadRequest {
+                if let Ok(rec) = self.add_download(AddDownloadRequest {
                     url,
                     final_url: cmd.final_url,
                     file_name: Some(file_name),
@@ -441,7 +445,16 @@ impl DownloadManager {
                     speed_limit_kbps: None,
                     start_immediately: Some(!cmd.later),
                     source_browser: Some("Browser".to_owned()),
-                });
+                }) {
+                    self.emit(
+                        "downloader:autoStarted",
+                        &serde_json::json!({
+                            "id": rec.id,
+                            "fileName": rec.file_name,
+                            "saveDir": rec.save_dir,
+                        }),
+                    );
+                }
             } else {
                 let handoff_id = self.handoff_seq.fetch_add(1, Ordering::SeqCst);
                 let payload = BrowserHandoffPayload {

@@ -1993,6 +1993,10 @@ void initializeSubsystems(HWND hwnd, bool preloadSettings) {
                             tools3000::ui::DownloaderWindow::instance().showWithHandoff(
                                 payload, GetModuleHandleW(nullptr));
                         });
+                    } else if (eventName == "downloader:autoStarted" || eventName == "downloader:openWindow") {
+                        tools3000::core::MainThreadDispatcher::instance().post([]() {
+                            tools3000::ui::DownloaderWindow::instance().show(GetModuleHandleW(nullptr));
+                        });
                     } else if (eventName == "downloader:openOptions") {
                         tools3000::core::MainThreadDispatcher::instance().post([]() {
                             tools3000::ui::SettingsWindow::instance().show(GetModuleHandleW(nullptr));
