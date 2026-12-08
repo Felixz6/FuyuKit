@@ -66,7 +66,7 @@ private:
 
     static constexpr UINT_PTR IDT_IDLE_DESTROY = 4201;
     static constexpr UINT_PTR IDT_COLD_SHOW_FALLBACK = 4202;
-    static constexpr UINT IDLE_DESTROY_MS = 120000;
+    static constexpr UINT IDLE_DESTROY_MS = 1800000;
     static constexpr UINT COLD_SHOW_FALLBACK_MS = 180;
     static constexpr int BaseWidth = 1040;
     static constexpr int BaseHeight = 680;
