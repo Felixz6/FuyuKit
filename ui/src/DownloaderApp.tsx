@@ -64,9 +64,9 @@ export const DownloaderApp: FC = () => {
   const [handoffConnections, setHandoffConnections] = useState(8);
   const [handoffProbing, setHandoffProbing] = useState(false);
 
-  // Remove confirmation modal (with optional delete disk file)
+  // Remove confirmation modal (with optional delete disk file, checked by default)
   const [removeTarget, setRemoveTarget] = useState<DownloadTaskRecord | null>(null);
-  const [removeDeleteFile, setRemoveDeleteFile] = useState(false);
+  const [removeDeleteFile, setRemoveDeleteFile] = useState(true);
 
   // Refresh expired URL modal
   const [refreshTarget, setRefreshTarget] = useState<DownloadTaskRecord | null>(null);
@@ -247,7 +247,7 @@ export const DownloaderApp: FC = () => {
       setDetailTaskId(null);
     }
     setRemoveTarget(null);
-    setRemoveDeleteFile(false);
+    setRemoveDeleteFile(true);
     void refreshState();
   };
 
@@ -372,7 +372,7 @@ export const DownloaderApp: FC = () => {
       await bridgeRequest('downloader.showInFolder', { path: task.savePath }, { silent: true });
     } else if (action === 'remove') {
       setRemoveTarget(task);
-      setRemoveDeleteFile(false);
+      setRemoveDeleteFile(true);
       return;
     }
     void refreshState();
@@ -508,6 +508,7 @@ export const DownloaderApp: FC = () => {
                         <div className="dl-file-sub">
                           <span>
                             {formatBytes(task.downloaded)} / {formatBytes(task.size)}
+                            {task.size && task.size > 0 ? ` (${pct.toFixed(1)}%)` : ''}
                           </span>
                           {isRunning && (
                             <>
@@ -611,27 +612,10 @@ export const DownloaderApp: FC = () => {
                     </div>
 
                     <div className="dl-progress-track">
-                      {task.segments && task.segments.length > 1 && task.size && task.size > 0 && task.status !== 'completed' ? (
-                        task.segments.map((seg, idx) => {
-                          const total = task.size as number;
-                          const leftPct = Math.min(100, (seg.start / total) * 100);
-                          const doneBytes = Math.max(0, Math.min(seg.cursor, seg.end) - seg.start);
-                          const widthPct = Math.min(100 - leftPct, (doneBytes / total) * 100);
-                          const isSegDone = seg.cursor >= seg.end;
-                          return (
-                            <div
-                              key={`${task.id}-seg-${idx}`}
-                              className={`dl-segment-bar ${isSegDone ? 'is-done' : ''}`}
-                              style={{ left: `${leftPct.toFixed(2)}%`, width: `${widthPct.toFixed(2)}%` }}
-                            />
-                          );
-                        })
-                      ) : (
-                        <div
-                          className={`dl-progress-fill is-${task.status}`}
-                          style={{ width: `${pct.toFixed(1)}%` }}
-                        />
-                      )}
+                      <div
+                        className={`dl-progress-fill is-${task.status}`}
+                        style={{ width: `${pct.toFixed(1)}%` }}
+                      />
                     </div>
                   </div>
                 );

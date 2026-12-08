@@ -354,13 +354,13 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  background: linear-gradient(90deg, var(--primary), var(--primary-hover));
-  border-right: 1px solid color-mix(in srgb, var(--bg-elevated) 55%, transparent);
+  background: color-mix(in srgb, var(--primary) 72%, transparent);
+  border-right: 1px solid color-mix(in srgb, var(--bg-elevated) 70%, transparent);
   transition: width 160ms linear;
 }
 
 .dl-segment-bar.is-done {
-  background: var(--success);
+  background: var(--primary);
 }
 
 .dl-sidebar-spacer {
