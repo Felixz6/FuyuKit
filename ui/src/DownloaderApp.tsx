@@ -942,27 +942,75 @@ export const DownloaderApp: FC = () => {
               </div>
             </div>
 
-            {detailTask.segments && detailTask.segments.length > 0 && detailTask.size && detailTask.size > 0 && (
+            {detailTask.size && detailTask.size > 0 && (
               <div className="dl-detail-section">
-                <div className="dl-detail-section-title">
-                  {t('downloader.segmentsTitle', 'Multi-Segment Progress')} ({detailTask.segments.length})
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '8px',
+                  }}
+                >
+                  <span className="dl-detail-section-title">
+                    {t('downloader.overallProgress', 'Overall Progress')} (
+                    {calcProgressPercent(detailTask).toFixed(1)}%)
+                  </span>
+                  {detailTask.segments && detailTask.segments.length > 0 && (
+                    <span className="dl-detail-k">
+                      {t('downloader.segmentsTitle', 'Multi-Segment Progress')} ({detailTask.segments.length})
+                    </span>
+                  )}
                 </div>
                 <div className="dl-progress-track">
-                  {detailTask.segments.map((seg, idx) => {
-                    const total = detailTask.size as number;
-                    const leftPct = Math.min(100, (seg.start / total) * 100);
-                    const doneBytes = Math.max(0, Math.min(seg.cursor, seg.end) - seg.start);
-                    const widthPct = Math.min(100 - leftPct, (doneBytes / total) * 100);
-                    const isSegDone = seg.cursor >= seg.end;
-                    return (
-                      <div
-                        key={`detail-seg-${idx}`}
-                        className={`dl-segment-bar ${isSegDone ? 'is-done' : ''}`}
-                        style={{ left: `${leftPct.toFixed(2)}%`, width: `${widthPct.toFixed(2)}%` }}
-                      />
-                    );
-                  })}
+                  <div
+                    className={`dl-progress-fill is-${detailTask.status}`}
+                    style={{ width: `${calcProgressPercent(detailTask).toFixed(1)}%` }}
+                  />
                 </div>
+                {detailTask.segments && detailTask.segments.length > 0 && (
+                  <>
+                    <div className="dl-segment-track">
+                      {detailTask.segments.map((seg, idx) => {
+                        const total = detailTask.size as number;
+                        const leftPct = Math.min(100, (seg.start / total) * 100);
+                        const doneBytes = Math.max(0, Math.min(seg.cursor, seg.end) - seg.start);
+                        const widthPct = Math.min(100 - leftPct, (doneBytes / total) * 100);
+                        const isSegDone = seg.cursor >= seg.end;
+                        return (
+                          <div key={`detail-seg-wrap-${idx}`}>
+                            {idx > 0 && (
+                              <div
+                                className="dl-segment-start-tick"
+                                style={{ left: `${leftPct.toFixed(2)}%` }}
+                              />
+                            )}
+                            <div
+                              className={`dl-segment-bar ${isSegDone ? 'is-done' : ''}`}
+                              style={{ left: `${leftPct.toFixed(2)}%`, width: `${widthPct.toFixed(2)}%` }}
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div className="dl-segment-table">
+                      {detailTask.segments.map((seg, idx) => {
+                        const segTotal = Math.max(1, seg.end - seg.start);
+                        const segDone = Math.max(0, Math.min(seg.cursor, seg.end) - seg.start);
+                        const segPct = Math.min(100, (segDone / segTotal) * 100);
+                        return (
+                          <div key={`detail-seg-row-${idx}`} className="dl-segment-row">
+                            <span className="dl-segment-row-idx">#{idx + 1}</span>
+                            <span>
+                              {formatBytes(segDone)} / {formatBytes(segTotal)}
+                            </span>
+                            <span className="dl-segment-row-pct">{segPct.toFixed(1)}%</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
               </div>
             )}
 

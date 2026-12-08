@@ -363,6 +363,56 @@
   background: var(--primary);
 }
 
+.dl-segment-track {
+  position: relative;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--well-bg);
+  border: 1px solid var(--well-border);
+  overflow: hidden;
+}
+
+.dl-segment-start-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--primary-hover);
+  z-index: 2;
+}
+
+.dl-segment-table {
+  max-height: 140px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--well-bg);
+  border: 1px solid var(--well-border);
+  font-family: var(--font-mono);
+  font-size: 0.83rem;
+}
+
+.dl-segment-row {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  color: var(--text-secondary);
+}
+
+.dl-segment-row-idx {
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.dl-segment-row-pct {
+  font-weight: 600;
+  color: var(--primary);
+}
+
 .dl-sidebar-spacer {
   flex: 1;
 }

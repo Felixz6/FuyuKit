@@ -5264,6 +5264,7 @@
     "hashMismatch": "Checksum does not match",
     "eventLogTitle": "Event Log",
     "copyUrl": "Copy URL",
-    "copied": "Copied"
+    "copied": "Copied",
+    "overallProgress": "Overall Progress"
   }
 }
