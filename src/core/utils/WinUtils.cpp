@@ -4843,10 +4843,34 @@ bool WinUtils::setWindowAppUserModelId(HWND hwnd, const std::wstring& aumid) {
         PROPVARIANT pv;
         InitPropVariantFromString(aumid.c_str(), &pv);
         hr = pps->SetValue(PKEY_AppUserModel_ID, pv);
+        PropVariantClear(&pv);
+
+        // 显式写入 RelaunchIconResource / RelaunchCommand / RelaunchDisplayNameResource，
+        // 确保 Windows 11 XAML 任务栏在管理员 (High IL) 窗口下 100% 精准渲染 FuyuKit 图标，不回退默认白框
+        wchar_t exeBuf[MAX_PATH]{};
+        if (GetModuleFileNameW(nullptr, exeBuf, MAX_PATH) > 0) {
+            const std::wstring exePath(exeBuf);
+            const std::wstring iconRes = exePath + L",-101";
+            PROPVARIANT pvIcon;
+            if (SUCCEEDED(InitPropVariantFromString(iconRes.c_str(), &pvIcon))) {
+                pps->SetValue(PKEY_AppUserModel_RelaunchIconResource, pvIcon);
+                PropVariantClear(&pvIcon);
+            }
+            PROPVARIANT pvCmd;
+            if (SUCCEEDED(InitPropVariantFromString(exePath.c_str(), &pvCmd))) {
+                pps->SetValue(PKEY_AppUserModel_RelaunchCommand, pvCmd);
+                PropVariantClear(&pvCmd);
+            }
+            PROPVARIANT pvName;
+            if (SUCCEEDED(InitPropVariantFromString(L"FuyuKit", &pvName))) {
+                pps->SetValue(PKEY_AppUserModel_RelaunchDisplayNameResource, pvName);
+                PropVariantClear(&pvName);
+            }
+        }
+
         if (SUCCEEDED(hr)) {
             pps->Commit();
         }
-        PropVariantClear(&pv);
         pps->Release();
         return SUCCEEDED(hr);
     }

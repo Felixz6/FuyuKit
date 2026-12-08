@@ -82,7 +82,7 @@ export interface WhatsNewModalProps {
 
 const PAGE_SIZE = 10;
 const MAX_AUTO_EXPANDED_UPGRADE_RELEASES = 3;
-const GITHUB_REPO_URL = 'https://github.com/yuan278501381/Tools3000';
+const GITHUB_REPO_URL = 'https://github.com/Felixz6/FuyuKit';
 const GITHUB_RELEASES_URL = `${GITHUB_REPO_URL}/releases`;
 
 function renderHighlightedPlainText(text: string, query: string): ReactNode {

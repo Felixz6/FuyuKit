@@ -504,17 +504,17 @@ export const AboutPage: FC<AboutPageProps> = ({ onNavigate, onOpenChangelog }) =
             <GitBranch size={13} className="about-meta-icon" />
             <span className="about-meta-label">{t('about.repository')}:</span>
             <a
-              href="https://github.com/yuan278501381/Tools3000"
+              href="https://github.com/Felixz6/FuyuKit"
               target="_blank"
               rel="noopener noreferrer"
               className="about-meta-link"
               onClick={(e) => {
                 e.preventDefault();
-                void openExternalUrl('https://github.com/yuan278501381/Tools3000');
+                void openExternalUrl('https://github.com/Felixz6/FuyuKit');
               }}
               title={t('about.repositoryTip', 'Visit GitHub open source repository')}
             >
-              <strong className="about-meta-val">yuan278501381/Tools3000</strong>
+              <strong className="about-meta-val">Felixz6/FuyuKit</strong>
               <ExternalLink size={11} className="about-meta-ext" />
             </a>
           </div>
@@ -522,13 +522,13 @@ export const AboutPage: FC<AboutPageProps> = ({ onNavigate, onOpenChangelog }) =
             <ShieldCheck size={13} className="about-meta-icon" />
             <span className="about-meta-label">{t('about.license')}:</span>
             <a
-              href="https://github.com/yuan278501381/Tools3000/blob/main/LICENSE"
+              href="https://github.com/Felixz6/FuyuKit/blob/main/LICENSE"
               target="_blank"
               rel="noopener noreferrer"
               className="about-meta-link"
               onClick={(e) => {
                 e.preventDefault();
-                void openExternalUrl('https://github.com/yuan278501381/Tools3000/blob/main/LICENSE');
+                void openExternalUrl('https://github.com/Felixz6/FuyuKit/blob/main/LICENSE');
               }}
               title={t('about.licenseTip', 'View GNU GPL v3.0 license details')}
             >
@@ -720,13 +720,13 @@ export const AboutPage: FC<AboutPageProps> = ({ onNavigate, onOpenChangelog }) =
         <p className="about-footer-sub">
           Licensed under the{' '}
           <a
-            href="https://github.com/yuan278501381/Tools3000/blob/main/LICENSE"
+            href="https://github.com/Felixz6/FuyuKit/blob/main/LICENSE"
             target="_blank"
             rel="noopener noreferrer"
             className="about-footer-link"
             onClick={(e) => {
               e.preventDefault();
-              void openExternalUrl('https://github.com/yuan278501381/Tools3000/blob/main/LICENSE');
+              void openExternalUrl('https://github.com/Felixz6/FuyuKit/blob/main/LICENSE');
             }}
           >
             <strong>GPL-3.0 License</strong>

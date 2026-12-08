@@ -45,13 +45,13 @@ constexpr int EnvSlotStaggerDelayMs = 900;
 constexpr int ModSlotStaggerDelayMs = 1800;
 constexpr wchar_t ApiHost[] = L"api.github.com";
 constexpr wchar_t LatestReleasePath[] =
-    L"/repos/yuan278501381/Tools3000/releases/latest";
+    L"/repos/Felixz6/FuyuKit/releases/latest";
 constexpr wchar_t ReleaseWebHost[] = L"github.com";
 constexpr wchar_t ReleaseWebLatestPath[] =
-    L"/yuan278501381/Tools3000/releases/latest";
+    L"/Felixz6/FuyuKit/releases/latest";
 constexpr wchar_t RawGitHubHost[] = L"raw.githubusercontent.com";
 constexpr wchar_t ScoopManifestPath[] =
-    L"/yuan278501381/Tools3000/main/bucket/tools3000.json";
+    L"/Felixz6/FuyuKit/main/bucket/tools3000.json";
 constexpr wchar_t RequestHeaders[] =
     L"Accept: application/vnd.github+json\r\n"
     L"X-GitHub-Api-Version: 2022-11-28\r\n";
@@ -1514,7 +1514,7 @@ bool UpdateChecker::isNewerVersion(std::string_view candidate, std::string_view 
 bool UpdateChecker::isTrustedReleaseDownloadUrl(std::string_view url) noexcept {
     const std::string low = toLowerAscii(trimAscii(url));
     if (low.rfind("https://", 0) != 0) return false;
-    if (low.rfind("https://github.com/yuan278501381/tools3000/", 0) == 0) {
+    if (low.rfind("https://github.com/felixz6/fuyukit/", 0) == 0) {
         return true;
     }
     const size_t hostStart = 8;
@@ -1542,9 +1542,9 @@ std::string UpdateChecker::parseReleaseTagFromRedirectLocation(std::string_view 
 
     const std::string low = toLowerAscii(cleaned);
     constexpr std::string_view kFullPrefix =
-        "https://github.com/yuan278501381/tools3000/releases/tag/";
+        "https://github.com/felixz6/fuyukit/releases/tag/";
     constexpr std::string_view kRelPrefix =
-        "/yuan278501381/tools3000/releases/tag/";
+        "/felixz6/fuyukit/releases/tag/";
 
     size_t tagStart = std::string::npos;
     if (low.rfind(kFullPrefix, 0) == 0) {
@@ -2477,7 +2477,7 @@ void UpdateChecker::workerMain(std::stop_token stopToken, bool autoDownloadIfAva
             const std::string releaseName = response.value("name", "");
             std::string releaseUrl = response.value("html_url", "");
             if (releaseUrl.empty()) {
-                releaseUrl = "https://github.com/yuan278501381/Tools3000/releases";
+                releaseUrl = "https://github.com/Felixz6/FuyuKit/releases";
             }
 
             std::string latestVersion = extractVersionString(tagName);
@@ -2676,7 +2676,7 @@ void UpdateChecker::workerMain(std::stop_token stopToken, bool autoDownloadIfAva
             next.hasUpdate = available;
             next.latestVersion = "v" + fallbackVersion;
             next.releaseUrl =
-                "https://github.com/yuan278501381/Tools3000/releases/tag/v" + fallbackVersion;
+                "https://github.com/Felixz6/FuyuKit/releases/tag/v" + fallbackVersion;
             next.releaseNotes.clear();
             next.assetName.clear();
             next.downloadUrl.clear();
@@ -2696,7 +2696,7 @@ void UpdateChecker::workerMain(std::stop_token stopToken, bool autoDownloadIfAva
                 const std::string candidateAsset =
                     buildStandardReleaseAssetName(fallbackVersion, next.isPortable, kWantArm64);
                 const std::string checksumUrl =
-                    "https://github.com/yuan278501381/Tools3000/releases/download/v" +
+                    "https://github.com/Felixz6/FuyuKit/releases/download/v" +
                     fallbackVersion + "/SHA256SUMS.txt";
                 if (!candidateAsset.empty() && isSafeAssetFileName(candidateAsset)) {
                     std::string sumsBody;
@@ -2705,7 +2705,7 @@ void UpdateChecker::workerMain(std::stop_token stopToken, bool autoDownloadIfAva
                         const std::string expectedHash =
                             extractExpectedSha256ForAsset(sumsBody, candidateAsset);
                         const std::string candidateDownloadUrl =
-                            "https://github.com/yuan278501381/Tools3000/releases/download/v" +
+                            "https://github.com/Felixz6/FuyuKit/releases/download/v" +
                             fallbackVersion + "/" + candidateAsset;
                         if (!expectedHash.empty() &&
                             isTrustedReleaseDownloadUrl(candidateDownloadUrl)) {
@@ -3451,7 +3451,7 @@ bool UpdateChecker::isTrustedGatewayReleasePayload(std::string_view jsonBody) {
         if (parseStrictSemVerString(tagName).empty()) return false;
 
         const std::string htmlUrl = toLowerAscii(trimAscii(doc.value("html_url", "")));
-        if (!htmlUrl.starts_with("https://github.com/yuan278501381/tools3000/releases")) {
+        if (!htmlUrl.starts_with("https://github.com/felixz6/fuyukit/releases")) {
             return false;
         }
 
