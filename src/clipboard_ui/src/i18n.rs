@@ -147,6 +147,216 @@ impl Default for LocaleBundle {
     }
 }
 
+#[cfg(test)]
+const EXTRA_CLIPBOARD_KEYS: &[&str] = &[
+    "clearHistoryBtn",
+    "clearHistoryShort",
+    "confirmClearHistoryBtn",
+    "historyClearedToast",
+    "copiedToast",
+    "densityComfortable",
+    "densityStandard",
+    "densityCompact",
+    "tooltipListDensity",
+];
+
+fn lookup_extra_builtin(lang: ClipboardLanguage, key: &str) -> &'static str {
+    match lang {
+        ClipboardLanguage::ZhCN => match key {
+            "clearHistoryBtn" => "清空历史（保留置顶）",
+            "clearHistoryShort" => "清空",
+            "confirmClearHistoryBtn" => "确认清空",
+            "historyClearedToast" => "已清空非置顶历史",
+            "copiedToast" => "已复制到剪贴板",
+            "densityComfortable" => "舒适卡片",
+            "densityStandard" => "标准双行",
+            "densityCompact" => "紧凑单行",
+            "tooltipListDensity" => "切换列表密度",
+            _ => "",
+        },
+        ClipboardLanguage::ZhTW => match key {
+            "clearHistoryBtn" => "清空歷史（保留釘選）",
+            "clearHistoryShort" => "清空",
+            "confirmClearHistoryBtn" => "確認清空",
+            "historyClearedToast" => "已清空未釘選歷史",
+            "copiedToast" => "已複製到剪貼簿",
+            "densityComfortable" => "舒適卡片",
+            "densityStandard" => "標準雙行",
+            "densityCompact" => "緊湊單行",
+            "tooltipListDensity" => "切換清單密度",
+            _ => "",
+        },
+        ClipboardLanguage::EnUS => match key {
+            "clearHistoryBtn" => "Clear history (keep pinned)",
+            "clearHistoryShort" => "Clear",
+            "confirmClearHistoryBtn" => "Confirm Clear",
+            "historyClearedToast" => "Cleared unpinned history",
+            "copiedToast" => "Copied to clipboard",
+            "densityComfortable" => "Comfortable",
+            "densityStandard" => "Standard",
+            "densityCompact" => "Compact",
+            "tooltipListDensity" => "Switch list density",
+            _ => "",
+        },
+        ClipboardLanguage::JaJP => match key {
+            "clearHistoryBtn" => "履歴をクリア（ピン留めを保持）",
+            "clearHistoryShort" => "クリア",
+            "confirmClearHistoryBtn" => "クリア確認",
+            "historyClearedToast" => "ピン留め以外の履歴をクリアしました",
+            "copiedToast" => "クリップボードにコピーしました",
+            "densityComfortable" => "ゆったり",
+            "densityStandard" => "標準",
+            "densityCompact" => "コンパクト",
+            "tooltipListDensity" => "リスト密度を切り替え",
+            _ => "",
+        },
+        ClipboardLanguage::KoKR => match key {
+            "clearHistoryBtn" => "기록 지우기 (고정 항목 유지)",
+            "clearHistoryShort" => "비우기",
+            "confirmClearHistoryBtn" => "지우기 확인",
+            "historyClearedToast" => "고정되지 않은 기록을 지웠습니다",
+            "copiedToast" => "클립보드에 복사되었습니다",
+            "densityComfortable" => "여유롭게",
+            "densityStandard" => "표준",
+            "densityCompact" => "간략히",
+            "tooltipListDensity" => "목록 밀도 전환",
+            _ => "",
+        },
+        ClipboardLanguage::RuRU => match key {
+            "clearHistoryBtn" => "Очистить историю (сохранить закреплённые)",
+            "clearHistoryShort" => "Очистить",
+            "confirmClearHistoryBtn" => "Подтвердить",
+            "historyClearedToast" => "Незакреплённая история очищена",
+            "copiedToast" => "Скопировано в буфер обмена",
+            "densityComfortable" => "Просторный",
+            "densityStandard" => "Стандартный",
+            "densityCompact" => "Компактный",
+            "tooltipListDensity" => "Переключить плотность списка",
+            _ => "",
+        },
+        ClipboardLanguage::PtBR => match key {
+            "clearHistoryBtn" => "Limpar histórico (manter fixados)",
+            "clearHistoryShort" => "Limpar",
+            "confirmClearHistoryBtn" => "Confirmar",
+            "historyClearedToast" => "Histórico não fixado limpo",
+            "copiedToast" => "Copiado para a área de transferência",
+            "densityComfortable" => "Confortável",
+            "densityStandard" => "Padrão",
+            "densityCompact" => "Compacto",
+            "tooltipListDensity" => "Alternar densidade da lista",
+            _ => "",
+        },
+        ClipboardLanguage::EsES => match key {
+            "clearHistoryBtn" => "Limpiar historial (mantener fijados)",
+            "clearHistoryShort" => "Limpiar",
+            "confirmClearHistoryBtn" => "Confirmar",
+            "historyClearedToast" => "Historial no fijado limpiado",
+            "copiedToast" => "Copiado al portapapeles",
+            "densityComfortable" => "Cómoda",
+            "densityStandard" => "Estándar",
+            "densityCompact" => "Compacta",
+            "tooltipListDensity" => "Cambiar densidad de la lista",
+            _ => "",
+        },
+        ClipboardLanguage::DeDE => match key {
+            "clearHistoryBtn" => "Verlauf leeren (Angeheftete behalten)",
+            "clearHistoryShort" => "Leeren",
+            "confirmClearHistoryBtn" => "Bestätigen",
+            "historyClearedToast" => "Nicht angehefteter Verlauf geleert",
+            "copiedToast" => "In die Zwischenablage kopiert",
+            "densityComfortable" => "Komfortabel",
+            "densityStandard" => "Standardansicht",
+            "densityCompact" => "Kompakt",
+            "tooltipListDensity" => "Listendichte wechseln",
+            _ => "",
+        },
+        ClipboardLanguage::FrFR => match key {
+            "clearHistoryBtn" => "Effacer l'historique (garder les épinglés)",
+            "clearHistoryShort" => "Effacer",
+            "confirmClearHistoryBtn" => "Confirmer",
+            "historyClearedToast" => "Historique non épinglé effacé",
+            "copiedToast" => "Copié dans le presse-papiers",
+            "densityComfortable" => "Confortable",
+            "densityStandard" => "Vue standard",
+            "densityCompact" => "Vue compacte",
+            "tooltipListDensity" => "Changer la densité de la liste",
+            _ => "",
+        },
+        ClipboardLanguage::PlPL => match key {
+            "clearHistoryBtn" => "Wyczyść historię (zachowaj przypięte)",
+            "clearHistoryShort" => "Wyczyść",
+            "confirmClearHistoryBtn" => "Potwierdź",
+            "historyClearedToast" => "Wyczyszczono nieprzypiętą historię",
+            "copiedToast" => "Skopiowano do schowka",
+            "densityComfortable" => "Komfortowy",
+            "densityStandard" => "Standardowy",
+            "densityCompact" => "Kompaktowy",
+            "tooltipListDensity" => "Przełącz gęstość listy",
+            _ => "",
+        },
+        ClipboardLanguage::TrTR => match key {
+            "clearHistoryBtn" => "Geçmişi temizle (sabitlenenleri koru)",
+            "clearHistoryShort" => "Temizle",
+            "confirmClearHistoryBtn" => "Onayla",
+            "historyClearedToast" => "Sabitlenmeyen geçmiş temizlendi",
+            "copiedToast" => "Panoya kopyalandı",
+            "densityComfortable" => "Rahat",
+            "densityStandard" => "Standart",
+            "densityCompact" => "Sıkı",
+            "tooltipListDensity" => "Liste yoğunluğunu değiştir",
+            _ => "",
+        },
+        ClipboardLanguage::ViVN => match key {
+            "clearHistoryBtn" => "Xóa lịch sử (giữ mục đã ghim)",
+            "clearHistoryShort" => "Xóa",
+            "confirmClearHistoryBtn" => "Xác nhận xóa",
+            "historyClearedToast" => "Đã xóa lịch sử chưa ghim",
+            "copiedToast" => "Đã sao chép vào bảng tạm",
+            "densityComfortable" => "Thoải mái",
+            "densityStandard" => "Tiêu chuẩn",
+            "densityCompact" => "Gọn nhẹ",
+            "tooltipListDensity" => "Chuyển mật độ danh sách",
+            _ => "",
+        },
+        ClipboardLanguage::ItIT => match key {
+            "clearHistoryBtn" => "Cancella cronologia (mantieni fissati)",
+            "clearHistoryShort" => "Pulisci",
+            "confirmClearHistoryBtn" => "Conferma",
+            "historyClearedToast" => "Cronologia non fissata cancellata",
+            "copiedToast" => "Copiato negli appunti",
+            "densityComfortable" => "Comoda",
+            "densityStandard" => "Predefinita",
+            "densityCompact" => "Compatta",
+            "tooltipListDensity" => "Cambia densità elenco",
+            _ => "",
+        },
+        ClipboardLanguage::IdID => match key {
+            "clearHistoryBtn" => "Hapus riwayat (pertahankan yang disematkan)",
+            "clearHistoryShort" => "Hapus",
+            "confirmClearHistoryBtn" => "Konfirmasi",
+            "historyClearedToast" => "Riwayat tidak disematkan dihapus",
+            "copiedToast" => "Disalin ke papan klip",
+            "densityComfortable" => "Nyaman",
+            "densityStandard" => "Standar",
+            "densityCompact" => "Ringkas",
+            "tooltipListDensity" => "Ubah kepadatan daftar",
+            _ => "",
+        },
+        ClipboardLanguage::ArSA => match key {
+            "clearHistoryBtn" => "مسح السجل (الاحتفاظ بالمثبتة)",
+            "clearHistoryShort" => "مسح",
+            "confirmClearHistoryBtn" => "تأكيد المسح",
+            "historyClearedToast" => "تم مسح السجل غير المثبت",
+            "copiedToast" => "تم النسخ إلى الحافظة",
+            "densityComfortable" => "مريح",
+            "densityStandard" => "قياسي",
+            "densityCompact" => "مضغوط",
+            "tooltipListDensity" => "تبديل كثافة القائمة",
+            _ => "",
+        },
+    }
+}
+
 impl LocaleBundle {
     pub fn new(tag: &str, rtl_override: Option<bool>, overrides: HashMap<String, String>) -> Self {
         let lang = ClipboardLanguage::from_tag(tag);
@@ -168,7 +378,15 @@ impl LocaleBundle {
         if !val.is_empty() {
             return val.to_string();
         }
-        lookup_builtin(ClipboardLanguage::EnUS, key).to_string()
+        let extra = lookup_extra_builtin(self.lang, key);
+        if !extra.is_empty() {
+            return extra.to_string();
+        }
+        let en = lookup_builtin(ClipboardLanguage::EnUS, key);
+        if !en.is_empty() {
+            return en.to_string();
+        }
+        lookup_extra_builtin(ClipboardLanguage::EnUS, key).to_string()
     }
 
     pub fn tr_fmt(&self, key: &str, pairs: &[(&str, &str)]) -> String {
@@ -200,6 +418,15 @@ mod tests {
                 let val = lookup_builtin(lang, key);
                 assert!(!val.is_empty(), "empty translation for {:?}.{}", lang, key);
                 assert!(!contains_emoji(val), "emoji detected in {:?}.{}: {}", lang, key, val);
+            }
+            for &key in EXTRA_CLIPBOARD_KEYS {
+                let val = lookup_extra_builtin(lang, key);
+                assert!(!val.is_empty(), "empty extra translation for {:?}.{}", lang, key);
+                assert!(!contains_emoji(val), "emoji detected in extra {:?}.{}: {}", lang, key, val);
+                if lang != ClipboardLanguage::EnUS {
+                    let en_val = lookup_extra_builtin(ClipboardLanguage::EnUS, key);
+                    assert_ne!(val, en_val, "untranslated extra key {:?}.{}", lang, key);
+                }
             }
         }
     }

@@ -8,7 +8,9 @@
 use crate::assoc_dialog::{
     detect_system_dark_theme, show_file_association_dialog, AssocDialogOutcome,
 };
-use crate::cache::{ImageCachePool, WM_VIEWER_IMAGE_READY, WM_VIEWER_THUMB_READY};
+use crate::cache::{
+    ImageCachePool, WM_VIEWER_IMAGE_READY, WM_VIEWER_SIBLINGS_READY, WM_VIEWER_THUMB_READY,
+};
 use crate::constants::{
     ANIM_SPEED_PRESETS, APP_WINDOW_CLASS, APP_WINDOW_TITLE, AUTOREPEAT_INITIAL_DELAY_MS,
     AUTOREPEAT_INTERVAL_MS, BACKDROP_OPEN_DURATION_SEC, CLOSE_ANIM_DURATION_SEC,
@@ -23,17 +25,20 @@ use crate::constants::{
 use crate::folder::{is_supported_image_path, normalize_full_path, scan_sibling_images};
 use crate::i18n::ViewerLanguage;
 use crate::integration::{
-    copy_frame_and_file_to_clipboard, copy_path_to_clipboard, load_default_zoom_mode,
-    move_to_recycle_bin, open_with_system_dialog, reveal_in_explorer, save_default_zoom_mode,
-    save_frame_as_png_dialog, set_as_desktop_wallpaper, show_native_context_menu,
+    copy_frame_and_file_to_clipboard, copy_path_to_clipboard, load_default_window_mode,
+    load_default_zoom_mode, load_saved_window_rect, move_to_recycle_bin,
+    open_viewer_settings_in_tools3000, open_with_system_dialog, pin_image_via_tools3000,
+    reveal_in_explorer, save_default_window_mode, save_default_zoom_mode,
+    save_frame_as_png_dialog, save_window_rect, set_as_desktop_wallpaper, show_native_context_menu,
     ContextMenuState,
 };
+use crate::panorama::PanoramaCamera;
 use crate::physics::exp_smooth;
 use crate::renderer::{RenderError, RenderFrameParams, ViewerRenderer};
 use crate::types::{
-    BackdropMode, CloseImplodeSnapshot, DecodeError, DecodedImage, DefaultZoomMode, FitLayoutMode,
-    ImageFrame, LifecyclePhase, RectF, SharedImage, SlideshowPortalSnapshot, ToolbarAction,
-    WindowMode,
+    BackdropMode, CloseImplodeSnapshot, DecodeError, DecodedImage, DefaultWindowMode,
+    DefaultZoomMode, FitLayoutMode, ImageFrame, LifecyclePhase, RectF, SharedImage,
+    SlideshowPortalSnapshot, ToolbarAction, WindowMode,
 };
 use crate::ui_layout::{HitTarget, LayoutInput, ViewerUiLayout};
 use crate::viewport::ViewportCamera;
@@ -41,7 +46,7 @@ use std::borrow::Cow;
 use std::collections::HashSet;
 use std::os::windows::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
@@ -66,19 +71,19 @@ use windows::Win32::UI::Shell::{DragAcceptFiles, DragFinish, DragQueryFileW, HDR
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyIcon, DestroyWindow, DispatchMessageW, FindWindowW,
     GetClientRect, GetCursorPos, GetMessageW, GetWindowLongPtrW, GetWindowRect, IsIconic,
-    IsZoomed, LoadCursorW, LoadImageW, MsgWaitForMultipleObjects, PeekMessageW, PostQuitMessage,
-    RegisterClassExW, SendMessageTimeoutW, SendMessageW, SetForegroundWindow, SetWindowLongPtrW,
-    SetWindowPos, SetWindowTextW, ShowWindow, TranslateMessage, CS_DBLCLKS, GWLP_USERDATA,
-    GWL_STYLE, HICON, HTCAPTION, HWND_NOTOPMOST, HWND_TOPMOST, ICON_BIG, ICON_SMALL, IDC_ARROW,
-    IMAGE_ICON, LR_DEFAULTCOLOR, LR_SHARED, MINMAXINFO, MSG, PM_REMOVE, QS_ALLINPUT, SC_MAXIMIZE,
-    SIZE_MINIMIZED, SMTO_ABORTIFHUNG, SMTO_NORMAL, SM_CXICON, SM_CXSMICON, SM_CYICON, SM_CYSMICON,
-    SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOZORDER, SWP_SHOWWINDOW, SW_MAXIMIZE, SW_RESTORE,
-    SW_SHOW, WM_ACTIVATE, WM_CANCELMODE, WM_CAPTURECHANGED, WM_CLOSE, WM_COPYDATA, WM_DESTROY,
-    WM_DISPLAYCHANGE, WM_DPICHANGED, WM_DROPFILES, WM_GETMINMAXINFO, WM_KEYDOWN, WM_KILLFOCUS,
-    WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL,
-    WM_MOVE, WM_NCLBUTTONDBLCLK, WM_PAINT, WM_QUIT, WM_RBUTTONUP, WM_SETICON, WM_SETTINGCHANGE,
-    WM_SIZE, WM_SYSCOMMAND, WNDCLASSEXW, WS_EX_NOREDIRECTIONBITMAP, WS_EX_TOPMOST,
-    WS_OVERLAPPEDWINDOW, WS_POPUP, WS_VISIBLE,
+    IsZoomed, LoadCursorW, LoadImageW, MsgWaitForMultipleObjects, PeekMessageW, PostMessageW,
+    PostQuitMessage, RegisterClassExW, SendMessageTimeoutW, SendMessageW, SetForegroundWindow,
+    SetWindowLongPtrW, SetWindowPos, SetWindowTextW, ShowWindow, TranslateMessage, CS_DBLCLKS,
+    GWLP_USERDATA, GWL_STYLE, HICON, HTCAPTION, HWND_NOTOPMOST, HWND_TOPMOST, ICON_BIG, ICON_SMALL,
+    IDC_ARROW, IMAGE_ICON, LR_DEFAULTCOLOR, LR_SHARED, MINMAXINFO, MSG, PM_REMOVE, QS_ALLINPUT,
+    SC_MAXIMIZE, SIZE_MINIMIZED, SMTO_ABORTIFHUNG, SMTO_NORMAL, SM_CXICON, SM_CXSMICON, SM_CYICON,
+    SM_CYSMICON, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOZORDER, SWP_SHOWWINDOW, SW_MAXIMIZE,
+    SW_RESTORE, SW_SHOW, WM_ACTIVATE, WM_CANCELMODE, WM_CAPTURECHANGED, WM_CLOSE, WM_COPYDATA,
+    WM_DESTROY, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_DROPFILES, WM_GETMINMAXINFO, WM_KEYDOWN,
+    WM_KILLFOCUS, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONUP, WM_MOUSEMOVE,
+    WM_MOUSEWHEEL, WM_MOVE, WM_NCLBUTTONDBLCLK, WM_NCLBUTTONDOWN, WM_PAINT, WM_QUIT, WM_RBUTTONUP,
+    WM_SETICON, WM_SETTINGCHANGE, WM_SIZE, WM_SYSCOMMAND, WNDCLASSEXW, WS_EX_NOREDIRECTIONBITMAP,
+    WS_EX_TOPMOST, WS_OVERLAPPEDWINDOW, WS_POPUP, WS_VISIBLE,
 };
 
 fn to_wide(s: &str) -> Vec<u16> {
@@ -344,6 +349,76 @@ fn clamp_rect_to_work_area(rect: RECT, work_area: RECT) -> RECT {
     }
 }
 
+/// 异步同目录扫描完成结果载荷（带代际号杜绝旧目录扫描回写覆盖新切图）
+struct PendingSiblingScan {
+    generation: u64,
+    siblings: Vec<PathBuf>,
+    current_index: usize,
+}
+
+/// 将后台扫描所得同目录列表与当前正在展示的图片合并，精确定位当前图片新索引，零跳图、零丢图
+fn merge_scanned_siblings(
+    current_path: Option<&Path>,
+    mut scanned: Vec<PathBuf>,
+    fallback_idx: usize,
+) -> Option<(Vec<PathBuf>, usize)> {
+    if scanned.is_empty() {
+        return None;
+    }
+    if let Some(cur) = current_path {
+        let cur_lower = cur.to_string_lossy().to_lowercase();
+        if let Some(pos) = scanned
+            .iter()
+            .position(|p| p.to_string_lossy().to_lowercase() == cur_lower)
+        {
+            return Some((scanned, pos));
+        }
+        if let Some(cur_name) = cur.file_name().map(|n| n.to_string_lossy().to_lowercase()) {
+            if let Some(pos) = scanned.iter().position(|p| {
+                p.file_name()
+                    .map(|n| n.to_string_lossy().to_lowercase())
+                    .as_deref()
+                    == Some(cur_name.as_str())
+            }) {
+                return Some((scanned, pos));
+            }
+        }
+        // 若扫描结果中因文件系统瞬态漏掉当前文件，保底保留当前文件于首位
+        scanned.insert(0, cur.to_path_buf());
+        return Some((scanned, 0));
+    }
+    let safe_idx = fallback_idx.min(scanned.len().saturating_sub(1));
+    Some((scanned, safe_idx))
+}
+
+/// 判断在独立小窗口模式下按住画布拖动时是否应直接拖动整个窗口（仅当图片未放大溢出视口时）
+fn should_drag_window_in_windowed_mode(
+    mode: WindowMode,
+    max_pan_x: f32,
+    max_pan_y: f32,
+) -> bool {
+    mode == WindowMode::Windowed && max_pan_x <= 0.5 && max_pan_y <= 0.5
+}
+
+/// 在浮层态拖动顶部抓手或空白区分离为独立小窗口时，让小窗口标题栏中点精准贴合当前鼠标物理坐标
+fn compute_detached_drag_outer_rect(
+    base_rect: RECT,
+    cursor_screen: POINT,
+    work_area: RECT,
+    top_titlebar_inset_phys: i32,
+) -> RECT {
+    let w = (base_rect.right - base_rect.left).max(320);
+    let h = (base_rect.bottom - base_rect.top).max(240);
+    let title_mid = (top_titlebar_inset_phys.max(24) / 2).clamp(12, 28);
+    let raw = RECT {
+        left: cursor_screen.x - w / 2,
+        top: cursor_screen.y - title_mid,
+        right: cursor_screen.x - w / 2 + w,
+        bottom: cursor_screen.y - title_mid + h,
+    };
+    clamp_rect_to_work_area(raw, work_area)
+}
+
 /// 获取剪贴板复制 / PNG 导出所需的当前帧完整像素；若静态图 CPU 像素已在 GPU 上传后释放，则从磁盘无缝按需重解单帧
 fn resolve_frame_for_export(
     img: &DecodedImage,
@@ -370,6 +445,7 @@ pub struct ViewerApp {
     view_w: f32,
     view_h: f32,
     window_mode: WindowMode,
+    default_window_mode: DefaultWindowMode,
     is_fullscreen: bool,
     pre_slideshow_fullscreen: bool,
     pre_slideshow_window_mode: WindowMode,
@@ -389,12 +465,16 @@ pub struct ViewerApp {
     cache: ImageCachePool,
 
     siblings: Vec<PathBuf>,
+    sibling_scan_gen: u64,
+    pending_sibling_scan: Arc<Mutex<Option<PendingSiblingScan>>>,
     current_index: usize,
     current_image: Option<SharedImage>,
     current_error: Option<DecodeError>,
     user_adjusted_viewport_for_current: bool,
     loading_since: Instant,
     camera: ViewportCamera,
+    panorama_mode: bool,
+    panorama_camera: PanoramaCamera,
     backdrop: BackdropMode,
     layout: ViewerUiLayout,
 
@@ -442,6 +522,7 @@ pub struct ViewerApp {
     anim_timer_running: bool,
 
     dragging_image: bool,
+    dragging_panorama: bool,
     dragging_minimap: bool,
     dragging_anim_scrubber: bool,
     pressing_filmstrip: bool,
@@ -450,6 +531,10 @@ pub struct ViewerApp {
     filmstrip_drag_accum_px: f32,
     pressing_backdrop: bool,
     backdrop_press_start: (f32, f32),
+    pressing_drag_handle: bool,
+    drag_handle_press_start: (f32, f32),
+    pressing_window_drag_in_windowed: bool,
+    window_drag_press_start: (f32, f32),
     held_repeat_action: Option<(ToolbarAction, Instant, Instant)>,
 
     selecting_zoom_box: bool,
@@ -464,37 +549,55 @@ pub struct ViewerApp {
 }
 
 impl ViewerApp {
-    pub fn run(initial_file: &Path, lang_override: Option<ViewerLanguage>) -> Result<(), String> {
+    pub fn run(
+        initial_file: &Path,
+        lang_override: Option<ViewerLanguage>,
+        window_mode_override: Option<WindowMode>,
+    ) -> Result<(), String> {
         unsafe {
             let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         }
         let lang = lang_override.unwrap_or_else(ViewerLanguage::detect_system);
-        let (siblings, current_index) = scan_sibling_images(initial_file);
-        if siblings.is_empty() {
+        let canonical_target = normalize_full_path(initial_file);
+        if !canonical_target.is_file() {
             return Err(lang.strings().no_viewable_images.to_string());
         }
 
+        // 首帧提速架构：不在 ShowWindow 前同步阻塞扫描全目录，先单图秒启建窗并解码首图，
+        // 拿到窗口句柄后立即在后台线程异步扫描同目录兄弟图片并无缝回填缩略图带。
+        let siblings = vec![canonical_target.clone()];
+        let current_index = 0usize;
+
         let cache = ImageCachePool::new();
         cache.request_image_and_neighbors(&siblings, current_index);
-        if let Some(first_path) = siblings.get(current_index) {
-            cache.prefetch_thumb(first_path);
-        }
+        cache.prefetch_thumb(&canonical_target);
+
+        let default_window_mode = load_default_window_mode();
+        let initial_window_mode =
+            window_mode_override.unwrap_or_else(|| default_window_mode.to_window_mode());
+        let persisted_window_rect = load_saved_window_rect();
 
         let now = Instant::now();
         let mut initial_camera = ViewportCamera::default();
         initial_camera.set_default_zoom_mode(load_default_zoom_mode());
+        initial_camera.set_fit_layout_mode(if initial_window_mode == WindowMode::Windowed {
+            FitLayoutMode::Windowed
+        } else {
+            FitLayoutMode::Overlay
+        });
         let mut app = Box::new(Self {
             hwnd: HWND::default(),
             lang,
             dpi: 96.0,
             view_w: 1280.0,
             view_h: 720.0,
-            window_mode: WindowMode::Overlay,
+            window_mode: initial_window_mode,
+            default_window_mode,
             // 常规看图态默认工作区贴合任务栏上沿（完全还原原版 Picasa），点播放进入幻灯片时自动全屏覆盖任务栏！
             is_fullscreen: false,
             pre_slideshow_fullscreen: false,
-            pre_slideshow_window_mode: WindowMode::Overlay,
-            saved_windowed_rect: None,
+            pre_slideshow_window_mode: initial_window_mode,
+            saved_windowed_rect: persisted_window_rect,
             saved_windowed_maximized: false,
             return_to_windowed_on_f11: false,
             modal_dialog_active: false,
@@ -509,21 +612,37 @@ impl ViewerApp {
             renderer: None,
             cache,
             siblings,
+            sibling_scan_gen: 0,
+            pending_sibling_scan: Arc::new(Mutex::new(None)),
             current_index,
             current_image: None,
             current_error: None,
             user_adjusted_viewport_for_current: false,
             loading_since: now,
             camera: initial_camera,
+            panorama_mode: false,
+            panorama_camera: PanoramaCamera::new(),
             backdrop: BackdropMode::PicasaGlass,
             layout: ViewerUiLayout::default(),
-            phase: LifecyclePhase::Opening,
+            phase: if initial_window_mode == WindowMode::Windowed {
+                LifecyclePhase::Viewing
+            } else {
+                LifecyclePhase::Opening
+            },
             backdrop_open_started_at: now,
-            backdrop_open_progress: 0.0,
-            open_anim_armed: false,
+            backdrop_open_progress: if initial_window_mode == WindowMode::Windowed {
+                1.0
+            } else {
+                0.0
+            },
+            open_anim_armed: initial_window_mode == WindowMode::Windowed,
             presented_frames: 0,
             open_started_at: now,
-            open_progress: 0.0,
+            open_progress: if initial_window_mode == WindowMode::Windowed {
+                1.0
+            } else {
+                0.0
+            },
             close_started_at: None,
             close_progress: 0.0,
             close_snapshot: None,
@@ -552,6 +671,7 @@ impl ViewerApp {
             last_cursor_dip: (0.0, 0.0),
             anim_timer_running: false,
             dragging_image: false,
+            dragging_panorama: false,
             dragging_minimap: false,
             dragging_anim_scrubber: false,
             pressing_filmstrip: false,
@@ -560,6 +680,10 @@ impl ViewerApp {
             filmstrip_drag_accum_px: 0.0,
             pressing_backdrop: false,
             backdrop_press_start: (0.0, 0.0),
+            pressing_drag_handle: false,
+            drag_handle_press_start: (0.0, 0.0),
+            pressing_window_drag_in_windowed: false,
+            window_drag_press_start: (0.0, 0.0),
             held_repeat_action: None,
             selecting_zoom_box: false,
             selection_start: (0.0, 0.0),
@@ -572,11 +696,16 @@ impl ViewerApp {
             toast: None,
         });
 
-        let hwnd = create_overlay_window(&mut *app)?;
+        let hwnd = create_viewer_window(&mut *app, initial_window_mode, persisted_window_rect)?;
         app.hwnd = hwnd;
         app.cache.set_notify_hwnd(hwnd);
+        // 拿到窗口句柄后立即在后台线程异步扫描同目录兄弟图片，与首图解码/GPU 初始化完全并行
+        app.spawn_async_sibling_scan(canonical_target);
 
         unsafe {
+            if initial_window_mode == WindowMode::Windowed {
+                app.apply_window_dark_titlebar(hwnd);
+            }
             let dpi = GetDpiForWindow(hwnd).max(96) as f32;
             app.dpi = dpi;
             app.camera.set_dpi_scale(dpi / 96.0);
@@ -606,11 +735,18 @@ impl ViewerApp {
         // 彻底杜绝 Windows 首帧显现延迟或大图解码耗时把开场动效吞掉！
         let show_instant = Instant::now();
         app.backdrop_open_started_at = show_instant;
-        app.backdrop_open_progress = 0.0;
-        app.open_anim_armed = false;
+        if initial_window_mode == WindowMode::Windowed {
+            app.backdrop_open_progress = 1.0;
+            app.open_anim_armed = true;
+            app.open_started_at = show_instant - Duration::from_secs(2);
+            app.open_progress = 1.0;
+        } else {
+            app.backdrop_open_progress = 0.0;
+            app.open_anim_armed = false;
+            app.open_started_at = show_instant;
+            app.open_progress = 0.0;
+        }
         app.presented_frames = 0;
-        app.open_started_at = show_instant;
-        app.open_progress = 0.0;
         app.last_tick = show_instant;
         app.last_activity = show_instant;
         app.sync_current_from_cache(true);
@@ -668,6 +804,124 @@ impl ViewerApp {
 
     fn is_windowed(&self) -> bool {
         self.window_mode == WindowMode::Windowed
+    }
+
+    /// 持久化独立小窗口的外框位置与尺寸（仅在有效且非最大化/非最小化时写入 HKCU Preferences）
+    fn persist_windowed_rect_if_available(&self) {
+        if let Some(rc) = self.saved_windowed_rect {
+            let _ = save_window_rect(rc);
+        }
+    }
+
+    /// 在后台线程异步执行目录扫描与自然排序，完成后向 UI 窗口投递 `WM_VIEWER_SIBLINGS_READY` 无缝回填
+    fn spawn_async_sibling_scan(&mut self, target_file: PathBuf) {
+        self.sibling_scan_gen = self.sibling_scan_gen.wrapping_add(1);
+        let generation = self.sibling_scan_gen;
+        let hwnd_raw = self.hwnd.0 as isize;
+        let slot = Arc::clone(&self.pending_sibling_scan);
+        let _ = std::thread::Builder::new()
+            .name("t3k-viewer-scan".to_string())
+            .spawn(move || {
+                let (siblings, current_index) = scan_sibling_images(&target_file);
+                if let Ok(mut guard) = slot.lock() {
+                    let keep_existing = guard
+                        .as_ref()
+                        .map(|existing| existing.generation > generation)
+                        .unwrap_or(false);
+                    if !keep_existing {
+                        *guard = Some(PendingSiblingScan {
+                            generation,
+                            siblings,
+                            current_index,
+                        });
+                    }
+                }
+                if hwnd_raw != 0 {
+                    unsafe {
+                        let _ = PostMessageW(
+                            HWND(hwnd_raw as *mut _),
+                            WM_VIEWER_SIBLINGS_READY,
+                            WPARAM(generation as usize),
+                            LPARAM(0),
+                        );
+                    }
+                }
+            });
+    }
+
+    /// 在 UI 线程消费后台目录扫描结果，无闪回填同目录兄弟图与胶片缩略图带
+    fn apply_async_sibling_scan_result(&mut self) {
+        if self.is_closing() {
+            return;
+        }
+        let pending = match self.pending_sibling_scan.lock() {
+            Ok(mut guard) => guard.take(),
+            Err(_) => return,
+        };
+        let Some(result) = pending else {
+            return;
+        };
+        if result.generation != self.sibling_scan_gen {
+            return;
+        }
+        let current_path_copy = self.current_path().cloned();
+        let Some((merged_siblings, new_idx)) = merge_scanned_siblings(
+            current_path_copy.as_deref(),
+            result.siblings,
+            result.current_index,
+        ) else {
+            return;
+        };
+        self.siblings = merged_siblings;
+        self.current_index = new_idx;
+        self.cache
+            .request_image_and_neighbors(&self.siblings, self.current_index);
+        self.recompute_layout();
+        self.request_thumbs_for_visible_filmstrip();
+        self.ensure_anim_timer();
+        self.render_now();
+    }
+
+    /// 浮层态按住顶部拖拽抓手或图片外空白区拖拽时，无缝切换为独立小窗口并让标题栏贴合鼠标直接跟手拖走
+    fn detach_overlay_to_windowed_and_drag(&mut self) {
+        if self.window_mode != WindowMode::Overlay || self.is_slideshow() || self.is_closing() || self.hwnd.is_invalid() {
+            return;
+        }
+        let hwnd = self.hwnd;
+        let photo_rc = self.image_screen_rect();
+        let dpi_u32 = self.dpi.round().max(96.0) as u32;
+        let frame_insets = self.query_windowed_frame_insets(dpi_u32);
+        let (old_origin, work_area, cursor_pt) = unsafe {
+            let mut old_rc = RECT::default();
+            let _ = GetWindowRect(hwnd, &mut old_rc);
+            let mut cursor = POINT::default();
+            let _ = GetCursorPos(&mut cursor);
+            let mon = MonitorFromPoint(cursor, MONITOR_DEFAULTTONEAREST);
+            let mut mi = MONITORINFO {
+                cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+                ..Default::default()
+            };
+            let work = if GetMonitorInfoW(mon, &mut mi).as_bool() {
+                mi.rcWork
+            } else {
+                RECT {
+                    left: 0,
+                    top: 0,
+                    right: 1920,
+                    bottom: 1032,
+                }
+            };
+            ((old_rc.left, old_rc.top), work, cursor)
+        };
+        let base_rect = self.saved_windowed_rect.unwrap_or_else(|| {
+            compute_windowed_outer_rect(photo_rc, old_origin, work_area, self.dpi, frame_insets)
+        });
+        let outer = compute_detached_drag_outer_rect(base_rect, cursor_pt, work_area, frame_insets.1);
+        self.apply_windowed_style_and_rect(outer, false, false);
+        unsafe {
+            let _ = ReleaseCapture();
+            let _ = SendMessageW(hwnd, WM_NCLBUTTONDOWN, WPARAM(HTCAPTION as usize), LPARAM(0));
+        }
     }
 
     fn current_fit_mode(&self) -> FitLayoutMode {
@@ -969,6 +1223,7 @@ impl ViewerApp {
                     let mut rc = RECT::default();
                     if GetWindowRect(hwnd, &mut rc).is_ok() {
                         self.saved_windowed_rect = Some(rc);
+                        self.persist_windowed_rect_if_available();
                     }
                 }
             }
@@ -1050,6 +1305,17 @@ impl ViewerApp {
 
     /// 立即干净退出（用于 `WM_CLOSE` 与标准小窗口下按 `Esc`/中键关闭）
     fn close_immediately(&mut self) {
+        if self.is_windowed() && !self.hwnd.is_invalid() {
+            unsafe {
+                if !IsZoomed(self.hwnd).as_bool() && !IsIconic(self.hwnd).as_bool() {
+                    let mut rc = RECT::default();
+                    if GetWindowRect(self.hwnd, &mut rc).is_ok() {
+                        self.saved_windowed_rect = Some(rc);
+                    }
+                }
+            }
+            self.persist_windowed_rect_if_available();
+        }
         self.phase = LifecyclePhase::Closing;
         self.cache.begin_shutdown();
         self.anim_timer_running = false;
@@ -1142,6 +1408,14 @@ impl ViewerApp {
                         if img.is_animated() {
                             self.ensure_anim_timer();
                         }
+                        if self.panorama_mode {
+                            if img.panorama_kind.is_panorama() {
+                                self.panorama_camera.reset_immediate();
+                            } else {
+                                self.panorama_mode = false;
+                                self.dragging_panorama = false;
+                            }
+                        }
                         self.memory_trim_dirty = true;
                     }
                     self.current_image = Some(img);
@@ -1192,6 +1466,7 @@ impl ViewerApp {
 
     fn clear_pointer_captures_without_release(&mut self) {
         self.dragging_image = false;
+        self.dragging_panorama = false;
         self.camera.is_dragging = false;
         self.dragging_minimap = false;
         self.dragging_anim_scrubber = false;
@@ -1199,6 +1474,8 @@ impl ViewerApp {
         self.dragging_filmstrip = false;
         self.filmstrip_clicked_idx = None;
         self.pressing_backdrop = false;
+        self.pressing_drag_handle = false;
+        self.pressing_window_drag_in_windowed = false;
         self.held_repeat_action = None;
         self.selecting_zoom_box = false;
         self.selection_box = None;
@@ -1219,6 +1496,8 @@ impl ViewerApp {
             return;
         }
         let from_windowed = self.is_windowed();
+        self.panorama_mode = false;
+        self.dragging_panorama = false;
         let mut portal = SlideshowPortalSnapshot {
             zoom: self.camera.zoom,
             pan_x: self.camera.pan_x,
@@ -1488,10 +1767,7 @@ impl ViewerApp {
         if !path.is_file() || self.is_closing() {
             return;
         }
-        let (siblings, idx) = scan_sibling_images(&path);
-        if siblings.is_empty() {
-            return;
-        }
+        let canonical = normalize_full_path(&path);
         // 若当前正处于幻灯片全屏态，先恢复退出前的窗口形态（小窗或浮层）
         if self.is_slideshow() {
             if self.pre_slideshow_window_mode == WindowMode::Windowed {
@@ -1506,7 +1782,9 @@ impl ViewerApp {
                 self.sync_monitor_bounds_and_dpi(self.hwnd, self.dpi, false);
             }
         }
-        self.siblings = siblings;
+        // 单图秒切并异步扫描同目录兄弟图，避免切换大目录卡顿 UI 线程
+        self.siblings = vec![canonical.clone()];
+        let idx = 0usize;
         if let Some(r) = self.renderer.as_mut() {
             r.clear_main_bitmap();
             r.clear_outgoing_slide();
@@ -1543,6 +1821,8 @@ impl ViewerApp {
         self.frame_index = 0;
         self.cache
             .request_image_and_neighbors(&self.siblings, self.current_index);
+        self.cache.prefetch_thumb(&canonical);
+        self.spawn_async_sibling_scan(canonical);
         self.update_window_title();
         self.sync_current_from_cache(true);
         self.recompute_layout();
@@ -1572,6 +1852,11 @@ impl ViewerApp {
 
         let is_actual_zoom =
             (self.camera.target_zoom - 1.0).abs() < 0.02 && !self.camera.is_fit_mode;
+        let panorama_detected = self
+            .current_image
+            .as_ref()
+            .map(|i| i.panorama_kind.is_panorama())
+            .unwrap_or(false);
 
         self.layout = ViewerUiLayout::compute(&LayoutInput {
             view_w: self.view_w,
@@ -1586,6 +1871,8 @@ impl ViewerApp {
             is_actual_zoom,
             is_flipped_h: self.camera.is_screen_flipped_h(),
             is_flipped_v: self.camera.is_screen_flipped_v(),
+            is_panorama: self.panorama_mode,
+            panorama_detected,
             show_info: self.show_info,
             show_minimap,
             img_eff_w: eff_w,
@@ -1646,6 +1933,7 @@ impl ViewerApp {
         let st = ContextMenuState {
             is_slideshow: self.is_slideshow(),
             is_fullscreen: self.window_mode == WindowMode::Overlay && self.is_fullscreen,
+            is_windowed: self.is_windowed(),
             show_info: self.show_info,
             is_animated: self
                 .current_image
@@ -1654,7 +1942,9 @@ impl ViewerApp {
                 .unwrap_or(false),
             flipped_h: self.camera.is_screen_flipped_h(),
             flipped_v: self.camera.is_screen_flipped_v(),
+            is_panorama: self.panorama_mode,
             default_zoom_mode: self.camera.default_zoom_mode,
+            default_window_mode: self.default_window_mode,
             lang: self.lang,
         };
         self.modal_dialog_active = true;
@@ -1709,19 +1999,25 @@ impl ViewerApp {
                 if self.is_slideshow() {
                     self.stop_slideshow_gracefully();
                 }
-                let (iw, ih) = self.current_image_dims();
-                if iw > 0.0 && ih > 0.0 {
-                    self.mark_user_viewport_adjusted();
-                    self.camera.zoom_at_point(
-                        -1.5,
-                        self.view_w * 0.5,
-                        self.view_h * 0.5,
-                        iw,
-                        ih,
-                        self.view_w,
-                        self.view_h,
-                    );
+                if self.panorama_mode {
+                    self.panorama_camera.step_fov(false);
                     self.show_zoom_badge();
+                    self.ensure_anim_timer();
+                } else {
+                    let (iw, ih) = self.current_image_dims();
+                    if iw > 0.0 && ih > 0.0 {
+                        self.mark_user_viewport_adjusted();
+                        self.camera.zoom_at_point(
+                            -1.5,
+                            self.view_w * 0.5,
+                            self.view_h * 0.5,
+                            iw,
+                            ih,
+                            self.view_w,
+                            self.view_h,
+                        );
+                        self.show_zoom_badge();
+                    }
                 }
             }
             ToolbarAction::ZoomIn => {
@@ -1729,19 +2025,25 @@ impl ViewerApp {
                 if self.is_slideshow() {
                     self.stop_slideshow_gracefully();
                 }
-                let (iw, ih) = self.current_image_dims();
-                if iw > 0.0 && ih > 0.0 {
-                    self.mark_user_viewport_adjusted();
-                    self.camera.zoom_at_point(
-                        1.5,
-                        self.view_w * 0.5,
-                        self.view_h * 0.5,
-                        iw,
-                        ih,
-                        self.view_w,
-                        self.view_h,
-                    );
+                if self.panorama_mode {
+                    self.panorama_camera.step_fov(true);
                     self.show_zoom_badge();
+                    self.ensure_anim_timer();
+                } else {
+                    let (iw, ih) = self.current_image_dims();
+                    if iw > 0.0 && ih > 0.0 {
+                        self.mark_user_viewport_adjusted();
+                        self.camera.zoom_at_point(
+                            1.5,
+                            self.view_w * 0.5,
+                            self.view_h * 0.5,
+                            iw,
+                            ih,
+                            self.view_w,
+                            self.view_h,
+                        );
+                        self.show_zoom_badge();
+                    }
                 }
             }
             ToolbarAction::ToggleActualSize => {
@@ -1749,18 +2051,58 @@ impl ViewerApp {
                 if self.is_slideshow() {
                     self.stop_slideshow_gracefully();
                 }
-                let (iw, ih) = self.current_image_dims();
-                if iw > 0.0 && ih > 0.0 {
-                    self.mark_user_viewport_adjusted();
-                    self.camera.toggle_actual_or_fit(
-                        self.view_w * 0.5,
-                        self.view_h * 0.5,
-                        iw,
-                        ih,
-                        self.view_w,
-                        self.view_h,
-                    );
-                    self.show_zoom_badge();
+                if self.panorama_mode {
+                    self.panorama_camera.animate_reset();
+                    self.show_toast(s.toast_panorama_reset);
+                    self.ensure_anim_timer();
+                } else {
+                    let (iw, ih) = self.current_image_dims();
+                    if iw > 0.0 && ih > 0.0 {
+                        self.mark_user_viewport_adjusted();
+                        self.camera.toggle_actual_or_fit(
+                            self.view_w * 0.5,
+                            self.view_h * 0.5,
+                            iw,
+                            ih,
+                            self.view_w,
+                            self.view_h,
+                        );
+                        self.show_zoom_badge();
+                    }
+                }
+            }
+            ToolbarAction::TogglePanorama => {
+                self.touch_activity();
+                if self.is_slideshow() {
+                    self.stop_slideshow_gracefully();
+                }
+                if self.panorama_mode {
+                    self.panorama_mode = false;
+                    self.dragging_panorama = false;
+                    self.show_toast(s.toast_panorama_exited);
+                } else if self.current_image.is_some() {
+                    if self
+                        .renderer
+                        .as_ref()
+                        .map(|r| r.is_panorama_gpu_unavailable())
+                        .unwrap_or(false)
+                    {
+                        self.show_toast(s.toast_panorama_unavailable);
+                    } else {
+                        self.panorama_mode = true;
+                        self.dragging_panorama = false;
+                        self.panorama_camera.reset_immediate();
+                        self.show_toast(s.toast_panorama_entered);
+                        self.ensure_anim_timer();
+                    }
+                }
+            }
+            ToolbarAction::ResetPanoramaView => {
+                self.touch_activity();
+                if self.panorama_mode {
+                    self.panorama_camera.animate_reset();
+                    self.show_toast(s.toast_panorama_reset);
+                    self.ensure_anim_timer();
                 }
             }
             ToolbarAction::FitToWidth => {
@@ -1982,6 +2324,52 @@ impl ViewerApp {
                     s.backdrop_label(self.backdrop)
                 ));
             }
+            ToolbarAction::ToggleWindowMode => {
+                self.touch_activity();
+                if self.is_slideshow() {
+                    self.stop_slideshow_gracefully();
+                    return;
+                }
+                if self.is_windowed() {
+                    self.camera.is_fit_mode = true;
+                    self.enter_overlay_mode(false);
+                } else {
+                    self.enter_windowed_mode(false);
+                }
+                return;
+            }
+            ToolbarAction::SetDefaultWindowMode(mode) => {
+                self.touch_activity();
+                self.default_window_mode = mode;
+                let _ = save_default_window_mode(mode);
+                let label = match mode {
+                    DefaultWindowMode::Overlay => s.menu_window_mode_overlay,
+                    DefaultWindowMode::Windowed => s.menu_window_mode_windowed,
+                };
+                if mode == DefaultWindowMode::Windowed && !self.is_windowed() && !self.is_slideshow() {
+                    self.enter_windowed_mode(false);
+                } else if mode == DefaultWindowMode::Overlay && self.is_windowed() {
+                    self.camera.is_fit_mode = true;
+                    self.enter_overlay_mode(false);
+                }
+                self.show_toast(format!("{}{}", s.toast_default_window_mode_prefix, label));
+            }
+            ToolbarAction::PinToScreen => {
+                self.touch_activity();
+                if let Some(path) = self.current_path().cloned() {
+                    match pin_image_via_tools3000(&path) {
+                        Ok(()) => self.show_toast(s.toast_pinned_to_screen),
+                        Err(_) => self.show_toast(s.toast_tools3000_missing),
+                    }
+                }
+            }
+            ToolbarAction::OpenViewerSettings => {
+                self.touch_activity();
+                match open_viewer_settings_in_tools3000() {
+                    Ok(()) => self.show_toast(s.toast_opening_settings),
+                    Err(_) => self.show_toast(s.toast_tools3000_missing),
+                }
+            }
             ToolbarAction::ToggleFullscreen => {
                 self.touch_activity();
                 if self.is_slideshow() {
@@ -2055,6 +2443,8 @@ impl ViewerApp {
                     self.modal_dialog_active = false;
                     if deleted {
                         self.cache.invalidate_path(&path);
+                        // 取消任何进行中的旧目录扫描，避免把刚删除的图片重新写回列表
+                        self.sibling_scan_gen = self.sibling_scan_gen.wrapping_add(1);
                         self.siblings.remove(self.current_index);
                         // 必须清空当前已删除图及其主纹理/错误态，防止删除非末尾图时索引不变而误判跳过导致画面僵死
                         self.current_image = None;
@@ -2288,9 +2678,13 @@ impl ViewerApp {
             strip_moved = true;
         }
 
-        // 8. 2D 物理相机（缩放、惯性滑行、橡皮筋边界回弹、连续旋转、水平/垂直镜像翻转）
+        // 8. 2D 物理相机 + 360° 球面全景惯性相机
         let (iw, ih) = self.current_image_dims();
         if self.camera.step_animation(dt, iw, ih, self.view_w, self.view_h) {
+            dirty = true;
+            keep_ticking = true;
+        }
+        if self.panorama_mode && self.panorama_camera.tick(dt) {
             dirty = true;
             keep_ticking = true;
         }
@@ -2584,6 +2978,8 @@ impl ViewerApp {
                 toast_text: self.toast.as_ref().map(|(s, _)| s.as_str()),
                 show_info: self.show_info,
                 zoom_badge_alpha,
+                panorama_mode: self.panorama_mode,
+                panorama_camera: &self.panorama_camera,
             };
             if let Some(renderer) = self.renderer.as_mut() {
                 match renderer.render(&params) {
@@ -2652,6 +3048,8 @@ impl ViewerApp {
                 toast_text: self.toast.as_ref().map(|(s, _)| s.as_str()),
                 show_info: self.show_info,
                 zoom_badge_alpha: compute_zoom_badge_alpha(self.zoom_badge_shown_at, now),
+                panorama_mode: self.panorama_mode,
+                panorama_camera: &self.panorama_camera,
             };
             if let Some(renderer) = self.renderer.as_mut() {
                 if renderer.render(&params).is_ok() {
@@ -2659,6 +3057,21 @@ impl ViewerApp {
                     rendered_ok = true;
                 }
             }
+        }
+        if self.panorama_mode
+            && self
+                .renderer
+                .as_ref()
+                .map(|r| r.is_panorama_gpu_unavailable())
+                .unwrap_or(false)
+        {
+            self.panorama_mode = false;
+            self.dragging_panorama = false;
+            let msg = self.lang.strings().toast_panorama_unavailable;
+            self.show_toast(msg);
+            self.recompute_layout();
+            self.render_now();
+            return;
         }
         if rendered_ok {
             self.release_uploaded_static_image_cpu_pixels();
@@ -2800,6 +3213,10 @@ impl ViewerApp {
                 self.request_thumbs_for_visible_filmstrip();
                 self.ensure_anim_timer();
                 self.render_now();
+                Some(LRESULT(0))
+            }
+            WM_VIEWER_SIBLINGS_READY => {
+                self.apply_async_sibling_scan_result();
                 Some(LRESULT(0))
             }
             WM_ACTIVATE => {
@@ -2986,8 +3403,9 @@ impl ViewerApp {
                 let path_str = String::from_utf16_lossy(&u16_slice[..end]);
                 let p = PathBuf::from(path_str);
                 if p.is_file() {
-                    // 单实例复用切图时刷新偏好，确保在 Tools3000 设置中心刚调整的默认打开倍数即时生效
+                    // 单实例复用切图时刷新偏好，确保在 Tools3000 设置中心刚调整的默认倍数与启动模式即时生效
                     self.camera.set_default_zoom_mode(load_default_zoom_mode());
+                    self.default_window_mode = load_default_window_mode();
                     unsafe {
                         if IsIconic(hwnd).as_bool() {
                             let _ = ShowWindow(hwnd, SW_RESTORE);
@@ -3142,6 +3560,72 @@ impl ViewerApp {
                     }
                     return Some(LRESULT(0));
                 }
+                if self.pressing_drag_handle {
+                    let dist = (dx - self.drag_handle_press_start.0)
+                        .hypot(dy - self.drag_handle_press_start.1);
+                    if dist > 4.0 {
+                        self.pressing_drag_handle = false;
+                        self.detach_overlay_to_windowed_and_drag();
+                    }
+                    return Some(LRESULT(0));
+                }
+                if self.pressing_backdrop {
+                    let dist = (dx - self.backdrop_press_start.0)
+                        .hypot(dy - self.backdrop_press_start.1);
+                    if dist > 6.5 && !self.is_slideshow() {
+                        self.pressing_backdrop = false;
+                        if self.window_mode == WindowMode::Overlay {
+                            // 浮层态在图片外空白区按住拖拽超过阈值：平滑切为独立小窗并立即随手拖走
+                            self.detach_overlay_to_windowed_and_drag();
+                        } else if self.is_windowed() {
+                            unsafe {
+                                let _ = ReleaseCapture();
+                                let _ = SendMessageW(
+                                    hwnd,
+                                    WM_NCLBUTTONDOWN,
+                                    WPARAM(HTCAPTION as usize),
+                                    LPARAM(0),
+                                );
+                            }
+                        }
+                    }
+                    return Some(LRESULT(0));
+                }
+                if self.pressing_window_drag_in_windowed {
+                    let dist = (dx - self.window_drag_press_start.0)
+                        .hypot(dy - self.window_drag_press_start.1);
+                    if dist > 4.5 && self.is_windowed() && !self.is_slideshow() {
+                        self.pressing_window_drag_in_windowed = false;
+                        unsafe {
+                            let _ = ReleaseCapture();
+                            let _ = SendMessageW(
+                                hwnd,
+                                WM_NCLBUTTONDOWN,
+                                WPARAM(HTCAPTION as usize),
+                                LPARAM(0),
+                            );
+                        }
+                    }
+                    return Some(LRESULT(0));
+                }
+                if self.dragging_panorama {
+                    let move_x = dx - self.drag_last_x;
+                    let move_y = dy - self.drag_last_y;
+                    if move_x.abs() < 1e-4 && move_y.abs() < 1e-4 {
+                        return Some(LRESULT(0));
+                    }
+                    let move_dt = now.duration_since(self.drag_last_move_at).as_secs_f32();
+                    if move_x.abs() > 0.8 || move_y.abs() > 0.8 {
+                        self.drag_moved = true;
+                    }
+                    self.drag_last_x = dx;
+                    self.drag_last_y = dy;
+                    self.drag_last_move_at = now;
+                    self.panorama_camera
+                        .drag_by(move_x, move_y, move_dt, self.view_h);
+                    self.render_now();
+                    return Some(LRESULT(0));
+                }
                 if self.dragging_image {
                     let move_x = dx - self.drag_last_x;
                     let move_y = dy - self.drag_last_y;
@@ -3197,6 +3681,13 @@ impl ViewerApp {
                 let ctrl = unsafe { (GetKeyState(VK_CONTROL.0 as i32) as u16 & 0x8000) != 0 };
 
                 match hit {
+                    HitTarget::OverlayDragHandle => {
+                        self.pressing_drag_handle = true;
+                        self.drag_handle_press_start = (dx, dy);
+                        unsafe {
+                            SetCapture(hwnd);
+                        }
+                    }
                     HitTarget::ToolbarButton(act) => {
                         if matches!(
                             act,
@@ -3243,6 +3734,9 @@ impl ViewerApp {
                             SetCapture(hwnd);
                         }
                     }
+                    HitTarget::PanoramaCompass => {
+                        self.execute_action(ToolbarAction::ResetPanoramaView);
+                    }
                     HitTarget::Minimap => {
                         self.dragging_minimap = true;
                         unsafe {
@@ -3256,6 +3750,15 @@ impl ViewerApp {
                             self.stop_slideshow_gracefully();
                             self.recompute_layout();
                             self.render_now();
+                        } else if self.panorama_mode {
+                            self.dragging_panorama = true;
+                            self.drag_last_x = dx;
+                            self.drag_last_y = dy;
+                            self.drag_last_move_at = Instant::now();
+                            self.panorama_camera.begin_drag();
+                            unsafe {
+                                SetCapture(hwnd);
+                            }
                         } else if ctrl {
                             self.selecting_zoom_box = true;
                             self.selection_start = (dx, dy);
@@ -3264,18 +3767,40 @@ impl ViewerApp {
                                 SetCapture(hwnd);
                             }
                         } else {
-                            self.dragging_image = true;
-                            self.drag_last_x = dx;
-                            self.drag_last_y = dy;
-                            self.drag_last_move_at = Instant::now();
-                            self.camera.begin_drag();
-                            unsafe {
-                                SetCapture(hwnd);
+                            let (iw, ih) = self.current_image_dims();
+                            let (max_px, max_py) = if iw > 0.0 && ih > 0.0 {
+                                self.camera.max_pan_bounds(iw, ih, self.view_w, self.view_h)
+                            } else {
+                                (0.0, 0.0)
+                            };
+                            if should_drag_window_in_windowed_mode(self.window_mode, max_px, max_py)
+                            {
+                                // 独立小窗模式下图片未放大溢出视口：按住画布拖动即可直接拖动整个窗口
+                                self.pressing_window_drag_in_windowed = true;
+                                self.window_drag_press_start = (dx, dy);
+                                unsafe {
+                                    SetCapture(hwnd);
+                                }
+                            } else {
+                                self.dragging_image = true;
+                                self.drag_last_x = dx;
+                                self.drag_last_y = dy;
+                                self.drag_last_move_at = Instant::now();
+                                self.camera.begin_drag();
+                                unsafe {
+                                    SetCapture(hwnd);
+                                }
                             }
                         }
                     }
                     HitTarget::EmptyBackdrop => {
-                        if ctrl && !self.is_slideshow() {
+                        if self.panorama_mode && !self.is_slideshow() {
+                            self.dragging_panorama = true;
+                            self.drag_last_x = dx;
+                            self.drag_last_y = dy;
+                            self.drag_last_move_at = Instant::now();
+                            self.panorama_camera.begin_drag();
+                        } else if ctrl && !self.is_slideshow() {
                             self.selecting_zoom_box = true;
                             self.selection_start = (dx, dy);
                             self.selection_box = Some(RectF::new(dx, dy, dx, dy));
@@ -3337,6 +3862,21 @@ impl ViewerApp {
                         self.ensure_anim_timer();
                         self.render_now();
                     }
+                } else if self.pressing_drag_handle {
+                    self.pressing_drag_handle = false;
+                    unsafe {
+                        let _ = ReleaseCapture();
+                    }
+                    let dist = (dx - self.drag_handle_press_start.0)
+                        .hypot(dy - self.drag_handle_press_start.1);
+                    if dist <= 4.0 && self.window_mode == WindowMode::Overlay && !self.is_slideshow() {
+                        self.enter_windowed_mode(false);
+                    }
+                } else if self.pressing_window_drag_in_windowed {
+                    self.pressing_window_drag_in_windowed = false;
+                    unsafe {
+                        let _ = ReleaseCapture();
+                    }
                 } else if self.pressing_backdrop {
                     self.pressing_backdrop = false;
                     unsafe {
@@ -3354,6 +3894,19 @@ impl ViewerApp {
                             self.enter_windowed_mode(false);
                         }
                     }
+                } else if self.dragging_panorama {
+                    self.dragging_panorama = false;
+                    let stalled = Instant::now().duration_since(self.drag_last_move_at)
+                        > Duration::from_millis(45);
+                    if stalled {
+                        self.panorama_camera.begin_drag();
+                    }
+                    self.panorama_camera.end_drag();
+                    unsafe {
+                        let _ = ReleaseCapture();
+                    }
+                    self.ensure_anim_timer();
+                    self.render_now();
                 } else if self.dragging_image {
                     self.dragging_image = false;
                     let stalled = Instant::now().duration_since(self.drag_last_move_at)
@@ -3383,6 +3936,13 @@ impl ViewerApp {
                 let hit =
                     self.layout
                         .hit_test(dx, dy, self.image_screen_rect(), self.ui_opacity > 0.05);
+                if self.panorama_mode
+                    && !self.is_slideshow()
+                    && matches!(hit, HitTarget::ImageCanvas | HitTarget::EmptyBackdrop)
+                {
+                    self.execute_action(ToolbarAction::ResetPanoramaView);
+                    return Some(LRESULT(0));
+                }
                 if should_restore_overlay_on_double_click(
                     self.window_mode,
                     hit,
@@ -3448,6 +4008,54 @@ impl ViewerApp {
                 let dx = self.to_dip(pt.x as f32);
                 let dy = self.to_dip(pt.y as f32);
 
+                if self.pressing_drag_handle {
+                    let dist = (dx - self.drag_handle_press_start.0)
+                        .hypot(dy - self.drag_handle_press_start.1);
+                    if dist > 4.0 {
+                        self.pressing_drag_handle = false;
+                        self.detach_overlay_to_windowed_and_drag();
+                    }
+                    return Some(LRESULT(0));
+                }
+                if self.pressing_backdrop {
+                    let dist = (dx - self.backdrop_press_start.0)
+                        .hypot(dy - self.backdrop_press_start.1);
+                    if dist > 6.5 && !self.is_slideshow() {
+                        self.pressing_backdrop = false;
+                        if self.window_mode == WindowMode::Overlay {
+                            // 浮层态在图片外空白区按住拖拽超过阈值：平滑切为独立小窗并立即随手拖走
+                            self.detach_overlay_to_windowed_and_drag();
+                        } else if self.is_windowed() {
+                            unsafe {
+                                let _ = ReleaseCapture();
+                                let _ = SendMessageW(
+                                    hwnd,
+                                    WM_NCLBUTTONDOWN,
+                                    WPARAM(HTCAPTION as usize),
+                                    LPARAM(0),
+                                );
+                            }
+                        }
+                    }
+                    return Some(LRESULT(0));
+                }
+                if self.pressing_window_drag_in_windowed {
+                    let dist = (dx - self.window_drag_press_start.0)
+                        .hypot(dy - self.window_drag_press_start.1);
+                    if dist > 4.5 && self.is_windowed() && !self.is_slideshow() {
+                        self.pressing_window_drag_in_windowed = false;
+                        unsafe {
+                            let _ = ReleaseCapture();
+                            let _ = SendMessageW(
+                                hwnd,
+                                WM_NCLBUTTONDOWN,
+                                WPARAM(HTCAPTION as usize),
+                                LPARAM(0),
+                            );
+                        }
+                    }
+                    return Some(LRESULT(0));
+                }
                 if self.dragging_image {
                     if let Some(img) = self.current_image.as_ref() {
                         if img.is_animated() {
@@ -3475,6 +4083,11 @@ impl ViewerApp {
                 ) {
                     let step = if wheel_delta > 0.0 { -1 } else { 1 };
                     self.step_image(step, self.is_slideshow());
+                } else if self.panorama_mode && !self.is_slideshow() {
+                    self.panorama_camera.zoom_by_wheel(wheel_delta);
+                    self.show_zoom_badge();
+                    self.ensure_anim_timer();
+                    self.render_now();
                 } else {
                     let (iw, ih) = self.current_image_dims();
                     if iw > 0.0 && ih > 0.0 {
@@ -3523,6 +4136,22 @@ impl ViewerApp {
                             self.request_animated_close();
                         }
                     }
+                    x if self.panorama_mode && shift && x == VK_LEFT.0 => {
+                        self.panorama_camera.nudge_angles(-10.0, 0.0);
+                        self.render_now();
+                    }
+                    x if self.panorama_mode && shift && x == VK_RIGHT.0 => {
+                        self.panorama_camera.nudge_angles(10.0, 0.0);
+                        self.render_now();
+                    }
+                    x if self.panorama_mode && shift && x == VK_UP.0 => {
+                        self.panorama_camera.nudge_angles(0.0, 8.0);
+                        self.render_now();
+                    }
+                    x if self.panorama_mode && shift && x == VK_DOWN.0 => {
+                        self.panorama_camera.nudge_angles(0.0, -8.0);
+                        self.render_now();
+                    }
                     x if x == VK_LEFT.0 || x == b'J' as u16 || x == b'A' as u16 => {
                         self.execute_action(ToolbarAction::PrevImage)
                     }
@@ -3543,46 +4172,66 @@ impl ViewerApp {
                         if self.is_slideshow() {
                             self.stop_slideshow_gracefully();
                         }
-                        let (iw, ih) = self.current_image_dims();
-                        if iw > 0.0 && ih > 0.0 {
-                            self.mark_user_viewport_adjusted();
-                            self.camera.zoom_at_point(
-                                4.0,
-                                self.view_w * 0.5,
-                                self.view_h * 0.5,
-                                iw,
-                                ih,
-                                self.view_w,
-                                self.view_h,
-                            );
+                        if self.panorama_mode {
+                            self.panorama_camera.zoom_by_wheel(3.0);
                             self.show_zoom_badge();
-                            self.recompute_layout();
+                            self.ensure_anim_timer();
                             self.render_now();
+                        } else {
+                            let (iw, ih) = self.current_image_dims();
+                            if iw > 0.0 && ih > 0.0 {
+                                self.mark_user_viewport_adjusted();
+                                self.camera.zoom_at_point(
+                                    4.0,
+                                    self.view_w * 0.5,
+                                    self.view_h * 0.5,
+                                    iw,
+                                    ih,
+                                    self.view_w,
+                                    self.view_h,
+                                );
+                                self.show_zoom_badge();
+                                self.recompute_layout();
+                                self.render_now();
+                            }
                         }
                     }
                     x if x == VK_NEXT.0 => {
                         if self.is_slideshow() {
                             self.stop_slideshow_gracefully();
                         }
-                        let (iw, ih) = self.current_image_dims();
-                        if iw > 0.0 && ih > 0.0 {
-                            self.mark_user_viewport_adjusted();
-                            self.camera.zoom_at_point(
-                                -4.0,
-                                self.view_w * 0.5,
-                                self.view_h * 0.5,
-                                iw,
-                                ih,
-                                self.view_w,
-                                self.view_h,
-                            );
+                        if self.panorama_mode {
+                            self.panorama_camera.zoom_by_wheel(-3.0);
                             self.show_zoom_badge();
-                            self.recompute_layout();
+                            self.ensure_anim_timer();
                             self.render_now();
+                        } else {
+                            let (iw, ih) = self.current_image_dims();
+                            if iw > 0.0 && ih > 0.0 {
+                                self.mark_user_viewport_adjusted();
+                                self.camera.zoom_at_point(
+                                    -4.0,
+                                    self.view_w * 0.5,
+                                    self.view_h * 0.5,
+                                    iw,
+                                    ih,
+                                    self.view_w,
+                                    self.view_h,
+                                );
+                                self.show_zoom_badge();
+                                self.recompute_layout();
+                                self.render_now();
+                            }
                         }
                     }
                     x if x == b'0' as u16 || x == b'1' as u16 => {
                         self.execute_action(ToolbarAction::ToggleActualSize)
+                    }
+                    x if x == b'3' as u16 && !ctrl => {
+                        self.execute_action(ToolbarAction::TogglePanorama)
+                    }
+                    x if x == b'R' as u16 && !ctrl && !shift && self.panorama_mode => {
+                        self.execute_action(ToolbarAction::ResetPanoramaView)
                     }
                     x if x == b'W' as u16 && !ctrl => {
                         self.execute_action(ToolbarAction::FitToWidth)
@@ -3625,6 +4274,9 @@ impl ViewerApp {
                     }
                     x if x == VK_OEM_COMMA.0 => self.execute_action(ToolbarAction::AnimPrevFrame),
                     x if x == VK_OEM_PERIOD.0 => self.execute_action(ToolbarAction::AnimNextFrame),
+                    x if x == b'P' as u16 && !ctrl => {
+                        self.execute_action(ToolbarAction::PinToScreen)
+                    }
                     x if x == b'S' as u16 && ctrl => {
                         self.execute_action(ToolbarAction::SaveCurrentFramePng)
                     }
@@ -3667,6 +4319,7 @@ impl ViewerApp {
                 Some(LRESULT(0))
             }
             WM_DESTROY => {
+                self.persist_windowed_rect_if_available();
                 self.anim_timer_running = false;
                 self.clear_pointer_captures_without_release();
                 // 销毁最后一对动态加载的私有 HICON，确保零 GDI 句柄泄漏
@@ -3747,7 +4400,11 @@ unsafe fn load_embedded_icon(hinst: HINSTANCE, cx: i32, cy: i32, shared: bool) -
         .unwrap_or_default()
 }
 
-fn create_overlay_window(app: &mut ViewerApp) -> Result<HWND, String> {
+fn create_viewer_window(
+    app: &mut ViewerApp,
+    initial_mode: WindowMode,
+    saved_windowed_rect: Option<RECT>,
+) -> Result<HWND, String> {
     unsafe {
         let hinst: HINSTANCE = GetModuleHandleW(None)
             .map_err(|e| format!("GetModuleHandleW 失败: {e}"))?
@@ -3775,33 +4432,81 @@ fn create_overlay_window(app: &mut ViewerApp) -> Result<HWND, String> {
             cbSize: std::mem::size_of::<MONITORINFO>() as u32,
             ..Default::default()
         };
-        let (x, y, w, h) = if GetMonitorInfoW(mon, &mut mi).as_bool() {
-            let r = if app.is_fullscreen {
-                mi.rcMonitor
+        let has_mi = GetMonitorInfoW(mon, &mut mi).as_bool();
+        let work_area = if has_mi {
+            mi.rcWork
+        } else {
+            RECT {
+                left: 0,
+                top: 0,
+                right: 1920,
+                bottom: 1032,
+            }
+        };
+
+        let (ex_style, style, x, y, w, h) = if initial_mode == WindowMode::Windowed {
+            let outer = if let Some(saved) = saved_windowed_rect {
+                clamp_rect_to_work_area(saved, work_area)
             } else {
-                mi.rcWork
+                let work_w = (work_area.right - work_area.left).max(640);
+                let work_h = (work_area.bottom - work_area.top).max(480);
+                let default_w = ((work_w as f32 * 0.62).round() as i32).clamp(640, work_w);
+                let default_h = ((work_h as f32 * 0.70).round() as i32).clamp(480, work_h);
+                let left = work_area.left + (work_w - default_w) / 2;
+                let top = work_area.top + (work_h - default_h) / 2;
+                RECT {
+                    left,
+                    top,
+                    right: left + default_w,
+                    bottom: top + default_h,
+                }
             };
+            app.saved_windowed_rect = Some(outer);
             (
-                r.left,
-                r.top,
-                (r.right - r.left).max(640),
-                // 关键工程防坑：严禁等于完整显示器高度导致 Windows DWM 关闭透明穿透变纯黑底！
-                if app.is_fullscreen {
-                    (r.bottom - r.top - 1).max(480)
-                } else {
-                    (r.bottom - r.top).max(480)
-                },
+                WS_EX_NOREDIRECTIONBITMAP,
+                WS_OVERLAPPEDWINDOW,
+                outer.left,
+                outer.top,
+                (outer.right - outer.left).max(320),
+                (outer.bottom - outer.top).max(240),
             )
         } else {
-            (0, 0, 1920, 1079)
+            let (ox, oy, ow, oh) = if has_mi {
+                let r = if app.is_fullscreen {
+                    mi.rcMonitor
+                } else {
+                    mi.rcWork
+                };
+                (
+                    r.left,
+                    r.top,
+                    (r.right - r.left).max(640),
+                    // 关键工程防坑：严禁等于完整显示器高度导致 Windows DWM 关闭透明穿透变纯黑底！
+                    if app.is_fullscreen {
+                        (r.bottom - r.top - 1).max(480)
+                    } else {
+                        (r.bottom - r.top).max(480)
+                    },
+                )
+            } else {
+                (0, 0, 1920, 1079)
+            };
+            (
+                WS_EX_NOREDIRECTIONBITMAP | WS_EX_TOPMOST,
+                WS_POPUP,
+                ox,
+                oy,
+                ow,
+                oh,
+            )
         };
 
         // 初始创建时暂不附加 WS_VISIBLE，等 D3D11/DComp 就绪并锚定 Opening 帧后再 ShowWindow，杜绝首帧白闪或漏掉弹开前段！
         let hwnd = CreateWindowExW(
-            WS_EX_NOREDIRECTIONBITMAP | WS_EX_TOPMOST,
+            ex_style,
             PCWSTR(wclass.as_ptr()),
             PCWSTR(wtitle.as_ptr()),
-            WS_POPUP,
+            style,
             x,
             y,
             w,
@@ -4163,5 +4868,77 @@ mod tests {
 
         let _ = std::fs::remove_file(&file);
         let _ = std::fs::remove_dir(&dir);
+    }
+
+    #[test]
+    fn async_sibling_scan_merge_preserves_current_image_and_order() {
+        let cur = Path::new(r"C:\Photos\img_2.png");
+        let scanned = vec![
+            Path::new(r"C:\Photos\img_1.png").to_path_buf(),
+            Path::new(r"C:\Photos\IMG_2.PNG").to_path_buf(),
+            Path::new(r"C:\Photos\img_10.png").to_path_buf(),
+        ];
+        let (merged, idx) = super::merge_scanned_siblings(Some(cur), scanned, 0)
+            .expect("应成功合并目录扫描结果");
+        assert_eq!(merged.len(), 3);
+        assert_eq!(idx, 1);
+
+        // 若目录扫描结果暂未包含当前打开图，保底将其保留在首位
+        let missing = vec![Path::new(r"C:\Photos\other.png").to_path_buf()];
+        let (merged2, idx2) = super::merge_scanned_siblings(Some(cur), missing, 0)
+            .expect("缺失当前图时应保底插入");
+        assert_eq!(idx2, 0);
+        assert_eq!(merged2[0], cur);
+    }
+
+    #[test]
+    fn windowed_drag_moves_window_only_when_image_does_not_overflow_viewport() {
+        assert!(super::should_drag_window_in_windowed_mode(
+            WindowMode::Windowed,
+            0.0,
+            0.0
+        ));
+        assert!(!super::should_drag_window_in_windowed_mode(
+            WindowMode::Windowed,
+            120.0,
+            0.0
+        ));
+        assert!(!super::should_drag_window_in_windowed_mode(
+            WindowMode::Windowed,
+            0.0,
+            40.0
+        ));
+        assert!(!super::should_drag_window_in_windowed_mode(
+            WindowMode::Overlay,
+            0.0,
+            0.0
+        ));
+    }
+
+    #[test]
+    fn overlay_drag_detach_rect_tracks_cursor_titlebar_and_clamps_to_workarea() {
+        let base = RECT {
+            left: 100,
+            top: 100,
+            right: 900,
+            bottom: 700,
+        };
+        let work = RECT {
+            left: 0,
+            top: 0,
+            right: 1920,
+            bottom: 1032,
+        };
+        let detached = super::compute_detached_drag_outer_rect(
+            base,
+            windows::Win32::Foundation::POINT { x: 960, y: 20 },
+            work,
+            32,
+        );
+        assert_eq!(detached.right - detached.left, 800);
+        assert_eq!(detached.bottom - detached.top, 600);
+        assert!(((detached.left + detached.right) / 2 - 960).abs() <= 1);
+        assert!(detached.top >= work.top && detached.bottom <= work.bottom);
+        assert!(detached.left >= work.left && detached.right <= work.right);
     }
 }

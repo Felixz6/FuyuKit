@@ -453,7 +453,8 @@
     "trayFeatureSearch": "Schnellsuche",
     "trayFeatureTranslate": "Schnellübersetzung",
     "trayFeaturePauseGesture": "Gesten pausieren / fortsetzen",
-    "accentFuyukawa": "Fuyukawa-Schnee"
+    "accentFuyukawa": "Fuyukawa-Schnee",
+    "shortcutQuickFullscreenRecord": "Schnelle Vollbildaufnahme"
   },
   "plugins": {
     "capabilities": "Modulfunktionen",
@@ -841,7 +842,23 @@
     "actionShortcutConflictReserved": "Überschneidet sich mit einer integrierten Aufnahmetaste (Ctrl+C / Ctrl+S / Ctrl+Z / Enter)",
     "actionShortcutBadgeConflict": "Kontextkonflikt",
     "actionShortcutBadgeOverlap": "Überschreibt Standard",
-    "actionShortcutUnboundPlaceholder": "Nicht belegt (zum Festlegen klicken)"
+    "actionShortcutUnboundPlaceholder": "Nicht belegt (zum Festlegen klicken)",
+    "pinHideAllShortcutDesc": "Alle Bildschirm-Pins auf einmal ausblenden und durch erneutes Drücken wiederherstellen (z. B. Ctrl+Q)",
+    "pinToggleShortcutDesc": "Klick-Durchlässigkeit für den Pin unter dem Mauszeiger umschalten, damit Klicks auf darunterliegende Fenster durchgehen",
+    "pinArrangeShortcutDesc": "Alle aktiven Bildschirm-Pins ordentlich in einem übersichtlichen Layout anordnen",
+    "pinInteractionModeTitle": "Interaktionsmodus für Pin-Text & Ziehen",
+    "pinInteractionModeDesc": "Standardverhalten beim Ziehen mit linker Maustaste wählen, wenn ein Pin erkannten Text enthält",
+    "pinInteractionTextFirst": "Textauswahl zuerst (Standard): Text durch Ziehen markieren, Space gedrückt halten zum Verschieben",
+    "pinInteractionDragFirst": "Ziehen zuerst: Überall ziehen zum Verschieben, Alt gedrückt halten oder Rechtsklick für Textauswahl",
+    "pinShowBorderTitle": "Pin-Rahmen anzeigen",
+    "pinShowBorderDesc": "Einen dezenten Rahmen um angeheftete Bilder zeichnen (ausgeschaltet behalten nur klick-durchlässige Pins einen Cyan-Rahmen)",
+    "pinToolbarButtonsTitle": "Schwebende Symbolleiste & Explorer-Integration",
+    "pinToolbarButtonsDesc": "Wählen Sie, welche Schnellaktions-Schaltflächen in der Pin-Symbolleiste erscheinen",
+    "pinToolbarShowAnnotateTitle": "Schaltfläche „Bearbeiten / Markieren“ anzeigen",
+    "pinToolbarShowOcrTitle": "Schaltfläche „Text extrahieren (OCR)“ anzeigen",
+    "pinToolbarShowTranslateTitle": "Schaltfläche „Direkt übersetzen“ anzeigen",
+    "contextMenuPinImageTitle": "Explorer-Rechtsklick „Bild auf Bildschirm anheften“",
+    "contextMenuPinImageDesc": "Fügt Bilddateien im Windows-Explorer den Kontextmenüeintrag „Bild auf Bildschirm anheften“ hinzu (pro Benutzer HKCU, sofort wirksam)"
   },
   "history": {
     "title": "Screenshot-Verlauf",
@@ -1012,7 +1029,8 @@
     "gifLoopInfinite": "Endlos wiederholen",
     "gifLoopOnce": "Einmal abspielen (keine Schleife)",
     "gifShowProgressBar": "Fortschrittsbalken im GIF anzeigen",
-    "gifShowProgressBarDesc": "Zeichnet einen klaren Fortschrittsbalken am unteren Rand exportierter GIFs für Anfang und Ende der Wiedergabe"
+    "gifShowProgressBarDesc": "Zeichnet einen klaren Fortschrittsbalken am unteren Rand exportierter GIFs für Anfang und Ende der Wiedergabe",
+    "quickFullscreenShortcutDesc": "Auswahl-Overlay überspringen und die Vollbildaufnahme auf dem Monitor unter dem Mauszeiger sofort starten oder stoppen (standardmäßig nicht belegt)"
   },
   "ocr": {
     "title": "OCR-Texterkennung",
@@ -1983,7 +2001,8 @@
     "downloadFailedHint": "Der automatische Update-Download ist fehlgeschlagen. Prüfen Sie Ihre Netzwerk- oder Proxy-Einstellungen und versuchen Sie es erneut, oder öffnen Sie die Release-Seite für den manuellen Download.",
     "downloadChecksumMismatch": "Die Überprüfung des Update-Pakets ist aufgrund einer abweichenden Prüfsumme fehlgeschlagen. Starten Sie den Download erneut oder laden Sie das Installationsprogramm von der Release-Seite herunter.",
     "downloadErrorDetail": "Update-Download unvollständig ({{reason}}). Klicken Sie auf \"Erneut herunterladen\" oder öffnen Sie die Release-Seite manuell.",
-    "closingMotto": "Eine komplexe Welt, ein ruhiger Infobereich."
+    "closingMotto": "Eine komplexe Welt, ein ruhiger Infobereich.",
+    "maintainer": "Maintainer"
   },
   "sidebar": {
     "groupSystem": "System",
@@ -2142,7 +2161,9 @@
     "errOccupiedExternal": "Tastenkürzel ist durch eine andere App oder das System belegt",
     "errWinLReserved": "Win+L ist von Windows zum Sperren des Bildschirms reserviert",
     "errCheckUnavailable": "Tastenkürzel-Konflikt konnte im Fenster-Thread nicht geprüft werden",
-    "errConflictWith": "Konflikt mit {{target}}"
+    "errConflictWith": "Konflikt mit {{target}}",
+    "mouseMiddle": "Mittelklick",
+    "pressKeysOrMiddleClick": "Taste, Kombination oder Mittelklick drücken..."
   },
   "search": {
     "title": "Dateischnellsuche",
@@ -2700,7 +2721,43 @@
     "clearFolderScopeChipTip": "Ordnerbereich löschen und überall suchen (Rücktaste)",
     "placeholderFolderScoped": "In {{folder}} suchen... [Rücktaste für globale Suche]",
     "previewFileTitle": "Ausgewählte Datei mit QuickLook vorschauen ({{shortcut}})",
-    "previewShortcut": "Vorschau"
+    "previewShortcut": "Vorschau",
+    "syntaxCatCalc": "Rechner",
+    "badgeSetting": "Einstellungen",
+    "syntaxExSettings": "Über 85 Windows 10/11-Systemeinstellungen offline mit set:/settings: öffnen (z. B. display, sound, bluetooth, wifi, proxy, startup)",
+    "syntaxExCalcMath": "Offline-Sofortrechner mit wissenschaftlichen Funktionen (+, -, *, /, ^, %, sqrt, exp, ln, log2, log10, sin, cos, pi; Enter kopiert)",
+    "syntaxExCalcRadix": "Zahlensystem-Umrechnung und Rechnen für Entwickler (0xFF, 0b1010, to hex / bin / oct / dec)",
+    "syntaxExCalcUnit": "Offline-Einheitenumrechnung für Speicher, Länge, Masse, Zeit und Temperatur (z. B. 37c to f)",
+    "pinnedSearchesTitle": "Angeheftete Suchen",
+    "pinnedLimitReached": "Maximal {{max}} angeheftete Suchen werden unterstützt",
+    "pinnedAddNewTip": "Häufig genutzte Suchanfrage, Ordnerbereich oder Filter anheften",
+    "pinnedAddNew": "Suche anheften",
+    "pinnedEmptyHint": "Heften Sie häufige Suchbegriffe, Syntaxfilter oder Ordner hier für den Ein-Klick-Start an.",
+    "pinnedDragHint": "Zum Sortieren ziehen",
+    "pinnedModeContent": "Volltext",
+    "pinnedModeName": "Dateiname",
+    "pinnedMoveUp": "Nach oben",
+    "pinnedMoveDown": "Nach unten",
+    "pinnedEdit": "Angeheftete Suche bearbeiten",
+    "pinnedUnpin": "Lösen",
+    "pinnedModalEditTitle": "Angeheftete Suche bearbeiten",
+    "pinnedModalCreateTitle": "Häufige Suche anheften",
+    "pinnedNameLabel": "Anzeigename",
+    "pinnedNamePlaceholder": "z. B. Monatsberichte, Projektdokumente...",
+    "pinnedQueryLabel": "Suchbegriffe oder Suchsyntax",
+    "pinnedQueryPlaceholder": "z. B. ext:pdf Bericht, dm:thisweek, set:wifi",
+    "pinnedFolderLabel": "Ordnerbereich (Optional)",
+    "pinnedFolderPlaceholder": "z. B. D:\\Work\\Projects (leer lassen für alle Laufwerke)",
+    "pinnedBrowseFolder": "Durchsuchen",
+    "pinnedCategoryLabel": "Kategoriefilter",
+    "pinnedModeLabel": "Suchmodus",
+    "pinnedSaveChanges": "Änderungen speichern",
+    "pinnedSaveConfirm": "Auf Startseite anheften",
+    "pinnedCurrentEditTip": "Bereits auf Startseite angeheftet (zum Bearbeiten klicken)",
+    "pinnedCurrentTip": "Aktuelle Suche auf Startseite anheften",
+    "pinnedUpdatedToast": "Angeheftete Suche \"{{name}}\" aktualisiert",
+    "pinnedAddedToast": "\"{{name}}\" auf der Such-Startseite angeheftet",
+    "pinnedRemovedToast": "\"{{name}}\" gelöst"
   },
   "searchPage": {
     "tabSettings": "Einstellungen & Tastenkürzel",
@@ -3671,7 +3728,13 @@
     "defaultZoomSaveFailed": "Standard-Zoomfaktor konnte nicht gespeichert werden",
     "zoomOption100": "100 % (Originalpixel)",
     "zoomOptionAutoDpi": "System-DPI-Skalierung übernehmen (für 4K empfohlen)",
-    "zoomOptionFit": "An Anzeigebereich anpassen"
+    "zoomOptionFit": "An Anzeigebereich anpassen",
+    "defaultWindowModeTitle": "Standard-Startmodus",
+    "defaultWindowModeDesc": "Wählen Sie, wie Bilder standardmäßig geöffnet werden: Das schwebende Overlay liegt frei über dem Desktop und lässt sich per Ziehen in ein Fenster lösen; das bewegliche Fenster öffnet mit nativer Titelleiste und merkt sich Größe und Position. Auch jederzeit über das Rechtsklickmenü des Betrachters umschaltbar.",
+    "windowModeOptionOverlay": "Schwebendes Overlay (Empfohlen)",
+    "windowModeOptionWindowed": "Bewegliches Fenster (Größe & Position merken)",
+    "defaultWindowModeSaveFailed": "Standard-Startmodus konnte nicht gespeichert werden",
+    "shortcutPin": "Aktuelles Bild auf Bildschirm anheften"
   },
   "translate": {
     "groupTitle": "Übersetzungskanal",
@@ -3917,7 +3980,11 @@
     "queueMoveDownTip": "In der Warteschlange nach hinten verschieben",
     "dragToGroupTip": "Hier ablegen, um in diese Gruppe zu verschieben",
     "splitResizeTip": "Ziehen, um die Breite von Liste und Vorschau anzupassen",
-    "contextMoveToGroup": "In Gruppe verschieben"
+    "contextMoveToGroup": "In Gruppe verschieben",
+    "clearHistoryBtn": "Verlauf leeren (Angeheftete behalten)",
+    "confirmClearHistoryBtn": "Bestätigen",
+    "historyClearedToast": "Nicht angehefteter Verlauf geleert",
+    "copiedToast": "In die Zwischenablage kopiert"
   },
   "clipboardPage": {
     "overviewGroup": "Dauerhafter Zwischenablage-Verlauf",
@@ -4015,7 +4082,15 @@
     "queueTabDelayTitle": "Intervall für Tab-Auto-Ausfüllen (ms)",
     "queueTabDelayDesc": "Wartezeit nach jedem Einfügen vor dem automatischen Tab-Sprung beim Formularausfüllen (25 - 500 ms). Bei komplexen Webformularen leicht erhöhen.",
     "queueAutoFillHotkeyTitle": "Tastenkürzel für Tab-Auto-Ausfüllen",
-    "queueAutoFillHotkeyDesc": "Optional (standardmäßig nicht belegt). Startet oder stoppt sequenzielles Einfügen + Tab über aufeinanderfolgende Formularfelder ohne Fokusverlust."
+    "queueAutoFillHotkeyDesc": "Optional (standardmäßig nicht belegt). Startet oder stoppt sequenzielles Einfügen + Tab über aufeinanderfolgende Formularfelder ohne Fokusverlust.",
+    "listDensityTitle": "Anzeigedichte der Verlaufsliste",
+    "listDensityDesc": "Passt Zeilenhöhe und sichtbare Einträge pro Seite an. Lässt sich auch direkt über die Dichteschaltfläche rechts in der Filterleiste umschalten.",
+    "densityComfortable": "Komfortabel",
+    "densityComfortableDesc": "Klassische dreizeilige Karten mit Quell-App-Badge, mehrzeiliger Vorschau und größeren Vorschaubildern.",
+    "densityStandard": "Standard",
+    "densityStandardDesc": "Ausgewogene zweizeilige Karten mit einzeiliger Zusammenfassung, App-Symbol und Metadaten.",
+    "densityCompact": "Kompakt",
+    "densityCompactDesc": "Sehr dichte einzeilige Ansicht mit über 20 Einträgen pro Seite für schnelles Durchsuchen."
   },
   "feedback": {
     "attachLogs": "Lokal geschwärzte Systeminfos und die letzten 1000 Protokollzeilen anhängen",
@@ -4872,7 +4947,16 @@
     "ruleLabelPrevWord": "Vorheriges Wort",
     "ruleLabelRenameSymbol": "Symbol umbenennen",
     "ruleLabelSelectNextOccurrence": "Nächstes Vorkommen auswählen",
-    "ruleLabelSearchWorkspace": "Arbeitsbereich durchsuchen"
+    "ruleLabelSearchWorkspace": "Arbeitsbereich durchsuchen",
+    "badgeSoloOnly": "Nur einzeln",
+    "onlyWithoutModifiersLabel": "Nur ohne Zusatztasten auslösen (Kombinationen durchleiten)",
+    "onlyWithoutModifiersDesc": "Wenn aktiviert, werden Kombinationen wie Ctrl/Alt/Shift/Win + diese Taste unverändert durchgeleitet, um Konflikte mit externen globalen Tastenkürzeln zu vermeiden.",
+    "passthroughShortcutsTitle": "Globale Durchleitungs-Tastenkürzel",
+    "passthroughShortcutsLabel": "Neubelegung für bestimmte Tastenkürzel umgehen",
+    "passthroughShortcutsDesc": "Hier eingetragene physische Tasten oder Tastenkombinationen werden unabhängig von der aktiven Anwendung stets unverändert durchgeleitet — ideal für globale Hotkeys von Hintergrund-Tools wie SnowShot.",
+    "passthroughPlaceholder": "Klicken und Taste oder Kürzel drücken (z. B. F1, Ctrl+Alt+A)",
+    "noPassthroughShortcuts": "Keine Durchleitungs-Tastenkürzel konfiguriert",
+    "removePassthroughAria": "{{shortcut}} entfernen"
   },
   "builtinCommandPicker": {
     "placeholder": "Integrierten Befehl auswählen",

@@ -67,7 +67,7 @@ void pruneStaleClipboardTempFilesAsync(std::filesystem::path tempDir,
             for (std::filesystem::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec)) {
                 if (!it->is_regular_file(ec)) continue;
                 const std::wstring fname = it->path().filename().wstring();
-                if (fname.rfind(L"Tools3000_", 0) != 0) continue;
+                if (fname.rfind(L"FuyuKit_", 0) != 0 && fname.rfind(L"Tools3000_", 0) != 0) continue;
                 if (fname.size() < 4 || fname.substr(fname.size() - 4) != L".png") continue;
                 if (!keep.empty() && it->path().wstring() == keep) continue;
 
@@ -179,7 +179,7 @@ bool ClipboardUtils::copyImageToClipboard(const cv::Mat& image,
         std::tm tm{};
         localtime_s(&tm, &in_time_t);
         wchar_t timeBuf[64];
-        swprintf_s(timeBuf, L"Tools3000_%04d%02d%02d_%02d%02d%02d_%03d.png",
+        swprintf_s(timeBuf, L"FuyuKit_%04d%02d%02d_%02d%02d%02d_%03d.png",
                   tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday,
                   tm.tm_hour, tm.tm_min, tm.tm_sec, static_cast<int>(ms.count()));
         auto tempFile = tempDir / timeBuf;
@@ -191,7 +191,7 @@ bool ClipboardUtils::copyImageToClipboard(const cv::Mat& image,
         } else {
             static std::atomic<uint32_t> s_dropFallbackSeq{1};
             wchar_t fallbackBuf[80];
-            swprintf_s(fallbackBuf, L"Tools3000_%04d%02d%02d_%02d%02d%02d_%03d_%u.png",
+            swprintf_s(fallbackBuf, L"FuyuKit_%04d%02d%02d_%02d%02d%02d_%03d_%u.png",
                       tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday,
                       tm.tm_hour, tm.tm_min, tm.tm_sec, static_cast<int>(ms.count()),
                       s_dropFallbackSeq.fetch_add(1, std::memory_order_relaxed));

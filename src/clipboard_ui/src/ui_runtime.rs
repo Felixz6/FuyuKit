@@ -35,8 +35,8 @@ use crate::win32_host::{
     current_create_hints, ensure_window_subclass, extract_win32_hwnd, force_full_window_repaint,
     force_hide_hwnd, is_ime_composing, is_window_maximized, is_window_visible,
     notify_grab_hover_state, request_begin_native_drag, schedule_pointer_grab_reset,
-    set_active_hwnd, set_no_activate_mode, set_window_maximized, set_window_topmost,
-    LocalWin32Event, WindowCreateHintsGuard,
+    set_active_hwnd, set_no_activate_flag, set_no_activate_mode, set_window_maximized,
+    set_window_topmost, LocalWin32Event, WindowCreateHintsGuard,
 };
 
 use generated::{
@@ -306,6 +306,57 @@ fn is_shift_pressed() -> bool {
     unsafe { (GetKeyState(VK_SHIFT.0 as i32) as u16 & 0x8000) != 0 }
 }
 
+/// 规范化剪贴板列表显示密度（合法值: "comfortable" | "standard" | "compact"，未知输入兜底 "comfortable"）
+pub(crate) fn normalize_list_density(raw: &str) -> &'static str {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "standard" => "standard",
+        "compact" => "compact",
+        _ => "comfortable",
+    }
+}
+
+/// 三档列表密度循环切换：comfortable (116px) -> standard (68px) -> compact (34px) -> comfortable
+pub(crate) fn next_list_density(current: &str) -> &'static str {
+    match normalize_list_density(current) {
+        "comfortable" => "standard",
+        "standard" => "compact",
+        _ => "comfortable",
+    }
+}
+
+/// 按当前列表密度返回键盘 PageUp / PageDown 翻页步长，确保三档密度手感一致顺滑
+pub(crate) fn page_step_for_density(density: &str) -> i32 {
+    match normalize_list_density(density) {
+        "compact" => 14,
+        "standard" => 8,
+        _ => 5,
+    }
+}
+
+/// 将多行摘要文本折叠为紧凑单行（把换行/制表/连续空白压缩为单空格，防止标准/紧凑单行卡片垂直裁切错位）
+pub(crate) fn collapse_preview_single_line(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len().min(256));
+    let mut prev_space = true;
+    for ch in raw.chars() {
+        if ch.is_whitespace() {
+            if !prev_space {
+                out.push(' ');
+                prev_space = true;
+            }
+        } else {
+            out.push(ch);
+            prev_space = false;
+            if out.len() >= 240 {
+                break;
+            }
+        }
+    }
+    if out.ends_with(' ') {
+        out.pop();
+    }
+    out
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // 真视口虚拟化列表模型：O(1) 索引查询 + 按需缩略图异步解码 + 局部增量 row_changed
 // ─────────────────────────────────────────────────────────────────────────────
@@ -515,11 +566,14 @@ impl Model for ClipboardListModel {
             _ => item.preview.clone(),
         };
 
+        let single_line_preview = collapse_preview_single_line(&display_preview);
+
         Some(ClipListItemView {
             index: row as i32,
             item_id: SharedString::from(item.id.to_string()),
             kind: SharedString::from(item.kind.as_str()),
             preview: SharedString::from(display_preview),
+            single_line_preview: SharedString::from(single_line_preview),
             meta_left: SharedString::from(meta_left),
             meta_right: SharedString::from(meta_right),
             slot_label: SharedString::from(slot_label),
@@ -597,6 +651,7 @@ struct UiControllerState {
     active_group_id: String,
     multi_select_mode: bool,
     merge_sep_index: i32,
+    ctx_menu_row: i32,
     last_reported_preview_image_id: u64,
     last_click_item_id: u64,
     last_click_instant: Option<Instant>,
@@ -605,6 +660,7 @@ struct UiControllerState {
     toast_timer: Option<Timer>,
     search_debounce_timer: Option<Timer>,
     suppress_click_timer: Option<Timer>,
+    clear_confirm_timer: Option<Timer>,
     pending_init: PendingHwndInit,
     pending_fixed_toast: bool,
 }
@@ -622,6 +678,7 @@ impl UiControllerState {
                 hide_on_blur: true,
                 hide_on_paste: true,
                 keep_open_after_drag: true,
+                list_density: "comfortable".to_string(),
                 window_position_mode: "follow_mouse".to_string(),
                 paste_queue_paste_hotkey: "Alt+Q".to_string(),
                 paste_queue_record_hotkey: "Alt+Shift+Q".to_string(),
@@ -639,6 +696,7 @@ impl UiControllerState {
             active_group_id: String::new(),
             multi_select_mode: false,
             merge_sep_index: 0,
+            ctx_menu_row: -1,
             last_reported_preview_image_id: 0,
             last_click_item_id: 0,
             last_click_instant: None,
@@ -647,10 +705,43 @@ impl UiControllerState {
             toast_timer: None,
             search_debounce_timer: None,
             suppress_click_timer: None,
+            clear_confirm_timer: None,
             pending_init: PendingHwndInit::default(),
             pending_fixed_toast: false,
         }
     }
+}
+
+/// 纯函数：根据归组模式解析目标条目 ID 列表，严禁在持有 UI_STATE 借用期间回查 Slint 窗口（根治 #119）。
+fn resolve_assign_group_item_ids(
+    inner: &VirtualListInner,
+    mode: i32,
+    ctx_menu_row: i32,
+) -> Vec<u64> {
+    match mode {
+        2 => inner.selection.selected_ids.clone(),
+        3 => {
+            if ctx_menu_row >= 0 {
+                inner
+                    .items
+                    .get(ctx_menu_row as usize)
+                    .map(|i| vec![i.id])
+                    .unwrap_or_default()
+            } else {
+                Vec::new()
+            }
+        }
+        _ => inner
+            .items
+            .get(inner.selection.active_index)
+            .map(|i| vec![i.id])
+            .unwrap_or_default(),
+    }
+}
+
+/// 防波堤包装：阻断单个 Slint UI 回调中的任何未预期 panic 穿透事件循环杀死 Tools3000-ClipSlint 线程。
+fn run_ui_callback_guarded(f: impl FnOnce()) {
+    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));
 }
 
 thread_local! {
@@ -738,6 +829,7 @@ fn apply_i18n_and_theme_to_window(win: &ClipboardPopupWindow) {
     tr.set_action_edit(SharedString::from(locale.tr("actionEdit")));
     tr.set_action_save_edit(SharedString::from(locale.tr("actionSaveEdit")));
     tr.set_action_cancel_edit(SharedString::from(locale.tr("actionCancelEdit")));
+    tr.set_action_pin_image(SharedString::from(locale.tr("actionPinImage")));
     tr.set_action_ocr_image(SharedString::from(locale.tr("actionOcrImage")));
     tr.set_action_translate_image(SharedString::from(locale.tr("actionTranslateImage")));
     tr.set_action_pin(SharedString::from(locale.tr("actionPin")));
@@ -784,6 +876,13 @@ fn apply_i18n_and_theme_to_window(win: &ClipboardPopupWindow) {
     tr.set_tip_hide_pinned(SharedString::from(locale.tr("hidePinnedTip")));
     tr.set_tip_show_pinned(SharedString::from(locale.tr("showPinnedTip")));
     tr.set_tip_multi_select(SharedString::from(locale.tr("multiSelectTip")));
+    tr.set_tip_clear_history(SharedString::from(locale.tr("clearHistoryBtn")));
+    tr.set_clear_history_short(SharedString::from(locale.tr("clearHistoryShort")));
+    tr.set_confirm_clear_history_btn(SharedString::from(locale.tr("confirmClearHistoryBtn")));
+    tr.set_density_comfortable(SharedString::from(locale.tr("densityComfortable")));
+    tr.set_density_standard(SharedString::from(locale.tr("densityStandard")));
+    tr.set_density_compact(SharedString::from(locale.tr("densityCompact")));
+    tr.set_tooltip_list_density(SharedString::from(locale.tr("tooltipListDensity")));
 
     let pin_img_label = if settings.pin_paste_hotkey.trim().is_empty() {
         locale.tr("actionPinImage")
@@ -909,7 +1008,9 @@ fn sync_detail_pane_to_window(win: &ClipboardPopupWindow) {
     let preview_max_h = ((log_h * 0.52).max(160.0) * scale).round() as u32;
 
     enum DetailPlan {
-        Empty,
+        Empty {
+            report_preview_image_id: Option<u64>,
+        },
         Populated {
             item: ClipboardItemDto,
             full_text: String,
@@ -941,10 +1042,9 @@ fn sync_detail_pane_to_window(win: &ClipboardPopupWindow) {
             } else {
                 None
             };
-            if let Some(id) = report {
-                emit_host_action(json!({"action": "setActivePreviewTarget", "imageItemId": id}));
-            }
-            return DetailPlan::Empty;
+            return DetailPlan::Empty {
+                report_preview_image_id: report,
+            };
         };
 
         let target_img_id = if !f3_paused && item.kind == "image" {
@@ -1015,7 +1115,12 @@ fn sync_detail_pane_to_window(win: &ClipboardPopupWindow) {
     };
 
     match plan {
-        DetailPlan::Empty => {
+        DetailPlan::Empty {
+            report_preview_image_id,
+        } => {
+            if let Some(id) = report_preview_image_id {
+                emit_host_action(json!({"action": "setActivePreviewTarget", "imageItemId": id}));
+            }
             win.set_detail_has_selection(false);
             win.set_detail_is_editing(false);
             win.set_detail_has_preview_image(false);
@@ -1237,10 +1342,36 @@ fn finish_drag_ui_state() {
     });
 }
 
+fn copy_item_only_keep_open(idx: usize) {
+    let plan = with_state(|st| {
+        let inner = st.list_model.inner.borrow();
+        let item = inner.items.get(idx)?;
+        let plain = st.settings.plain_text_by_default;
+        Some((
+            json!({
+                "action": "pasteItem",
+                "id": item.id,
+                "plainTextOnly": plain,
+                "autoPaste": false,
+                "hideAfter": false
+            }),
+            st.locale.tr("copiedToast"),
+        ))
+    })
+    .flatten();
+    if let Some((action, toast_msg)) = plan {
+        emit_host_action(action);
+        if let Some(w) = clone_window() {
+            show_transient_toast(&w, toast_msg);
+        }
+    }
+}
+
 fn perform_local_hide(win: &ClipboardPopupWindow, notify_host: bool) {
     RUNTIME_VISIBLE.store(false, Ordering::Release);
     win.set_ctx_menu_open(false);
     win.set_group_picker_mode(0);
+    win.set_clear_history_confirm(false);
     win.set_detail_is_editing(false);
     win.set_creating_group(false);
     win.set_renaming_group_id(SharedString::default());
@@ -1257,6 +1388,7 @@ fn perform_local_hide(win: &ClipboardPopupWindow, notify_host: bool) {
         st.last_reported_preview_image_id = 0;
         st.suppress_next_click_item_id = 0;
         st.search_debounce_timer = None;
+        st.clear_confirm_timer = None;
         st.list_model.inner.borrow_mut().dragging_item_id = 0;
     });
     if notify_host {
@@ -1269,12 +1401,16 @@ fn sync_all_state_to_window(win: &ClipboardPopupWindow) {
     let snapshot = with_state(|st| {
         let show_toggle = st.filter_kind != "pinned"
             && (st.settings.hide_pinned_in_other_categories || st.pinned_count > 0);
+        let has_clearable = st.total_count > st.pinned_count;
+        let list_density = normalize_list_density(&st.settings.list_density);
         (
             st.search_query.clone(),
             st.filter_kind.clone(),
             st.settings.single_click_paste,
+            list_density,
             st.settings.hide_pinned_in_other_categories,
             show_toggle,
+            has_clearable,
             st.multi_select_mode,
             st.merge_sep_index,
             st.window_state.clone(),
@@ -1284,8 +1420,10 @@ fn sync_all_state_to_window(win: &ClipboardPopupWindow) {
         search_query,
         filter_kind,
         single_click_paste,
+        list_density,
         hide_pinned_active,
         show_toggle,
+        has_clearable,
         multi_select_mode,
         merge_sep_index,
         ws,
@@ -1294,8 +1432,13 @@ fn sync_all_state_to_window(win: &ClipboardPopupWindow) {
         win.set_search_query(SharedString::from(search_query));
         win.set_filter_kind(SharedString::from(filter_kind));
         win.set_single_click_paste(single_click_paste);
+        win.set_list_density(SharedString::from(list_density));
         win.set_hide_pinned_active(hide_pinned_active);
         win.set_show_hide_pinned_toggle(show_toggle);
+        win.set_has_clearable_items(has_clearable);
+        if !has_clearable {
+            win.set_clear_history_confirm(false);
+        }
         win.set_multi_select_mode(multi_select_mode);
         win.set_merge_sep_index(merge_sep_index);
         win.set_is_pinned(ws.pinned);
@@ -1450,6 +1593,41 @@ fn wire_window_callbacks(win: &ClipboardPopupWindow) {
         }
     });
 
+    win.on_clear_history_clicked(|| {
+        let Some(w) = clone_window() else { return };
+        if !w.get_clear_history_confirm() {
+            let has_clearable =
+                with_state(|st| st.total_count > st.pinned_count).unwrap_or(false);
+            if !has_clearable {
+                return;
+            }
+            w.set_clear_history_confirm(true);
+            let weak = w.as_weak();
+            let timer = Timer::default();
+            timer.start(TimerMode::SingleShot, Duration::from_millis(3000), move || {
+                if let Some(win_up) = weak.upgrade() {
+                    win_up.set_clear_history_confirm(false);
+                }
+                with_state(|st| {
+                    st.clear_confirm_timer = None;
+                });
+            });
+            with_state(|st| {
+                st.clear_confirm_timer = Some(timer);
+            });
+            return;
+        }
+        w.set_clear_history_confirm(false);
+        let toast_msg = with_state(|st| {
+            st.clear_confirm_timer = None;
+            st.locale.tr("historyClearedToast")
+        });
+        emit_host_action(json!({"action": "clearHistory", "keepPinned": true}));
+        if let Some(msg) = toast_msg {
+            show_transient_toast(&w, msg);
+        }
+    });
+
     win.on_split_ratio_changed(|ratio| {
         emit_host_action(json!({"action": "splitRatioChanged", "ratio": ratio}));
     });
@@ -1540,6 +1718,22 @@ fn wire_window_callbacks(win: &ClipboardPopupWindow) {
         }
     });
 
+    win.on_cycle_list_density(|| {
+        let Some((next, active_idx)) = with_state(|st| {
+            let next = next_list_density(&st.settings.list_density);
+            st.settings.list_density = next.to_string();
+            let idx = st.list_model.inner.borrow().selection.active_index;
+            (next, idx)
+        }) else {
+            return;
+        };
+        if let Some(w) = clone_window() {
+            w.set_list_density(SharedString::from(next));
+            w.invoke_scroll_list_to_row(active_idx as i32);
+        }
+        emit_host_action(json!({"action": "setListDensity", "density": next}));
+    });
+
     // 3. 分组管理
     win.on_select_group(|gid| {
         let g = gid.to_string();
@@ -1554,61 +1748,65 @@ fn wire_window_callbacks(win: &ClipboardPopupWindow) {
     });
 
     win.on_create_group_submit(|name| {
-        let trimmed = name.trim().to_string();
-        if let Some(w) = clone_window() {
-            w.set_creating_group(false);
-            w.set_new_group_draft(SharedString::default());
-        }
-        if !trimmed.is_empty() {
-            emit_host_action(json!({"action": "createGroup", "name": trimmed}));
-        }
+        run_ui_callback_guarded(|| {
+            let trimmed = name.trim().to_string();
+            if let Some(w) = clone_window() {
+                w.set_creating_group(false);
+                w.set_new_group_draft(SharedString::default());
+            }
+            if !trimmed.is_empty() {
+                emit_host_action(json!({"action": "createGroup", "name": trimmed}));
+            }
+        });
     });
 
     win.on_rename_group_submit(|gid, name| {
-        let trimmed = name.trim().to_string();
-        if let Some(w) = clone_window() {
-            w.set_renaming_group_id(SharedString::default());
-            w.set_rename_group_draft(SharedString::default());
-        }
-        if !trimmed.is_empty() {
-            emit_host_action(json!({"action": "renameGroup", "id": gid.as_str(), "name": trimmed}));
-        }
+        run_ui_callback_guarded(|| {
+            let trimmed = name.trim().to_string();
+            if let Some(w) = clone_window() {
+                w.set_renaming_group_id(SharedString::default());
+                w.set_rename_group_draft(SharedString::default());
+            }
+            if !trimmed.is_empty() {
+                emit_host_action(json!({"action": "renameGroup", "id": gid.as_str(), "name": trimmed}));
+            }
+        });
     });
 
     win.on_delete_group_clicked(|gid| {
-        let g = gid.to_string();
-        with_state(|st| {
-            if st.active_group_id == g {
-                st.active_group_id.clear();
-            }
+        run_ui_callback_guarded(|| {
+            let g = gid.to_string();
+            with_state(|st| {
+                if st.active_group_id == g {
+                    st.active_group_id.clear();
+                }
+            });
+            emit_host_action(json!({"action": "deleteGroup", "id": g}));
         });
-        emit_host_action(json!({"action": "deleteGroup", "id": g}));
     });
 
     win.on_assign_group_picked(|mode, gid| {
-        let ids: Vec<u64> = with_state(|st| {
-            let inner = st.list_model.inner.borrow();
-            match mode {
-                2 => inner.selection.selected_ids.clone(),
-                3 => {
-                    let row = clone_window().map(|w| w.get_ctx_menu_row()).unwrap_or(-1);
-                    if row >= 0 {
-                        inner.items.get(row as usize).map(|i| vec![i.id]).unwrap_or_default()
-                    } else {
-                        Vec::new()
-                    }
-                }
-                _ => inner
-                    .items
-                    .get(inner.selection.active_index)
-                    .map(|i| vec![i.id])
-                    .unwrap_or_default(),
+        run_ui_callback_guarded(|| {
+            // 严守单层借用铁律：必须在进入 with_state() 之前完成窗口属性读取，杜绝 UI_STATE 重入 RefCell panic (#119)
+            let window_ctx_row = if mode == 3 {
+                clone_window().map(|w| w.get_ctx_menu_row()).unwrap_or(-1)
+            } else {
+                -1
+            };
+            let ids: Vec<u64> = with_state(|st| {
+                let effective_ctx_row = if window_ctx_row >= 0 {
+                    window_ctx_row
+                } else {
+                    st.ctx_menu_row
+                };
+                let inner = st.list_model.inner.borrow();
+                resolve_assign_group_item_ids(&inner, mode, effective_ctx_row)
+            })
+            .unwrap_or_default();
+            if !ids.is_empty() {
+                emit_host_action(json!({"action": "setItemsGroup", "ids": ids, "groupId": gid.as_str()}));
             }
-        })
-        .unwrap_or_default();
-        if !ids.is_empty() {
-            emit_host_action(json!({"action": "setItemsGroup", "ids": ids, "groupId": gid.as_str()}));
-        }
+        });
     });
 
     // 4. 粘贴队列完整控制（含上一步 + 队列项移动）
@@ -1939,45 +2137,53 @@ fn wire_window_callbacks(win: &ClipboardPopupWindow) {
     });
 
     win.on_card_open_context_menu(|row_idx, gx, gy| {
+        run_ui_callback_guarded(|| {
+            if row_idx < 0 {
+                return;
+            }
+            let info = with_state(|st| {
+                st.ctx_menu_row = row_idx;
+                let inner = st.list_model.inner.borrow();
+                inner.items.get(row_idx as usize).map(|i| (i.has_rich_text, i.pinned))
+            })
+            .flatten();
+            if let (Some((has_rich, pinned)), Some(w)) = (info, clone_window()) {
+                w.set_ctx_menu_row(row_idx);
+                w.set_ctx_menu_has_rich(has_rich);
+                w.set_ctx_menu_pinned(pinned);
+                w.set_ctx_menu_x(gx);
+                w.set_ctx_menu_y(gy);
+                w.set_ctx_menu_open(true);
+            }
+        });
+    });
+
+    win.on_card_inline_action(|row_idx, act| {
         if row_idx < 0 {
             return;
         }
-        let info = with_state(|st| {
-            let inner = st.list_model.inner.borrow();
-            inner.items.get(row_idx as usize).map(|i| (i.has_rich_text, i.pinned))
-        })
-        .flatten();
-        if let (Some((has_rich, pinned)), Some(w)) = (info, clone_window()) {
-            w.set_ctx_menu_row(row_idx);
-            w.set_ctx_menu_has_rich(has_rich);
-            w.set_ctx_menu_pinned(pinned);
-            w.set_ctx_menu_x(gx);
-            w.set_ctx_menu_y(gy);
-            w.set_ctx_menu_open(true);
-        }
-    });
-
-    win.on_ctx_action(|act| {
-        let row = clone_window().map(|w| w.get_ctx_menu_row()).unwrap_or(-1);
-        if row < 0 {
-            return;
-        }
-        let idx = row as usize;
+        let idx = row_idx as usize;
         match act.as_str() {
-            "paste" => activate_item_index(idx, None, Some(true)),
-            "pastePlain" => activate_item_index(idx, Some(true), Some(true)),
-            "copy" => activate_item_index(idx, None, Some(false)),
-            "queue" => {
+            "copy" => {
+                copy_item_only_keep_open(idx);
+            }
+            "pinImage" => {
                 if let Some(id) = with_state(|st| {
-                    st.list_model.inner.borrow().items.get(idx).map(|i| i.id)
+                    st.list_model
+                        .inner
+                        .borrow()
+                        .items
+                        .get(idx)
+                        .filter(|i| i.kind == "image")
+                        .map(|i| i.id)
                 })
                 .flatten()
                 {
                     emit_host_action(json!({
-                        "action": "queueEnqueueIds",
-                        "ids": [id],
-                        "append": true,
-                        "hideAfter": false
+                        "action": "pinImage",
+                        "id": id,
+                        "autoOcr": false,
+                        "autoTranslate": false
                     }));
                 }
             }
@@ -2001,6 +2207,54 @@ fn wire_window_callbacks(win: &ClipboardPopupWindow) {
             }
             _ => {}
         }
+    });
+
+    win.on_ctx_action(|act| {
+        run_ui_callback_guarded(|| {
+            let row = clone_window().map(|w| w.get_ctx_menu_row()).unwrap_or(-1);
+            if row < 0 {
+                return;
+            }
+            let idx = row as usize;
+            match act.as_str() {
+                "paste" => activate_item_index(idx, None, Some(true)),
+                "pastePlain" => activate_item_index(idx, Some(true), Some(true)),
+                "copy" => activate_item_index(idx, None, Some(false)),
+                "queue" => {
+                    if let Some(id) = with_state(|st| {
+                        st.list_model.inner.borrow().items.get(idx).map(|i| i.id)
+                    })
+                    .flatten()
+                    {
+                        emit_host_action(json!({
+                            "action": "queueEnqueueIds",
+                            "ids": [id],
+                            "append": true,
+                            "hideAfter": false
+                        }));
+                    }
+                }
+                "pin" => {
+                    if let Some(id) = with_state(|st| {
+                        st.list_model.inner.borrow().items.get(idx).map(|i| i.id)
+                    })
+                    .flatten()
+                    {
+                        emit_host_action(json!({"action": "togglePin", "id": id}));
+                    }
+                }
+                "delete" => {
+                    if let Some(id) = with_state(|st| {
+                        st.list_model.inner.borrow().items.get(idx).map(|i| i.id)
+                    })
+                    .flatten()
+                    {
+                        emit_host_action(json!({"action": "deleteItem", "id": id}));
+                    }
+                }
+                _ => {}
+            }
+        });
     });
 
     // 7. 右侧详情区动作矩阵
@@ -2239,6 +2493,7 @@ fn handle_keyboard_command(key: &str, _alt: bool, _ctrl: bool, shift: bool) {
     let Some(win) = clone_window() else { return };
 
     if key == "Escape" {
+        win32_host::mark_escape_handled_by_slint();
         if is_ime_composing() {
             return;
         }
@@ -2250,6 +2505,13 @@ fn handle_keyboard_command(key: &str, _alt: bool, _ctrl: bool, shift: bool) {
         if win.get_group_picker_mode() != 0 {
             win.set_group_picker_mode(0);
             sync_detail_pane_to_window(&win);
+            return;
+        }
+        if win.get_clear_history_confirm() {
+            win.set_clear_history_confirm(false);
+            with_state(|st| {
+                st.clear_confirm_timer = None;
+            });
             return;
         }
         if win.get_detail_is_editing() {
@@ -2353,8 +2615,9 @@ fn handle_keyboard_command(key: &str, _alt: bool, _ctrl: bool, shift: bool) {
             }
         }
         "PageUp" | "PageDown" => {
-            let delta = if key == "PageUp" { -6 } else { 6 };
             let next = with_state(|st| {
+                let step = page_step_for_density(&st.settings.list_density);
+                let delta = if key == "PageUp" { -step } else { step };
                 let inner = st.list_model.inner.borrow();
                 let len = inner.items.len();
                 if len == 0 {
@@ -2522,6 +2785,7 @@ fn finalize_hwnd_setup(win: &ClipboardPopupWindow) {
     .flatten();
 
     if let Some((rect, dark, no_activate, pinned, maximized, show_start)) = pending {
+        let _ = win32_host::unregister_winit_raw_input_devices();
         win.window().with_winit_window(|ww| {
             ww.set_min_inner_size(Some(LogicalSize::new(360.0_f64, 420.0_f64)));
         });
@@ -2558,13 +2822,28 @@ fn finalize_hwnd_setup(win: &ClipboardPopupWindow) {
 // 公开生命周期入口（由 ffi.rs 调用，全量异步零阻塞推送到 Slint 事件循环）
 // ─────────────────────────────────────────────────────────────────────────────
 
+pub(crate) fn try_reset_shutdown_flag_when_stopped() -> bool {
+    if !RUNTIME_SHUTTING_DOWN.load(Ordering::Acquire) {
+        return true;
+    }
+    if let Ok(guard) = runtime_thread().lock() {
+        if !RUNTIME_STARTED.load(Ordering::Acquire) && guard.is_none() {
+            // 允许从已完成的 shutdown 状态干净重置，防止 Win10 COM 引用导致
+            // FreeLibrary 未将 DLL 卸出内存后重开剪贴板永久初始化失败。
+            RUNTIME_SHUTTING_DOWN.store(false, Ordering::Release);
+            return true;
+        }
+    }
+    false
+}
+
 pub fn init_runtime(
     app_dir: PathBuf,
     blobs_dir: PathBuf,
     cb: ActionCallbackFn,
     user_data: usize,
 ) -> bool {
-    if RUNTIME_SHUTTING_DOWN.load(Ordering::Acquire) {
+    if !try_reset_shutdown_flag_when_stopped() {
         return false;
     }
     if let Ok(mut g) = global_app_dir().lock() {
@@ -2636,6 +2915,9 @@ fn ensure_slint_thread() -> bool {
                 let _ = tx.send(false);
                 return;
             }
+            // 立即注销 winit 0.30 在 EventLoop::new 时注册的鼠标/键盘 Raw Input 监听，
+            // 杜绝同进程 Raw Input 污染宿主 FuyuKit.exe 的全局 WH_KEYBOARD_LL 钩子。
+            let _ = win32_host::unregister_winit_raw_input_devices();
 
             // 方案 2B 异步预解码 + 首次冷建窗有界收敛：不阻塞 Slint 线程就绪屏障，
             // SSD 上 ~10~25ms 解码完成即通过 Condvar 被首次建窗直接消费（首帧即思源黑体、零展示中热切）；
@@ -2703,6 +2985,9 @@ fn ensure_slint_thread() -> bool {
                     emit_host_action(json!({"action": "hideWindow"}));
                 }
             })));
+            win32_host::set_escape_fallback_sink(Some(Rc::new(|| {
+                handle_keyboard_command("Escape", false, false, false);
+            })));
             win32_host::set_local_state_sink(Some(Rc::new(|ev| {
                 match ev {
                     LocalWin32Event::FocusChanged(focused) => {
@@ -2756,20 +3041,38 @@ fn ensure_slint_thread() -> bool {
 
             let tx_ready = tx.clone();
             let _ = slint::invoke_from_event_loop(move || {
+                // 事件循环真正进入主循环后再幂等移除一次 winit Raw Input 注册（兼容延迟建 EventLoop）
+                let _ = win32_host::unregister_winit_raw_input_devices();
                 let _ = tx_ready.send(true);
             });
 
-            let _ = slint::run_event_loop_until_quit();
-
-            // 线程退出清理
-            UI_STATE.with(|cell| {
-                *cell.borrow_mut() = None;
-            });
-            if let Ok(mut g) = global_media_cache().lock() {
-                *g = None;
+            // 线程退出清理哨兵：即使事件循环万一因极端异常 unwind，也确保确定性清理状态并通知宿主自愈重启
+            struct RuntimeThreadExitGuard;
+            impl Drop for RuntimeThreadExitGuard {
+                fn drop(&mut self) {
+                    let unexpected = !RUNTIME_SHUTTING_DOWN.load(Ordering::Acquire);
+                    RUNTIME_VISIBLE.store(false, Ordering::Release);
+                    RUNTIME_STARTED.store(false, Ordering::Release);
+                    UI_STATE.with(|cell| {
+                        if let Ok(mut b) = cell.try_borrow_mut() {
+                            *b = None;
+                        }
+                    });
+                    if let Ok(mut g) = global_media_cache().lock() {
+                        *g = None;
+                    }
+                    set_active_hwnd(0);
+                    cleanup_thread_local_resources();
+                    if unexpected {
+                        emit_host_action(json!({"action": "runtimeExited"}));
+                    }
+                }
             }
-            set_active_hwnd(0);
-            cleanup_thread_local_resources();
+            let _exit_guard = RuntimeThreadExitGuard;
+
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let _ = slint::run_event_loop_until_quit();
+            }));
         }) {
         Ok(h) => h,
         Err(_) => return false,
@@ -2900,18 +3203,20 @@ pub fn shutdown_runtime() {
     RUNTIME_SHUTTING_DOWN.store(true, Ordering::Release);
     RUNTIME_VISIBLE.store(false, Ordering::Release);
     set_native_drag_handler(None, 0);
-    if !RUNTIME_STARTED.load(Ordering::Acquire) {
-        return;
-    }
-    let _ = slint::invoke_from_event_loop(|| {
-        if let Some(w) = clone_window() {
-            let _ = w.hide();
-        }
-        UI_STATE.with(|c| {
-            *c.borrow_mut() = None;
+    if RUNTIME_STARTED.load(Ordering::Acquire) {
+        let _ = slint::invoke_from_event_loop(|| {
+            if let Some(w) = clone_window() {
+                let _ = w.hide();
+            }
+            UI_STATE.with(|c| {
+                if let Ok(mut b) = c.try_borrow_mut() {
+                    *b = None;
+                }
+            });
+            let _ = slint::quit_event_loop();
         });
-        let _ = slint::quit_event_loop();
-    });
+    }
+    // 无论事件循环是否已提前退出，必须始终 join UI 线程句柄，杜绝 FreeLibrary 竞态
     if let Ok(mut g) = runtime_thread().lock() {
         if let Some(h) = g.take() {
             let _ = h.join();
@@ -2930,7 +3235,7 @@ pub fn show_window(payload: ShowPayload) -> bool {
         CURRENT_SHOW_EPOCH.store(payload.show_epoch, Ordering::Release);
     }
     RUNTIME_VISIBLE.store(true, Ordering::Release);
-    let _ = slint::invoke_from_event_loop(move || {
+    let posted = slint::invoke_from_event_loop(move || {
         if payload.show_epoch > 0
             && payload.show_epoch < CURRENT_SHOW_EPOCH.load(Ordering::Acquire)
         {
@@ -2951,6 +3256,7 @@ pub fn show_window(payload: ShowPayload) -> bool {
             };
             // 每次呼出重置瞬态多选、首行激活与拖拽标记，确保回到干净首行体验
             st.multi_select_mode = false;
+            st.ctx_menu_row = -1;
             st.suppress_next_click_item_id = 0;
             {
                 let mut inner = st.list_model.inner.borrow_mut();
@@ -2974,7 +3280,11 @@ pub fn show_window(payload: ShowPayload) -> bool {
 
         win.set_ctx_menu_open(false);
         win.set_group_picker_mode(0);
+        win.set_clear_history_confirm(false);
         win.set_detail_is_editing(false);
+        with_state(|st| {
+            st.clear_confirm_timer = None;
+        });
         win.set_creating_group(false);
         win.set_renaming_group_id(SharedString::default());
         win.set_dragging_card(false);
@@ -2988,6 +3298,8 @@ pub fn show_window(payload: ShowPayload) -> bool {
         win.invoke_reset_focus_to_root();
         win.invoke_scroll_list_to_row(0);
 
+        // 关键防并发：冷建窗尚未物化 HWND 时先同步原子标志，防止 win.show() 期间瞬态 WM_ACTIVATE 误发 windowActivated (#117)
+        set_no_activate_flag(payload.preserve_focus);
         // 若 HWND 已存在，先同步无抢焦属性、异步排队复位残留指针捕获并预落位再显示，避免旧位置闪跳 1 帧或旧光标残留
         if let Some((_, _, w_px, h_px)) = initial_rect {
             win.window().set_size(slint::PhysicalSize::new(w_px, h_px));
@@ -3055,6 +3367,12 @@ pub fn show_window(payload: ShowPayload) -> bool {
             });
         }
     });
+    if posted.is_err() {
+        RUNTIME_VISIBLE.store(false, Ordering::Release);
+        RUNTIME_STARTED.store(false, Ordering::Release);
+        set_active_hwnd(0);
+        return false;
+    }
     true
 }
 
@@ -3129,18 +3447,25 @@ pub fn set_loading(loading: bool) {
 
 pub fn purge_window() {
     RUNTIME_VISIBLE.store(false, Ordering::Release);
+    set_active_hwnd(0);
     if !RUNTIME_STARTED.load(Ordering::Acquire) {
         return;
     }
     let _ = slint::invoke_from_event_loop(|| {
+        // 防竞态：若在异步排队期间用户重新呼出了弹窗，绝不销毁刚显示的新窗！
+        if RUNTIME_VISIBLE.load(Ordering::Acquire) {
+            return;
+        }
         if let Some(w) = clone_window() {
             let _ = w.hide();
         }
         with_state(|st| {
             st.window = None;
             st.detail_texts.clear();
+            st.clear_confirm_timer = None;
             st.last_reported_preview_image_id = 0;
         });
+        set_active_hwnd(0);
         if let Ok(g) = global_media_cache().lock() {
             if let Some(mc) = g.as_ref() {
                 if let Ok(mut cache) = mc.lock() {
@@ -3148,7 +3473,6 @@ pub fn purge_window() {
                 }
             }
         }
-        set_active_hwnd(0);
     });
 }
 
@@ -3297,13 +3621,20 @@ pub fn set_items_snapshot(snapshot: QuerySnapshotDto, request_seq: u64) {
             }
             let show_toggle = st.filter_kind != "pinned"
                 && (st.settings.hide_pinned_in_other_categories || st.pinned_count > 0);
-            Some((st.total_count, sel_cnt, show_toggle, st.locale.clone()))
+            let has_clearable = st.total_count > st.pinned_count;
+            Some((st.total_count, sel_cnt, show_toggle, has_clearable, st.locale.clone()))
         })
         .flatten();
 
-        if let (Some((total, sel_cnt, show_toggle, locale)), Some(w)) = (info, clone_window()) {
+        if let (Some((total, sel_cnt, show_toggle, has_clearable, locale)), Some(w)) =
+            (info, clone_window())
+        {
             w.set_is_loading(false);
             w.set_show_hide_pinned_toggle(show_toggle);
+            w.set_has_clearable_items(has_clearable);
+            if !has_clearable {
+                w.set_clear_history_confirm(false);
+            }
             w.global::<I18nStrings>().set_total_count_text(SharedString::from(
                 locale.tr_fmt("totalCountBadge", &[("count", &total.to_string())]),
             ));
@@ -3416,10 +3747,11 @@ pub fn set_queue_state(queue: QueueStateDto) {
     });
 }
 
-pub fn set_settings(settings: SettingsPayload) {
+pub fn set_settings(mut settings: SettingsPayload) {
     if !RUNTIME_STARTED.load(Ordering::Acquire) {
         return;
     }
+    settings.list_density = normalize_list_density(&settings.list_density).to_string();
     let _ = slint::invoke_from_event_loop(move || {
         let res = with_state(|st| {
             st.settings = settings.clone();
@@ -3429,6 +3761,7 @@ pub fn set_settings(settings: SettingsPayload) {
         });
         if let (Some((locale, queue, show_toggle)), Some(w)) = (res, clone_window()) {
             w.set_single_click_paste(settings.single_click_paste);
+            w.set_list_density(SharedString::from(settings.list_density.as_str()));
             w.set_hide_pinned_active(settings.hide_pinned_in_other_categories);
             w.set_show_hide_pinned_toggle(show_toggle);
             let pin_img_label = if settings.pin_paste_hotkey.trim().is_empty() {
@@ -3530,6 +3863,8 @@ pub fn focus_search() {
 }
 
 pub fn set_no_activate(no_activate: bool) {
+    // 入口即同步原子状态位，避免宿主紧接着 SetForegroundWindow 引发跨线程 WM_ACTIVATE 竞态
+    set_no_activate_flag(no_activate);
     if !RUNTIME_STARTED.load(Ordering::Acquire) {
         return;
     }
@@ -3635,4 +3970,115 @@ pub fn diagnostics_json() -> String {
         hwnd: get_hwnd(),
     };
     serde_json::to_string(&snap).unwrap_or_else(|_| "{}".to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shutdown_flag_resets_cleanly_when_runtime_stopped() {
+        RUNTIME_STARTED.store(false, Ordering::Release);
+        RUNTIME_SHUTTING_DOWN.store(true, Ordering::Release);
+        assert!(try_reset_shutdown_flag_when_stopped());
+        assert!(!RUNTIME_SHUTTING_DOWN.load(Ordering::Acquire));
+    }
+
+    #[test]
+    fn list_density_normalization_cycling_and_page_steps() {
+        assert_eq!(normalize_list_density(""), "comfortable");
+        assert_eq!(normalize_list_density("comfortable"), "comfortable");
+        assert_eq!(normalize_list_density("  STANDARD "), "standard");
+        assert_eq!(normalize_list_density("Compact"), "compact");
+        assert_eq!(normalize_list_density("invalid"), "comfortable");
+
+        assert_eq!(next_list_density("comfortable"), "standard");
+        assert_eq!(next_list_density("standard"), "compact");
+        assert_eq!(next_list_density("compact"), "comfortable");
+        assert_eq!(next_list_density("unknown"), "standard");
+
+        assert_eq!(page_step_for_density("comfortable"), 5);
+        assert_eq!(page_step_for_density("standard"), 8);
+        assert_eq!(page_step_for_density("compact"), 14);
+        assert_eq!(page_step_for_density("unknown"), 5);
+    }
+
+    #[test]
+    fn single_line_preview_collapses_newlines_and_redundant_whitespace() {
+        assert_eq!(
+            collapse_preview_single_line("  first line\r\n\tsecond   line\nthird  "),
+            "first line second line third"
+        );
+        assert_eq!(collapse_preview_single_line("   \r\n\t "), "");
+        assert_eq!(collapse_preview_single_line("中文\n换行\t测试"), "中文 换行 测试");
+    }
+
+    #[test]
+    fn assign_group_modes_resolve_single_batch_and_context_row_safely() {
+        let model = ClipboardListModel::new(None);
+        {
+            let mut inner = model.inner.borrow_mut();
+            inner.items = vec![
+                ClipboardItemDto { id: 101, ..Default::default() },
+                ClipboardItemDto { id: 202, ..Default::default() },
+                ClipboardItemDto { id: 303, ..Default::default() },
+            ];
+            inner.selection.active_index = 1;
+            inner.selection.selected_ids = vec![303, 101];
+        }
+        let inner = model.inner.borrow();
+        // mode 1: 详情区单条归组 -> 当前激活行
+        assert_eq!(resolve_assign_group_item_ids(&inner, 1, 2), vec![202]);
+        // mode 2: 批量多选归组 -> 严格勾选集合
+        assert_eq!(resolve_assign_group_item_ids(&inner, 2, 0), vec![303, 101]);
+        // mode 3: 卡片右键菜单归组 -> 指定右键行（#119 回归防线）
+        assert_eq!(resolve_assign_group_item_ids(&inner, 3, 2), vec![303]);
+        assert_eq!(resolve_assign_group_item_ids(&inner, 3, -1), Vec::<u64>::new());
+        assert_eq!(resolve_assign_group_item_ids(&inner, 3, 99), Vec::<u64>::new());
+    }
+
+    #[test]
+    fn run_ui_callback_guarded_contains_panic_without_terminating_thread() {
+        let mut entered = false;
+        run_ui_callback_guarded(|| {
+            entered = true;
+            panic!("simulated unexpected callback panic");
+        });
+        assert!(entered);
+    }
+
+    #[test]
+    fn no_reentrant_clone_window_call_inside_with_state_blocks() {
+        // 防回退守卫 (#119)：禁止任何生产代码在 with_state(...) 可变借用 UI_STATE 期间再调用 clone_window()
+        let src = include_str!("ui_runtime.rs");
+        let prod_src = src.split("#[cfg(test)]").next().unwrap_or(src);
+        let lines: Vec<&str> = prod_src.lines().collect();
+        for (idx, line) in lines.iter().enumerate() {
+            if !line.contains("with_state(") || line.trim_start().starts_with("//") {
+                continue;
+            }
+            let mut depth: i32 = 0;
+            let mut started = false;
+            for scan in &lines[idx..] {
+                let code = scan.split("//").next().unwrap_or(scan);
+                if started && code.contains("clone_window(") {
+                    panic!(
+                        "Detected forbidden re-entrant clone_window() inside with_state() starting at line {}",
+                        idx + 1
+                    );
+                }
+                for ch in code.chars() {
+                    if ch == '(' {
+                        depth += 1;
+                        started = true;
+                    } else if ch == ')' {
+                        depth -= 1;
+                    }
+                }
+                if started && depth <= 0 {
+                    break;
+                }
+            }
+        }
+    }
 }

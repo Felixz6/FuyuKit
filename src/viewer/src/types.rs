@@ -68,6 +68,7 @@ pub enum ExifField {
     DateTaken(String),
     Exposure(String),
     FocalLengthMm(f64),
+    Panorama360,
 }
 
 /// 结构化解码/上传错误（支持 8 语种完整本地化展示，杜绝非中文环境泄露汉字）
@@ -131,6 +132,8 @@ pub struct DecodedImage {
     /// 图片文件内嵌物理分辨率元数据（如 PNG pHYs / JPEG JFIF / EXIF Resolution，单位 DPI）。
     /// 用于 AutoDpi 智能缩放识别高分屏 2x 截图（144/192 DPI）以避免被二次放大。
     pub source_dpi: Option<f32>,
+    /// 360° 等距柱状全景自动识别结果（XMP GPano 权威标记或标准 2:1 全景比例）
+    pub panorama_kind: crate::panorama::PanoramaKind,
     pub frames: Vec<ImageFrame>,
     pub total_duration_ms: u64,
     pub exif_summary: Vec<ExifField>,
@@ -168,6 +171,7 @@ impl DecodedImage {
             height: self.height,
             has_alpha: self.has_alpha,
             source_dpi: self.source_dpi,
+            panorama_kind: self.panorama_kind,
             frames: self
                 .frames
                 .iter()
@@ -210,6 +214,41 @@ pub enum LifecyclePhase {
 pub enum WindowMode {
     Overlay,
     Windowed,
+}
+
+/// 看图器默认启动窗口模式偏好（与 HKCU Preferences 及 Tools3000 设置中心双向同步）
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
+pub enum DefaultWindowMode {
+    /// 沉浸悬浮浮层（默认，原版 Picasa 招牌半透明桌面悬浮体验）
+    #[default]
+    Overlay,
+    /// 独立可拖动窗口（带系统标题栏与边框，并记忆上次窗口位置与尺寸）
+    Windowed,
+}
+
+impl DefaultWindowMode {
+    pub const ALL: [Self; 2] = [Self::Overlay, Self::Windowed];
+
+    pub const fn as_config_str(self) -> &'static str {
+        match self {
+            Self::Overlay => "overlay",
+            Self::Windowed => "windowed",
+        }
+    }
+
+    pub fn from_config_str(raw: &str) -> Self {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "windowed" | "window" | "standalone" => Self::Windowed,
+            _ => Self::Overlay,
+        }
+    }
+
+    pub const fn to_window_mode(self) -> WindowMode {
+        match self {
+            Self::Overlay => WindowMode::Overlay,
+            Self::Windowed => WindowMode::Windowed,
+        }
+    }
 }
 
 /// 打开图片时的默认缩放上限策略（超越屏幕安全视口时始终自动退回铺满屏幕，绝不溢出裁切）
@@ -416,6 +455,8 @@ pub enum ToolbarAction {
     RotateCw,
     FlipHorizontal,
     FlipVertical,
+    TogglePanorama,
+    ResetPanoramaView,
     OpenImageFile,
     AnimTogglePlay,
     AnimPrevFrame,
@@ -428,6 +469,10 @@ pub enum ToolbarAction {
     ToggleInfo,
     CycleBackdrop,
     ToggleFullscreen,
+    ToggleWindowMode,
+    SetDefaultWindowMode(DefaultWindowMode),
+    PinToScreen,
+    OpenViewerSettings,
     RevealInExplorer,
     OpenWithDialog,
     RegisterDefaultApp,

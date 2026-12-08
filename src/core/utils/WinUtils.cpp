@@ -28,6 +28,7 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cwctype>
 #include <chrono>
 #include <condition_variable>
 #include <propsys.h>
@@ -2285,6 +2286,12 @@ bool WinUtils::isWindowFullscreen(HWND hwnd) {
     // 允许 2px 容差，兼容 DWM Focus Assist 避让缩进 (vw-1, vh-1) 与高分屏 DPI 舍入误差
     constexpr LONG kFullscreenTolerancePx = 2;
 
+    auto isRunningD3dExclusiveFullscreen = []() noexcept -> bool {
+        QUERY_USER_NOTIFICATION_STATE quns = QUNS_NOT_PRESENT;
+        return SUCCEEDED(SHQueryUserNotificationState(&quns)) &&
+               quns == QUNS_RUNNING_D3D_FULL_SCREEN;
+    };
+
     // 若具有标准标题栏（WS_CAPTION），常规最大化窗口 (IsZoomed) 非全屏；
     // 但部分 DXGI / SDL2 全屏游戏保留了 WS_CAPTION 样式位且未处于最大化状态，其客户区覆盖整个物理显示器
     LONG style = GetWindowLongW(hwnd, GWL_STYLE);
@@ -2305,8 +2312,33 @@ bool WinUtils::isWindowFullscreen(HWND hwnd) {
                 ptBottomRight.y >= mi.rcMonitor.bottom - kFullscreenTolerancePx);
     }
 
+    // 无 WS_CAPTION 的无边框自定义标题栏桌面应用（如 PhotoCraft、Electron/WPF/Avalonia/自绘图形软件）：
+    // 若处于标准最大化状态 (IsZoomed) 且系统未报告 D3D 独占全屏 (QUNS_RUNNING_D3D_FULL_SCREEN)，
+    // 属于常规最大化窗口而非全屏独占应用，绝不可误判为全屏（即便任务栏自动隐藏使 rcWork == rcMonitor）。
+    const bool d3dExclusive = isRunningD3dExclusiveFullscreen();
+    if (IsZoomed(hwnd) && !d3dExclusive) {
+        return false;
+    }
+
     RECT rcWindow{};
     if (!GetWindowRect(hwnd, &rcWindow)) return false;
+
+    // 若当前显示器存在可见任务栏（rcWork 严格小于 rcMonitor），窗口仅贴合工作区而非压住任务栏时非全屏
+    const bool hasVisibleTaskbar =
+        (mi.rcWork.left != mi.rcMonitor.left ||
+         mi.rcWork.top != mi.rcMonitor.top ||
+         mi.rcWork.right != mi.rcMonitor.right ||
+         mi.rcWork.bottom != mi.rcMonitor.bottom);
+    if (hasVisibleTaskbar && !d3dExclusive) {
+        const bool withinWorkArea =
+            (rcWindow.left >= mi.rcWork.left - kFullscreenTolerancePx &&
+             rcWindow.top >= mi.rcWork.top - kFullscreenTolerancePx &&
+             rcWindow.right <= mi.rcWork.right + kFullscreenTolerancePx &&
+             rcWindow.bottom <= mi.rcWork.bottom + kFullscreenTolerancePx);
+        if (withinWorkArea) {
+            return false;
+        }
+    }
 
     // 判定无边框窗口是否覆盖整个物理显示器区域（含 2px 容差）
     return (rcWindow.left <= mi.rcMonitor.left + kFullscreenTolerancePx &&
@@ -2422,6 +2454,8 @@ inline bool isElectronOrIdeProductivityProcessName(std::wstring_view procFile) n
         L"slack.exe", L"teams.exe", L"zoom.exe", L"wemeetapp.exe",
         L"winword.exe", L"excel.exe", L"onenote.exe", L"outlook.exe",
         L"wps.exe", L"et.exe", L"photoshop.exe", L"illustrator.exe",
+        L"photocraft.exe", L"figma.exe", L"krita.exe", L"gimp-2.10.exe",
+        L"affinityphoto2.exe", L"affinitydesigner2.exe", L"clipstudiopaint.exe",
         L"acad.exe", L"blender.exe", L"unity.exe", L"unrealeditor.exe",
         L"ue4editor.exe", L"godot.exe", L"scrcpy.exe", L"explorer.exe", L"tools3000.exe", L"fuyukit.exe"
     };
@@ -2840,8 +2874,11 @@ FullscreenScene WinUtils::classifyFullscreenScene(bool isFullscreen,
         return FullscreenScene::Productivity;
     }
 
-    // 7. 其余未知的全屏独占非生产力窗口（如自研引擎全屏 3D 游戏）默认按游戏场景保护
-    return FullscreenScene::Game;
+    // 7. 精准收敛原则（对齐 shouldSuspendWindowKitForContext）：
+    //    未知进程/未知类名的普通无边框最大化或全屏桌面软件（如 PhotoCraft、自绘设计/效率软件）
+    //    不再一刀切兜底归类为 Game，避免粗暴卸载剪贴板与全部全局热键；
+    //    仅在真实句柄态命中已知游戏、游戏引擎或内核 QUNS_RUNNING_D3D_FULL_SCREEN 时才归为 Game。
+    return FullscreenScene::Productivity;
 }
 
 FullscreenScene WinUtils::classifyWindowScene(HWND hwnd) {
@@ -2867,7 +2904,23 @@ FullscreenScene WinUtils::classifyWindowScene(HWND hwnd) {
     const std::wstring procPath = processPathFromPid(pid);
 
     if (isWindowFullscreen(hwnd)) {
-        return classifyFullscreenScene(true, procName, className, procPath);
+        const FullscreenScene scene = classifyFullscreenScene(true, procName, className, procPath);
+        if (scene == FullscreenScene::Productivity) {
+            const std::wstring_view procFile = extractFileNameView(
+                !procName.empty() ? std::wstring_view(procName) : std::wstring_view(procPath));
+            const bool knownNonGame =
+                isTools3000UiClassName(className) ||
+                isProductivityToolkitClassName(className) ||
+                (!procFile.empty() && isNonGameLauncherOrUtilityProcessName(procFile));
+            if (!knownNonGame) {
+                QUERY_USER_NOTIFICATION_STATE quns = QUNS_NOT_PRESENT;
+                if (SUCCEEDED(SHQueryUserNotificationState(&quns)) &&
+                    quns == QUNS_RUNNING_D3D_FULL_SCREEN) {
+                    return FullscreenScene::Game;
+                }
+            }
+        }
+        return scene;
     }
 
     // 针对明确已知的大型电竞/3D 游戏进程或安装于游戏库目录下的游戏，
@@ -3126,64 +3179,116 @@ bool WinUtils::isWindowHigherIntegrity(HWND hwnd) {
 
 namespace {
 
-bool checkExplorerShellViewFocus(HWND foregroundWnd, bool& outIsExplorer, bool& outIsDesktop) noexcept {
-    outIsExplorer = false;
-    outIsDesktop = false;
-    if (!foregroundWnd) return false;
-
-    wchar_t className[256] = {0};
-    if (GetClassNameW(foregroundWnd, className, 256) <= 0) return false;
-    std::wstring_view cls(className);
-
-    outIsExplorer = (cls == L"CabinetWClass" || cls == L"ExploreWClass");
-    outIsDesktop = (cls == L"Progman" || cls == L"WorkerW");
-    if (!outIsExplorer && !outIsDesktop) {
-        return false;
-    }
-
-    // 检查焦点控件是否处于重命名编辑状态或搜索框/地址栏输入状态（含 Win11 现代 XAML 输入宿主），防止打字时按空格误触发预览
-    DWORD threadId = GetWindowThreadProcessId(foregroundWnd, nullptr);
-    GUITHREADINFO gti = { sizeof(GUITHREADINFO) };
-    if (GetGUIThreadInfo(threadId, &gti) && gti.hwndFocus) {
-        wchar_t focusClass[256] = {0};
-        GetClassNameW(gti.hwndFocus, focusClass, 256);
-        auto hasInsensitiveSubstr = [](const wchar_t* haystack, const wchar_t* needle) noexcept -> bool {
-            if (!haystack || !needle || !*needle) return false;
-            const size_t nLen = wcslen(needle);
-            for (const wchar_t* p = haystack; *p; ++p) {
-                if (_wcsnicmp(p, needle, nLen) == 0) return true;
-            }
-            return false;
-        };
-        if (_wcsicmp(focusClass, L"Edit") == 0 ||
-            _wcsicmp(focusClass, L"RichEditD2DPT") == 0 ||
-            _wcsicmp(focusClass, L"RichEdit20W") == 0 ||
-            _wcsicmp(focusClass, L"ComboBox") == 0 ||
-            _wcsicmp(focusClass, L"Windows.UI.Input.InputSite.WindowClass") == 0 ||
-            _wcsicmp(focusClass, L"Microsoft.UI.Content.DesktopChildSiteBridge") == 0 ||
-            hasInsensitiveSubstr(focusClass, L"InputSite") ||
-            hasInsensitiveSubstr(focusClass, L"SearchBox") ||
-            hasInsensitiveSubstr(focusClass, L"TextBox") ||
-            hasInsensitiveSubstr(focusClass, L"RichEdit")) {
-            return false;
-        }
-        if (outIsExplorer && gti.hwndFocus != foregroundWnd &&
-            _wcsicmp(focusClass, L"ShellTabWindowClass") != 0) {
-            bool insideShellView = false;
-            for (HWND cur = gti.hwndFocus; cur && cur != foregroundWnd; cur = GetParent(cur)) {
-                wchar_t parentCls[128] = {0};
-                if (GetClassNameW(cur, parentCls, 128) > 0 &&
-                    _wcsicmp(parentCls, L"SHELLDLL_DefView") == 0) {
-                    insideShellView = true;
-                    break;
-                }
-            }
-            if (!insideShellView) {
-                return false;
-            }
-        }
+bool equalsInsensitiveW(std::wstring_view a, std::wstring_view b) noexcept {
+    if (a.size() != b.size()) return false;
+    for (size_t i = 0; i < a.size(); ++i) {
+        if (std::towlower(a[i]) != std::towlower(b[i])) return false;
     }
     return true;
+}
+
+bool containsInsensitiveW(std::wstring_view hay, std::wstring_view needle) noexcept {
+    if (needle.empty() || hay.size() < needle.size()) return false;
+    for (size_t i = 0; i + needle.size() <= hay.size(); ++i) {
+        bool match = true;
+        for (size_t j = 0; j < needle.size(); ++j) {
+            if (std::towlower(hay[i + j]) != std::towlower(needle[j])) {
+                match = false;
+                break;
+            }
+        }
+        if (match) return true;
+    }
+    return false;
+}
+
+bool isWindowClassEqual(HWND hwnd, std::wstring_view expected) noexcept {
+    if (!hwnd) return false;
+    wchar_t cls[128]{};
+    const int len = GetClassNameW(hwnd, cls, static_cast<int>(std::size(cls)));
+    if (len <= 0) return false;
+    return equalsInsensitiveW(std::wstring_view(cls, static_cast<size_t>(len)), expected);
+}
+
+bool isInlineEditControlClass(std::wstring_view cls) noexcept {
+    return equalsInsensitiveW(cls, L"Edit") ||
+           equalsInsensitiveW(cls, L"RichEditD2DPT") ||
+           equalsInsensitiveW(cls, L"RichEdit20W") ||
+           equalsInsensitiveW(cls, L"RichEdit20A") ||
+           equalsInsensitiveW(cls, L"RichEdit50W") ||
+           containsInsensitiveW(cls, L"InplaceEdit");
+}
+
+bool isInsideShellDefView(HWND child, HWND stopRoot) noexcept {
+    int depth = 0;
+    for (HWND cur = child; cur && depth < 24; cur = GetParent(cur), ++depth) {
+        if (isWindowClassEqual(cur, L"SHELLDLL_DefView")) {
+            return true;
+        }
+        if (cur == stopRoot) {
+            break;
+        }
+    }
+    return false;
+}
+
+bool isWindowInRootTree(HWND candidate, HWND primaryRoot, HWND secondaryRoot = nullptr) noexcept {
+    if (!candidate) return true;
+    if (!IsWindow(candidate)) return false;
+    HWND candRoot = GetAncestor(candidate, GA_ROOT);
+    if (!candRoot) candRoot = candidate;
+    if (candRoot == primaryRoot || candidate == primaryRoot) {
+        return true;
+    }
+    if (secondaryRoot && (candRoot == secondaryRoot || candidate == secondaryRoot)) {
+        return true;
+    }
+    return false;
+}
+
+HWND findDesktopShellDefView(HWND foregroundWnd) noexcept {
+    if (foregroundWnd && IsWindow(foregroundWnd)) {
+        // 1. 直接子级 SHELLDLL_DefView（标准 Progman 或承载桌面的 WorkerW 一步命中）
+        if (HWND defView = FindWindowExW(foregroundWnd, nullptr, L"SHELLDLL_DefView", nullptr)) {
+            return defView;
+        }
+        // 2. 兼容 Win11 新版 Progman -> WorkerW -> SHELLDLL_DefView 嵌套拓扑
+        int childWorkers = 0;
+        for (HWND childWorker = FindWindowExW(foregroundWnd, nullptr, L"WorkerW", nullptr);
+             childWorker != nullptr && childWorkers < 16;
+             childWorker = FindWindowExW(foregroundWnd, childWorker, L"WorkerW", nullptr), ++childWorkers) {
+            if (HWND defView = FindWindowExW(childWorker, nullptr, L"SHELLDLL_DefView", nullptr)) {
+                return defView;
+            }
+        }
+    }
+
+    // 3. 当 foregroundWnd 为兄弟 WorkerW 时回查 Progman 下的 SHELLDLL_DefView
+    if (HWND progman = FindWindowW(L"Progman", nullptr); progman && progman != foregroundWnd) {
+        if (HWND defView = FindWindowExW(progman, nullptr, L"SHELLDLL_DefView", nullptr)) {
+            return defView;
+        }
+        int progmanWorkers = 0;
+        for (HWND childWorker = FindWindowExW(progman, nullptr, L"WorkerW", nullptr);
+             childWorker != nullptr && progmanWorkers < 16;
+             childWorker = FindWindowExW(progman, childWorker, L"WorkerW", nullptr), ++progmanWorkers) {
+            if (HWND defView = FindWindowExW(childWorker, nullptr, L"SHELLDLL_DefView", nullptr)) {
+                return defView;
+            }
+        }
+    }
+
+    // 4. 枚举顶层兄弟 WorkerW 查找承载桌面 SHELLDLL_DefView 的宿主（壁纸切层/Win11 多桌面场景，有界保护）
+    int topWorkers = 0;
+    for (HWND worker = FindWindowExW(nullptr, nullptr, L"WorkerW", nullptr);
+         worker != nullptr && topWorkers < 64;
+         worker = FindWindowExW(nullptr, worker, L"WorkerW", nullptr), ++topWorkers) {
+        if (worker == foregroundWnd) continue;
+        if (HWND defView = FindWindowExW(worker, nullptr, L"SHELLDLL_DefView", nullptr)) {
+            return defView;
+        }
+    }
+    return nullptr;
 }
 
 HWND findActiveExplorerTabHwnd(HWND explorerRoot) noexcept {
@@ -3213,6 +3318,121 @@ HWND findActiveExplorerTabHwnd(HWND explorerRoot) noexcept {
         }
     }
     return fallbackFirst;
+}
+
+bool checkExplorerShellViewFocus(HWND foregroundWnd, bool& outIsExplorer, bool& outIsDesktop) noexcept {
+    outIsExplorer = false;
+    outIsDesktop = false;
+    if (!foregroundWnd || !IsWindow(foregroundWnd)) return false;
+
+    HWND fgRoot = GetAncestor(foregroundWnd, GA_ROOT);
+    if (!fgRoot) fgRoot = foregroundWnd;
+
+    wchar_t className[256] = {0};
+    const int rootClassLen = GetClassNameW(fgRoot, className, static_cast<int>(std::size(className)));
+    if (rootClassLen <= 0) return false;
+    const std::wstring_view cls(className, static_cast<size_t>(rootClassLen));
+
+    outIsExplorer = (cls == L"CabinetWClass" || cls == L"ExploreWClass");
+    outIsDesktop = (cls == L"Progman" || cls == L"WorkerW");
+    if (!outIsExplorer && !outIsDesktop) {
+        return false;
+    }
+
+    constexpr DWORD kMenuFlags = GUI_INMENUMODE | GUI_POPUPMENUMODE | GUI_SYSTEMMENUMODE;
+    WinUtils::QuickLookFocusSnapshot snap{};
+    snap.isExplorer = outIsExplorer;
+    snap.isDesktop = outIsDesktop;
+
+    HWND desktopDefView = nullptr;
+    HWND desktopHostRoot = nullptr;
+    if (outIsDesktop) {
+        desktopDefView = findDesktopShellDefView(fgRoot);
+        if (desktopDefView) {
+            desktopHostRoot = GetAncestor(desktopDefView, GA_ROOT);
+            if (!desktopHostRoot) desktopHostRoot = desktopDefView;
+        }
+    }
+
+    auto readClassBuf = [](HWND hwnd, wchar_t (&buf)[256]) noexcept -> std::wstring_view {
+        if (!hwnd || !IsWindow(hwnd)) return {};
+        const int n = GetClassNameW(hwnd, buf, static_cast<int>(std::size(buf)));
+        return n > 0 ? std::wstring_view(buf, static_cast<size_t>(n)) : std::wstring_view{};
+    };
+    auto isExplorerFocusInView = [fgRoot](HWND focusHwnd, std::wstring_view focusCls) noexcept -> bool {
+        if (!focusHwnd || focusHwnd == fgRoot || equalsInsensitiveW(focusCls, L"ShellTabWindowClass")) {
+            return true;
+        }
+        return isInsideShellDefView(focusHwnd, fgRoot);
+    };
+
+    // 1. 检查真实系统前台输入线程（idThread = 0）：防止 Win11 Build 26300 桌面/TSF 独立输入线程下 Caret/IME/候选窗穿透
+    wchar_t globalFocusClassBuf[256]{};
+    GUITHREADINFO globalGti{};
+    globalGti.cbSize = sizeof(globalGti);
+    if (GetGUIThreadInfo(0, &globalGti)) {
+        snap.hasGlobalInfo = true;
+        snap.globalHasCaret = (globalGti.hwndCaret != nullptr);
+        snap.globalInMenuMode = (globalGti.flags & kMenuFlags) != 0;
+        snap.globalActiveInForegroundTree = isWindowInRootTree(globalGti.hwndActive, fgRoot, desktopHostRoot);
+        snap.globalFocusInForegroundTree = isWindowInRootTree(globalGti.hwndFocus, fgRoot, desktopHostRoot);
+        snap.globalFocusClass = readClassBuf(globalGti.hwndFocus, globalFocusClassBuf);
+        if (outIsExplorer) {
+            snap.globalFocusInsideShellView = isExplorerFocusInView(globalGti.hwndFocus, snap.globalFocusClass);
+        }
+    }
+
+    // 2. 检查前台窗口所属 GUI 线程（兼容 Caret / 菜单态 / 文本输入控件 / Explorer 焦点域）
+    wchar_t threadFocusClassBuf[256]{};
+    const DWORD fgThreadId = GetWindowThreadProcessId(fgRoot, nullptr);
+    GUITHREADINFO fgGti{};
+    fgGti.cbSize = sizeof(fgGti);
+    if (fgThreadId != 0 && GetGUIThreadInfo(fgThreadId, &fgGti)) {
+        snap.hasThreadInfo = true;
+        snap.threadHasCaret = (fgGti.hwndCaret != nullptr);
+        snap.threadInMenuMode = (fgGti.flags & kMenuFlags) != 0;
+        snap.threadFocusClass = readClassBuf(fgGti.hwndFocus, threadFocusClassBuf);
+        if (outIsExplorer) {
+            snap.threadFocusInsideShellView = isExplorerFocusInView(fgGti.hwndFocus, snap.threadFocusClass);
+        }
+    }
+
+    if (outIsDesktop && desktopDefView) {
+        const DWORD defViewTid = GetWindowThreadProcessId(desktopDefView, nullptr);
+        if (defViewTid != 0 && defViewTid != fgThreadId) {
+            GUITHREADINFO dvGti{};
+            dvGti.cbSize = sizeof(dvGti);
+            if (GetGUIThreadInfo(defViewTid, &dvGti)) {
+                if (dvGti.hwndCaret != nullptr || (dvGti.flags & kMenuFlags) != 0) {
+                    return false;
+                }
+                wchar_t dvFocusClassBuf[256]{};
+                const auto dvFocusClass = readClassBuf(dvGti.hwndFocus, dvFocusClassBuf);
+                if (!dvFocusClass.empty() && WinUtils::isQuickLookTextInputOrImeClass(dvFocusClass)) {
+                    return false;
+                }
+            }
+        }
+    }
+
+    if (!WinUtils::evaluateExplorerQuickLookReadiness(snap)) {
+        return false;
+    }
+
+    // 3. 兜底检测行内重命名可见 Edit 子窗（纯 Win32 内核属性读取，0 跨进程 SendMessage）
+    if (outIsDesktop && desktopDefView) {
+        if (WinUtils::hasVisibleShellViewInlineEdit(desktopDefView, /*requireShellDefViewAncestor=*/false)) {
+            return false;
+        }
+    } else if (outIsExplorer) {
+        HWND activeTab = findActiveExplorerTabHwnd(fgRoot);
+        HWND scanRoot = activeTab ? activeTab : fgRoot;
+        if (WinUtils::hasVisibleShellViewInlineEdit(scanRoot, /*requireShellDefViewAncestor=*/true)) {
+            return false;
+        }
+    }
+
+    return true;
 }
 
 std::optional<std::wstring> extractSelectedPathFromFolderView(IFolderView* fv) {
@@ -3302,10 +3522,161 @@ std::optional<std::wstring> extractSelectedPathFromFolderView(IFolderView* fv) {
 
 } // namespace
 
-bool WinUtils::isForegroundExplorerReadyForQuickLook() {
+bool WinUtils::isQuickLookTextInputOrImeClass(std::wstring_view className) noexcept {
+    if (className.empty()) return false;
+
+    if (equalsInsensitiveW(className, L"Edit") ||
+        equalsInsensitiveW(className, L"TEdit") ||
+        equalsInsensitiveW(className, L"TMemo") ||
+        equalsInsensitiveW(className, L"TInplaceEdit") ||
+        equalsInsensitiveW(className, L"TComboBox") ||
+        equalsInsensitiveW(className, L"ComboBox") ||
+        equalsInsensitiveW(className, L"ComboBoxEx32") ||
+        equalsInsensitiveW(className, L"AutoSuggestBox") ||
+        equalsInsensitiveW(className, L"SearchEditBoxWrapperClass") ||
+        equalsInsensitiveW(className, L"RichEditD2DPT") ||
+        equalsInsensitiveW(className, L"RichEdit20W") ||
+        equalsInsensitiveW(className, L"RichEdit20A") ||
+        equalsInsensitiveW(className, L"RichEdit50W") ||
+        equalsInsensitiveW(className, L"Windows.UI.Input.InputSite.WindowClass") ||
+        equalsInsensitiveW(className, L"Microsoft.UI.Content.DesktopChildSiteBridge") ||
+        equalsInsensitiveW(className, L"IME") ||
+        equalsInsensitiveW(className, L"Default IME") ||
+        equalsInsensitiveW(className, L"MSCTFIME UI") ||
+        equalsInsensitiveW(className, L"CiceroUIWndFrame") ||
+        equalsInsensitiveW(className, L"SoPY_Comp") ||
+        equalsInsensitiveW(className, L"SoPY_Status") ||
+        equalsInsensitiveW(className, L"Weasel")) {
+        return true;
+    }
+
+    return containsInsensitiveW(className, L"RichEdit") ||
+           containsInsensitiveW(className, L"TextBox") ||
+           containsInsensitiveW(className, L"ComboBox") ||
+           containsInsensitiveW(className, L"SearchBox") ||
+           containsInsensitiveW(className, L"InputSite") ||
+           containsInsensitiveW(className, L"DesktopChildSiteBridge") ||
+           containsInsensitiveW(className, L"InplaceEdit") ||
+           containsInsensitiveW(className, L"MSCTFIME") ||
+           containsInsensitiveW(className, L"CiceroUIWnd") ||
+           containsInsensitiveW(className, L"SoPY_") ||
+           containsInsensitiveW(className, L"Sogou_") ||
+           containsInsensitiveW(className, L"WeType") ||
+           containsInsensitiveW(className, L"BaiduIME") ||
+           containsInsensitiveW(className, L"QQPY") ||
+           containsInsensitiveW(className, L"QQPinyin") ||
+           containsInsensitiveW(className, L"iFlyIME") ||
+           containsInsensitiveW(className, L"WeaselPanel") ||
+           containsInsensitiveW(className, L"WeaselCandidate") ||
+           containsInsensitiveW(className, L"CandidateWnd") ||
+           containsInsensitiveW(className, L"CandidateWindow") ||
+           containsInsensitiveW(className, L"CompositionWnd") ||
+           containsInsensitiveW(className, L"CompositionWindow");
+}
+
+bool WinUtils::evaluateExplorerQuickLookReadiness(const QuickLookFocusSnapshot& snapshot) noexcept {
+    if (!snapshot.isExplorer && !snapshot.isDesktop) {
+        return false;
+    }
+    if (snapshot.hasVisibleInlineEdit) {
+        return false;
+    }
+    if (snapshot.hasGlobalInfo) {
+        if (snapshot.globalHasCaret || snapshot.globalInMenuMode) {
+            return false;
+        }
+        if (!snapshot.globalActiveInForegroundTree || !snapshot.globalFocusInForegroundTree) {
+            return false;
+        }
+        if (!snapshot.globalFocusClass.empty() &&
+            isQuickLookTextInputOrImeClass(snapshot.globalFocusClass)) {
+            return false;
+        }
+        if (snapshot.isExplorer && !snapshot.globalFocusInsideShellView) {
+            return false;
+        }
+    }
+    if (snapshot.hasThreadInfo) {
+        if (snapshot.threadHasCaret || snapshot.threadInMenuMode) {
+            return false;
+        }
+        if (!snapshot.threadFocusClass.empty() &&
+            isQuickLookTextInputOrImeClass(snapshot.threadFocusClass)) {
+            return false;
+        }
+        if (snapshot.isExplorer && !snapshot.threadFocusInsideShellView) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool WinUtils::hasVisibleShellViewInlineEdit(HWND containerRoot, bool requireShellDefViewAncestor) noexcept {
+    if (!containerRoot || !IsWindow(containerRoot)) {
+        return false;
+    }
+
+    // 快速直达路径：直接查 SysListView32 下的可见 Edit 子窗（桌面重命名 O(1) 命中）
+    if (!requireShellDefViewAncestor || isWindowClassEqual(containerRoot, L"SHELLDLL_DefView")) {
+        int listViews = 0;
+        for (HWND lv = FindWindowExW(containerRoot, nullptr, L"SysListView32", nullptr);
+             lv != nullptr && listViews < 8;
+             lv = FindWindowExW(containerRoot, lv, L"SysListView32", nullptr), ++listViews) {
+            int edits = 0;
+            for (HWND edit = FindWindowExW(lv, nullptr, L"Edit", nullptr);
+                 edit != nullptr && edits < 8;
+                 edit = FindWindowExW(lv, edit, L"Edit", nullptr), ++edits) {
+                if (IsWindowVisible(edit)) {
+                    return true;
+                }
+            }
+        }
+    }
+
+    struct EnumState {
+        HWND root = nullptr;
+        bool requireShellDefView = true;
+        int visited = 0;
+        bool found = false;
+
+        static BOOL CALLBACK enumChildProc(HWND child, LPARAM lParam) {
+            constexpr int kMaxVisitedChildren = 256;
+            auto* st = reinterpret_cast<EnumState*>(lParam);
+            if (!st || st->found || ++st->visited > kMaxVisitedChildren) {
+                return FALSE;
+            }
+            if (!IsWindowVisible(child)) {
+                return TRUE;
+            }
+            wchar_t cls[64]{};
+            const int len = GetClassNameW(child, cls, static_cast<int>(std::size(cls)));
+            if (len <= 0) {
+                return TRUE;
+            }
+            if (!isInlineEditControlClass(std::wstring_view(cls, static_cast<size_t>(len)))) {
+                return TRUE;
+            }
+            if (!st->requireShellDefView || isInsideShellDefView(child, st->root)) {
+                st->found = true;
+                return FALSE;
+            }
+            return TRUE;
+        }
+    } state{containerRoot, requireShellDefViewAncestor, 0, false};
+
+    EnumChildWindows(containerRoot, &EnumState::enumChildProc, reinterpret_cast<LPARAM>(&state));
+
+    return state.found;
+}
+
+bool WinUtils::isExplorerWindowReadyForQuickLook(HWND foregroundWnd) noexcept {
     bool isExplorer = false;
     bool isDesktop = false;
-    return checkExplorerShellViewFocus(GetForegroundWindow(), isExplorer, isDesktop);
+    return checkExplorerShellViewFocus(foregroundWnd, isExplorer, isDesktop);
+}
+
+bool WinUtils::isForegroundExplorerReadyForQuickLook() {
+    return isExplorerWindowReadyForQuickLook(GetForegroundWindow());
 }
 
 std::optional<std::wstring> WinUtils::getSelectedExplorerFile() {

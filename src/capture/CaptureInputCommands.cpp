@@ -2502,7 +2502,7 @@ void CaptureInput::triggerSaveSelectionAs(HWND hwnd) {
     req.mode = tools3000::core::FileDialogMode::SaveFile;
     req.ownerHwnd = hwnd;
     req.defaultExtension = defaultExtension;
-    req.defaultFileName = std::wstring(L"Tools3000_Screenshot.") + defaultExtension;
+    req.defaultFileName = std::wstring(L"FuyuKit_Screenshot.") + defaultExtension;
     req.initialFilterIndex = filterIndexForFormat(m_state->options.format);
     req.filters = {
         {L"PNG Image (*.png)", L"*.png"},

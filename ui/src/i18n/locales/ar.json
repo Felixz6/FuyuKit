@@ -453,7 +453,8 @@
     "trayFeatureSearch": "بحث سريع",
     "trayFeatureTranslate": "ترجمة سريعة",
     "trayFeaturePauseGesture": "إيقاف / استئناف الإيماءات",
-    "accentFuyukawa": "ثلج فويوكاوا"
+    "accentFuyukawa": "ثلج فويوكاوا",
+    "shortcutQuickFullscreenRecord": "تسجيل سريع لملء الشاشة"
   },
   "plugins": {
     "capabilities": "قدرات الوحدة",
@@ -841,7 +842,23 @@
     "actionShortcutConflictReserved": "يتداخل مع مفتاح التقاط مدمج (Ctrl+C / Ctrl+S / Ctrl+Z / Enter)",
     "actionShortcutBadgeConflict": "تعارض ضمن النطاق",
     "actionShortcutBadgeOverlap": "يتجاوز المفتاح المدمج",
-    "actionShortcutUnboundPlaceholder": "غير مربوط (انقر للتعيين)"
+    "actionShortcutUnboundPlaceholder": "غير مربوط (انقر للتعيين)",
+    "pinHideAllShortcutDesc": "إخفاء جميع الملصقات المثبتة دفعة واحدة والضغط مجددًا لاستعادتها (مثل Ctrl+Q)",
+    "pinToggleShortcutDesc": "تبديل وضع النقر عبر الملصق المثبت أسفل المؤشر لتمرير النقرات إلى النوافذ السفلية",
+    "pinArrangeShortcutDesc": "ترتيب جميع الملصقات المثبتة النشطة على الشاشة بنسق منظم",
+    "pinInteractionModeTitle": "وضع تفاعل النص والسحب للملصقات المثبتة",
+    "pinInteractionModeDesc": "اختر السلوك الافتراضي للسحب بالزر الأيسر عندما يحتوي الملصق المثبت على نص مُتعرّف عليه",
+    "pinInteractionTextFirst": "أولوية تحديد النص (افتراضي): اسحب لتحديد النص، واضغط باستمرار على Space لنقل الملصق",
+    "pinInteractionDragFirst": "أولوية السحب: اسحب من أي مكان لنقل الملصق، واضغط باستمرار على Alt أو الزر الأيمن لتحديد النص",
+    "pinShowBorderTitle": "إظهار إطار الملصق المثبت",
+    "pinShowBorderDesc": "رسم إطار خفيف حول الصور المثبتة (عند التعطيل، تحتفظ الملصقات ذات النقر العابر فقط بمؤشر سماوي)",
+    "pinToolbarButtonsTitle": "شريط الأدوات العائم وتكامل مستكشف الملفات",
+    "pinToolbarButtonsDesc": "اختر أزرار الإجراءات السريعة التي تظهر في شريط الأدوات العائم للملصق المثبت",
+    "pinToolbarShowAnnotateTitle": "إظهار زر \"تحرير / تعليق توضيحي\"",
+    "pinToolbarShowOcrTitle": "إظهار زر \"استخراج النص (OCR)\"",
+    "pinToolbarShowTranslateTitle": "إظهار زر \"ترجمة فورية في الموضع\"",
+    "contextMenuPinImageTitle": "قائمة النقر الأيمن في المستكشف \"تثبيت الصورة على الشاشة\"",
+    "contextMenuPinImageDesc": "إضافة إجراء \"تثبيت الصورة على الشاشة\" لملفات الصور في مستكشف ملفات Windows (لمستوى المستخدم HKCU، يسري فورًا)"
   },
   "history": {
     "title": "سجل لقطات الشاشة",
@@ -1012,7 +1029,8 @@
     "gifLoopInfinite": "تكرار مستمر",
     "gifLoopOnce": "التشغيل مرة واحدة (دون تكرار)",
     "gifShowProgressBar": "إظهار شريط التقدم على GIF",
-    "gifShowProgressBarDesc": "رسم شريط تقدم واضح أسفل ملفات GIF المصدّرة ليتمكن المشاهد من معرفة بداية التشغيل ونهايته"
+    "gifShowProgressBarDesc": "رسم شريط تقدم واضح أسفل ملفات GIF المصدّرة ليتمكن المشاهد من معرفة بداية التشغيل ونهايته",
+    "quickFullscreenShortcutDesc": "تجاوز شاشة تحديد المنطقة وبدء أو إيقاف تسجيل ملء الشاشة فورًا على الشاشة التي يوجد عليها المؤشر (غير معيّن افتراضيًا)"
   },
   "ocr": {
     "title": "إعدادات التعرّف على النصوص (OCR)",
@@ -1983,7 +2001,8 @@
     "downloadFailedHint": "فشل التنزيل التلقائي للتحديث. تحقق من إعدادات الشبكة أو الوكيل ثم أعد المحاولة، أو افتح صفحة الإصدارات للتنزيل يدوياً.",
     "downloadChecksumMismatch": "فشل التحقق من حزمة التحديث بسبب عدم تطابق المجموع الاختباري. أعد محاولة التنزيل أو احصل على المثبّت من صفحة الإصدارات.",
     "downloadErrorDetail": "لم يكتمل تنزيل التحديث ({{reason}}). انقر فوق إعادة محاولة التنزيل أو افتح صفحة الإصدارات يدوياً.",
-    "closingMotto": "عالم مزدحم، وعلبة نظام هادئة."
+    "closingMotto": "عالم مزدحم، وعلبة نظام هادئة.",
+    "maintainer": "المشرف"
   },
   "sidebar": {
     "groupSystem": "النظام",
@@ -2142,7 +2161,9 @@
     "errOccupiedExternal": "الاختصار محجوز بواسطة تطبيق آخر أو النظام",
     "errWinLReserved": "الاختصار Win+L محجوز لنظام Windows لقفل الشاشة",
     "errCheckUnavailable": "تعذّر التحقق من تعارض الاختصار في مؤشر ترابط النافذة",
-    "errConflictWith": "يتعارض مع {{target}}"
+    "errConflictWith": "يتعارض مع {{target}}",
+    "mouseMiddle": "النقر الأوسط",
+    "pressKeysOrMiddleClick": "اضغط مفتاحًا أو اختصارًا أو زر الفأرة الأوسط..."
   },
   "search": {
     "title": "البحث السريع عن الملفات",
@@ -2700,7 +2721,43 @@
     "clearFolderScopeChipTip": "مسح نطاق المجلد والبحث في كل مكان (Backspace)",
     "placeholderFolderScoped": "البحث في {{folder}}... [Backspace للبحث في كل مكان]",
     "previewFileTitle": "معاينة QuickLook للملف المحدد ({{shortcut}})",
-    "previewShortcut": "معاينة"
+    "previewShortcut": "معاينة",
+    "syntaxCatCalc": "الحاسبة",
+    "badgeSetting": "الإعدادات",
+    "syntaxExSettings": "افتح أكثر من 85 من إعدادات نظام Windows 10/11 دون اتصال عبر set:/settings: (مثل display، sound، bluetooth، wifi، proxy، startup)",
+    "syntaxExCalcMath": "حاسبة علمية فورية دون اتصال (+، -، *، /، ^، %، sqrt، exp، ln، log2، log10، sin، cos، pi؛ اضغط Enter للنسخ)",
+    "syntaxExCalcRadix": "تحويل أنظمة الأعداد وحسابات المبرمجين (0xFF، 0b1010، to hex / bin / oct / dec)",
+    "syntaxExCalcUnit": "تحويل الوحدات دون اتصال للتخزين والطول والكتلة والوقت والحرارة (مثل 37c to f)",
+    "pinnedSearchesTitle": "عمليات البحث المثبتة",
+    "pinnedLimitReached": "يدعم حتى {{max}} من عمليات البحث المثبتة",
+    "pinnedAddNewTip": "ثبّت استعلام بحث أو نطاق مجلد أو فلترًا متكرر الاستخدام للوصول بنقرة واحدة",
+    "pinnedAddNew": "تثبيت البحث",
+    "pinnedEmptyHint": "ثبّت الاستعلامات المتكررة أو فلاتر الصياغة أو المجلدات هنا لتشغيلها بنقرة واحدة من الصفحة الرئيسية.",
+    "pinnedDragHint": "اسحب لإعادة الترتيب",
+    "pinnedModeContent": "النص الكامل",
+    "pinnedModeName": "اسم الملف",
+    "pinnedMoveUp": "تحريك لأعلى",
+    "pinnedMoveDown": "تحريك لأسفل",
+    "pinnedEdit": "تعديل البحث المثبت",
+    "pinnedUnpin": "إلغاء التثبيت",
+    "pinnedModalEditTitle": "تعديل البحث المثبت",
+    "pinnedModalCreateTitle": "تثبيت بحث متكرر",
+    "pinnedNameLabel": "اسم العرض",
+    "pinnedNamePlaceholder": "مثل: التقارير الشهرية، مستندات المشروع...",
+    "pinnedQueryLabel": "الكلمات المفتاحية أو صيغة البحث",
+    "pinnedQueryPlaceholder": "مثل: ext:pdf تقرير، dm:thisweek، set:wifi",
+    "pinnedFolderLabel": "نطاق المجلد (اختياري)",
+    "pinnedFolderPlaceholder": "مثل: D:\\Work\\Projects (اتركه فارغًا للبحث في جميع الأقراص)",
+    "pinnedBrowseFolder": "استعراض",
+    "pinnedCategoryLabel": "تصفية الفئة",
+    "pinnedModeLabel": "وضع البحث",
+    "pinnedSaveChanges": "حفظ التغييرات",
+    "pinnedSaveConfirm": "تثبيت في الرئيسية",
+    "pinnedCurrentEditTip": "مثبت بالفعل في الرئيسية (انقر للتعديل)",
+    "pinnedCurrentTip": "تثبيت البحث الحالي في الرئيسية",
+    "pinnedUpdatedToast": "تم تحديث البحث المثبت \"{{name}}\"",
+    "pinnedAddedToast": "تم تثبيت \"{{name}}\" في الصفحة الرئيسية للبحث",
+    "pinnedRemovedToast": "تم إلغاء تثبيت \"{{name}}\""
   },
   "searchPage": {
     "tabSettings": "الإعدادات والاختصار",
@@ -3671,7 +3728,13 @@
     "defaultZoomSaveFailed": "تعذّر حفظ إعداد التكبير الافتراضي",
     "zoomOption100": "100% (البكسلات الأصلية)",
     "zoomOptionAutoDpi": "مطابقة مقياس DPI للنظام (موصى به لشاشات 4K)",
-    "zoomOptionFit": "ملاءمة منطقة العرض"
+    "zoomOptionFit": "ملاءمة منطقة العرض",
+    "defaultWindowModeTitle": "وضع التشغيل الافتراضي",
+    "defaultWindowModeDesc": "اختر كيفية فتح الصور افتراضيًا: تطفو الطبقة العائمة بسلاسة فوق سطح المكتب وتنفصل إلى نافذة عند السحب، بينما تفتح النافذة المستقلة بشريط عنوان أصلي وتتذكر آخر حجم وموضع. يمكن التبديل في أي وقت من قائمة النقر الأيمن بالعارض.",
+    "windowModeOptionOverlay": "الطبقة العائمة (موصى به)",
+    "windowModeOptionWindowed": "نافذة مستقلة (تذكر الحجم والموضع)",
+    "defaultWindowModeSaveFailed": "فشل حفظ وضع التشغيل الافتراضي",
+    "shortcutPin": "تثبيت الصورة الحالية على الشاشة"
   },
   "translate": {
     "groupTitle": "قناة الترجمة",
@@ -3917,7 +3980,11 @@
     "queueMoveDownTip": "نقل للخلف في القائمة",
     "dragToGroupTip": "أفلت هنا للنقل إلى هذه المجموعة",
     "splitResizeTip": "اسحب لتغيير عرض القائمة والمعاينة",
-    "contextMoveToGroup": "نقل إلى مجموعة"
+    "contextMoveToGroup": "نقل إلى مجموعة",
+    "clearHistoryBtn": "مسح السجل (الاحتفاظ بالمثبتة)",
+    "confirmClearHistoryBtn": "تأكيد المسح",
+    "historyClearedToast": "تم مسح السجل غير المثبت",
+    "copiedToast": "تم النسخ إلى الحافظة"
   },
   "clipboardPage": {
     "overviewGroup": "سجل الحافظة الدائم",
@@ -4015,7 +4082,15 @@
     "queueTabDelayTitle": "الفاصل الزمني للملء المتسلسل التلقائي بـ Tab (مللي ثانية)",
     "queueTabDelayDesc": "مدة الانتظار بعد كل عملية لصق قبل الضغط على Tab أثناء الملء التلقائي للنماذج بنقرة واحدة (25 - 500 مللي ثانية). زِد القيمة قليلاً لنماذج الويب الثقيلة.",
     "queueAutoFillHotkeyTitle": "اختصار الملء التلقائي للنماذج بـ Tab بنقرة واحدة",
-    "queueAutoFillHotkeyDesc": "اختياري (غير معيّن افتراضياً). يبدأ أو يوقف الملء التلقائي المتسلسل باللصق + Tab عبر حقول النموذج المتتالية دون سلب التركيز."
+    "queueAutoFillHotkeyDesc": "اختياري (غير معيّن افتراضياً). يبدأ أو يوقف الملء التلقائي المتسلسل باللصق + Tab عبر حقول النموذج المتتالية دون سلب التركيز.",
+    "listDensityTitle": "كثافة عرض قائمة السجل",
+    "listDensityDesc": "اضبط ارتفاع الصفوف وعدد العناصر الظاهرة في الصفحة، ويمكنك أيضاً التبديل الفوري عبر زر الكثافة في شريط اللوحة.",
+    "densityComfortable": "مريح",
+    "densityComfortableDesc": "بطاقات كلاسيكية من ثلاثة أسطر تعرض شارة التطبيق المصدر ومعاينة متعددة الأسطر وصوراً مصغرة أكبر.",
+    "densityStandard": "قياسي",
+    "densityStandardDesc": "بطاقات متوازنة من سطرين تجمع بين ملخص من سطر واحد وأيقونة التطبيق المصدر والبيانات الوصفية.",
+    "densityCompact": "مضغوط",
+    "densityCompactDesc": "عرض عالي الكثافة من سطر واحد يتيح استعراض أكثر من 20 عنصراً في الصفحة بسرعة."
   },
   "feedback": {
     "attachLogs": "إرفاق معلومات البيئة المنقّحة محلياً وآخر 1000 سطر من السجل",
@@ -4872,7 +4947,16 @@
     "ruleLabelPrevWord": "الكلمة السابقة",
     "ruleLabelRenameSymbol": "إعادة تسمية الرمز",
     "ruleLabelSelectNextOccurrence": "تحديد التطابق التالي",
-    "ruleLabelSearchWorkspace": "البحث في مساحة العمل"
+    "ruleLabelSearchWorkspace": "البحث في مساحة العمل",
+    "badgeSoloOnly": "ضغطة مفردة فقط",
+    "onlyWithoutModifiersLabel": "التفعيل دون مفاتيح تعديل فقط (تمرير الاختصارات المركبة)",
+    "onlyWithoutModifiersDesc": "عند التفعيل، تمر الاختصارات مثل Ctrl/Alt/Shift/Win + هذا المفتاح دون تعديل لتجنب التعارض مع الاختصارات العامة للتطبيقات الخارجية.",
+    "passthroughShortcutsTitle": "قائمة الاختصارات العامة ذات التمرير المباشر",
+    "passthroughShortcutsLabel": "تجاوز إعادة التعيين لاختصارات محددة",
+    "passthroughShortcutsDesc": "المفاتيح الفعلية أو الاختصارات المدرجة هنا تمر دائمًا دون أي تعديل بغض النظر عن التطبيق النشط — مثالية لاختصارات أدوات الالتقاط والأدوات المساعدة بالخلفية (مثل SnowShot).",
+    "passthroughPlaceholder": "انقر واضغط مفتاحًا أو اختصارًا (مثل F1، Ctrl+Alt+A)",
+    "noPassthroughShortcuts": "لم يتم إعداد أي اختصارات تمرير مباشر",
+    "removePassthroughAria": "إزالة {{shortcut}}"
   },
   "builtinCommandPicker": {
     "placeholder": "اختر أمرًا مدمجًا",

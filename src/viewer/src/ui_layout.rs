@@ -21,6 +21,8 @@ pub struct ToolbarButtonLayout {
     pub rect: RectF,
     pub active: bool,
     pub emphasized_circle: bool,
+    /// 为当前检测到 360° 全景但尚未进入全景态时的柔和橙色提示点预留
+    pub hint_dot: bool,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -37,6 +39,8 @@ pub struct ViewerUiLayout {
     pub is_windowed: bool,
     pub close_rect: RectF,
     pub close_corner_radius: f32,
+    /// 浮层态顶部中央微晶拖拽抓手热区（按住拖动可无缝切为独立小窗随鼠标拖走，单击切换窗口模式）
+    pub top_drag_handle_rect: Option<RectF>,
 
     // 左上角极简元数据浮标位置
     pub top_left_hud_rect: RectF,
@@ -61,11 +65,15 @@ pub struct ViewerUiLayout {
     pub minimap_rect: Option<RectF>,
     pub minimap_image_rect: Option<RectF>,
     pub info_card_rect: Option<RectF>,
+    // 360° 全景专属右上角交互罗盘 + FOV 胶囊（点击一键回正水平正面视角）
+    pub panorama_compass_rect: Option<RectF>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HitTarget {
     None,
+    OverlayDragHandle,
+    PanoramaCompass,
     ToolbarButton(ToolbarAction),
     AnimScrubber,
     ToolbarBackground,
@@ -89,6 +97,8 @@ pub struct LayoutInput {
     pub is_actual_zoom: bool,
     pub is_flipped_h: bool,
     pub is_flipped_v: bool,
+    pub is_panorama: bool,
+    pub panorama_detected: bool,
     pub show_info: bool,
     pub show_minimap: bool,
     pub img_eff_w: f32,
@@ -114,6 +124,17 @@ impl ViewerUiLayout {
             vw,
             CORNER_CLOSE_RADIUS_DIP,
         );
+
+        // 1b. 浮层态顶部中央极简拖拽抓手（仅浮层常规看图态生效，远离右上角关闭钮与居中相片）
+        if !input.is_slideshow && !input.is_windowed {
+            let handle_w = 108.0f32.min((vw - 160.0).max(64.0));
+            layout.top_drag_handle_rect = Some(RectF::new(
+                cx - handle_w * 0.5,
+                4.0,
+                cx + handle_w * 0.5,
+                26.0,
+            ));
+        }
 
         // 2. 左上角极简元数据浮标（无死板底框，位于 (18, 14)）
         layout.top_left_hud_rect = RectF::new(18.0, 14.0, (vw - 88.0).max(200.0), 40.0);
@@ -185,6 +206,7 @@ impl ViewerUiLayout {
             rect: play_rect,
             active: input.is_slideshow,
             emphasized_circle: true,
+            hint_dot: false,
         });
         if show_nav {
             layout.buttons.push(ToolbarButtonLayout {
@@ -197,6 +219,7 @@ impl ViewerUiLayout {
                 ),
                 active: false,
                 emphasized_circle: false,
+                hint_dot: false,
             });
             layout.buttons.push(ToolbarButtonLayout {
                 action: ToolbarAction::NextImage,
@@ -208,17 +231,19 @@ impl ViewerUiLayout {
                 ),
                 active: false,
                 emphasized_circle: false,
+                hint_dot: false,
             });
         }
 
-        // 左侧 3 键：[+] [-] [1:1]
+        // 左侧 4 键（与右侧 4 键黄金对称）：[360°] [+] [-] [1:1]
         let actual_right = layout.center_pod_rect.left - 12.0;
         let actual_left = actual_right - actual_bw;
         layout.buttons.push(ToolbarButtonLayout {
             action: ToolbarAction::ToggleActualSize,
             rect: RectF::new(actual_left, btn_top, actual_right, btn_bottom),
-            active: input.is_actual_zoom,
+            active: !input.is_panorama && input.is_actual_zoom,
             emphasized_circle: false,
+            hint_dot: false,
         });
 
         let zout_right = actual_left - gap;
@@ -228,6 +253,7 @@ impl ViewerUiLayout {
             rect: RectF::new(zout_left, btn_top, zout_right, btn_bottom),
             active: false,
             emphasized_circle: false,
+            hint_dot: false,
         });
 
         let zin_right = zout_left - gap;
@@ -237,6 +263,17 @@ impl ViewerUiLayout {
             rect: RectF::new(zin_left, btn_top, zin_right, btn_bottom),
             active: false,
             emphasized_circle: false,
+            hint_dot: false,
+        });
+
+        let pano_right = zin_left - gap - 3.0;
+        let pano_left = pano_right - bw;
+        layout.buttons.push(ToolbarButtonLayout {
+            action: ToolbarAction::TogglePanorama,
+            rect: RectF::new(pano_left, btn_top, pano_right, btn_bottom),
+            active: input.is_panorama,
+            emphasized_circle: false,
+            hint_dot: input.panorama_detected && !input.is_panorama,
         });
 
         // 右侧 4 键：[↺ 逆时针旋转] [↻ 顺时针旋转] [水平翻转] [垂直翻转]
@@ -246,6 +283,7 @@ impl ViewerUiLayout {
             rect: RectF::new(rot_ccw_left, btn_top, rot_ccw_left + bw, btn_bottom),
             active: false,
             emphasized_circle: false,
+            hint_dot: false,
         });
 
         let rot_cw_left = rot_ccw_left + bw + gap;
@@ -254,6 +292,7 @@ impl ViewerUiLayout {
             rect: RectF::new(rot_cw_left, btn_top, rot_cw_left + bw, btn_bottom),
             active: false,
             emphasized_circle: false,
+            hint_dot: false,
         });
 
         let flip_h_left = rot_cw_left + bw + gap + 3.0;
@@ -262,6 +301,7 @@ impl ViewerUiLayout {
             rect: RectF::new(flip_h_left, btn_top, flip_h_left + bw, btn_bottom),
             active: input.is_flipped_h,
             emphasized_circle: false,
+            hint_dot: false,
         });
 
         let flip_v_left = flip_h_left + bw + gap;
@@ -270,6 +310,7 @@ impl ViewerUiLayout {
             rect: RectF::new(flip_v_left, btn_top, flip_v_left + bw, btn_bottom),
             active: input.is_flipped_v,
             emphasized_circle: false,
+            hint_dot: false,
         });
 
         // 4. 底栏正上方：动图专属轻量胶囊 + 共享微文件名/操作提示文字 (ss/statustext)
@@ -305,6 +346,7 @@ impl ViewerUiLayout {
                 rect: RectF::new(ax, bt, ax + ab, bt + ab),
                 active: input.anim_playing,
                 emphasized_circle: false,
+                hint_dot: false,
             });
             ax += ab + ag;
 
@@ -313,6 +355,7 @@ impl ViewerUiLayout {
                 rect: RectF::new(ax, bt, ax + ab, bt + ab),
                 active: false,
                 emphasized_circle: false,
+                hint_dot: false,
             });
             ax += ab + ag;
 
@@ -321,6 +364,7 @@ impl ViewerUiLayout {
                 rect: RectF::new(ax, bt, ax + ab, bt + ab),
                 active: false,
                 emphasized_circle: false,
+                hint_dot: false,
             });
             ax += ab + 8.0;
 
@@ -341,6 +385,7 @@ impl ViewerUiLayout {
                 rect: RectF::new(ax, bt, ax + speed_btn_w, bt + ab),
                 active: false,
                 emphasized_circle: false,
+                hint_dot: false,
             });
             ax += speed_btn_w + ag;
 
@@ -349,6 +394,7 @@ impl ViewerUiLayout {
                 rect: RectF::new(ax, bt, ax + ab, bt + ab),
                 active: false,
                 emphasized_circle: false,
+                hint_dot: false,
             });
             stack_top = anim_top - 5.0;
         }
@@ -361,8 +407,8 @@ impl ViewerUiLayout {
             stack_top,
         );
 
-        // 5. 右下角 Picasa 缩放迷你导航框
-        if input.show_minimap && input.img_eff_w > 0.0 && input.img_eff_h > 0.0 {
+        // 5. 右下角 Picasa 缩放迷你导航框（360° 全景模式下隐藏，改为右上角罗盘 HUD）
+        if !input.is_panorama && input.show_minimap && input.img_eff_w > 0.0 && input.img_eff_h > 0.0 {
             let aspect = input.img_eff_w / input.img_eff_h;
             let (mw, mh) = if aspect >= 1.0 {
                 (MINIMAP_MAX_SIDE_DIP, (MINIMAP_MAX_SIDE_DIP / aspect).max(48.0))
@@ -393,6 +439,24 @@ impl ViewerUiLayout {
             layout.info_card_rect = Some(RectF::new(18.0, 18.0, 18.0 + card_w, 18.0 + card_h));
         }
 
+        // 7. 360° 全景专属右上角罗盘与 FOV 磨砂微晶胶囊（浮层态自动避开右上角 40 DIP 费茨关闭徽章）
+        if input.is_panorama && !input.is_slideshow {
+            let pill_w = 104.0f32;
+            let pill_h = 34.0f32;
+            let right = if input.is_windowed {
+                vw - 16.0
+            } else {
+                vw - CORNER_CLOSE_RADIUS_DIP - 18.0
+            };
+            let top = 16.0f32;
+            layout.panorama_compass_rect = Some(RectF::new(
+                (right - pill_w).max(16.0),
+                top,
+                right.max(120.0),
+                top + pill_h,
+            ));
+        }
+
         layout
     }
 
@@ -400,6 +464,8 @@ impl ViewerUiLayout {
     pub fn hovered_status_tip(&self, target: HitTarget, lang: ViewerLanguage) -> Option<&'static str> {
         let s = lang.strings();
         match target {
+            HitTarget::OverlayDragHandle => Some(s.tip_overlay_drag_handle),
+            HitTarget::PanoramaCompass => Some(s.tip_panorama_compass),
             HitTarget::ToolbarButton(ToolbarAction::CloseViewer) => Some(s.tip_close),
             HitTarget::ToolbarButton(act) => {
                 let is_active = self
@@ -428,6 +494,11 @@ impl ViewerUiLayout {
                     ToolbarAction::RotateCw => Some(s.tip_rotate_cw),
                     ToolbarAction::FlipHorizontal => Some(s.tip_flip_h),
                     ToolbarAction::FlipVertical => Some(s.tip_flip_v),
+                    ToolbarAction::TogglePanorama => Some(if is_active {
+                        s.tip_panorama_exit
+                    } else {
+                        s.tip_panorama_enter
+                    }),
                     ToolbarAction::AnimTogglePlay => Some(if is_active {
                         s.tip_anim_pause
                     } else {
@@ -457,6 +528,11 @@ impl ViewerUiLayout {
                 && (dx_corner * dx_corner + dy_corner * dy_corner) <= hit_r * hit_r
             {
                 return HitTarget::ToolbarButton(ToolbarAction::CloseViewer);
+            }
+            if let Some(rc) = self.top_drag_handle_rect {
+                if rc.contains(x, y) {
+                    return HitTarget::OverlayDragHandle;
+                }
             }
         }
 
@@ -510,6 +586,11 @@ impl ViewerUiLayout {
         }
 
         if !self.is_slideshow {
+            if let Some(rc) = self.panorama_compass_rect {
+                if rc.contains(x, y) {
+                    return HitTarget::PanoramaCompass;
+                }
+            }
             if let Some(rc) = self.minimap_rect {
                 if rc.contains(x, y) {
                     return HitTarget::Minimap;
@@ -543,6 +624,8 @@ mod tests {
             is_actual_zoom: false,
             is_flipped_h: false,
             is_flipped_v: false,
+            is_panorama: false,
+            panorama_detected: false,
             show_info: false,
             show_minimap: false,
             img_eff_w: 1200.0,
@@ -661,5 +744,28 @@ mod tests {
             layout.hit_test(play_btn.rect.center_x(), play_btn.rect.center_y(), img_rc, true),
             HitTarget::ToolbarButton(ToolbarAction::ToggleSlideshow)
         );
+        assert!(layout.top_drag_handle_rect.is_none());
+    }
+
+    #[test]
+    fn overlay_mode_exposes_top_center_drag_handle_hidden_in_slideshow() {
+        let input = sample_input();
+        let layout = ViewerUiLayout::compute(&input);
+        let handle = layout
+            .top_drag_handle_rect
+            .expect("浮层常规态应存在顶部拖拽抓手热区");
+        let img_rc = RectF::new(400.0, 120.0, 1520.0, 920.0);
+        assert_eq!(
+            layout.hit_test(handle.center_x(), handle.center_y(), img_rc, true),
+            HitTarget::OverlayDragHandle
+        );
+        assert!(layout
+            .hovered_status_tip(HitTarget::OverlayDragHandle, ViewerLanguage::ZhCN)
+            .is_some());
+
+        let mut ss_input = sample_input();
+        ss_input.is_slideshow = true;
+        let ss_layout = ViewerUiLayout::compute(&ss_input);
+        assert!(ss_layout.top_drag_handle_rect.is_none());
     }
 }
