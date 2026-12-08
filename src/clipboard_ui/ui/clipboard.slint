@@ -136,6 +136,8 @@ export component ClipboardPopupWindow inherits Window {
 
     // ── 回调集合 ──
     callback request-interactive-focus();
+    // 兼容旧版 Rust 详情栏收展回调（上游新版布局已移除详情栏收展按钮，保留空声明以保持运行时契约）
+    callback toggle-detail-pane(int);
     callback drag-move-requested();
     callback drag-resize-requested(int); // 1=N,2=S,3=W,4=E,5=NW,6=NE,7=SW,8=SE
     callback grab-hover-changed(bool, bool);
