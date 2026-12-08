@@ -194,6 +194,45 @@ pub extern "C" fn fuyu_downloader_invoke(
         "browserRepair" => mgr
             .browser_repair()
             .and_then(|s| serde_json::to_value(s).map_err(|e| e.to_string())),
+        "probe" => {
+            let url = params
+                .get("url")
+                .and_then(|v| v.as_str())
+                .unwrap_or_default();
+            let referer = params
+                .get("referer")
+                .and_then(|v| v.as_str())
+                .map(str::to_owned);
+            let cookies = params
+                .get("cookies")
+                .and_then(|v| v.as_str())
+                .map(str::to_owned);
+            let user_agent = params
+                .get("userAgent")
+                .and_then(|v| v.as_str())
+                .map(str::to_owned);
+            mgr.probe_url(url, referer, cookies, user_agent)
+                .and_then(|res| serde_json::to_value(res).map_err(|e| e.to_string()))
+        }
+        "clearCompleted" => Ok(json!({"removed": mgr.clear_completed()})),
+        "refreshUrl" => {
+            let id = params.get("id").and_then(|v| v.as_u64()).unwrap_or(0);
+            let url = params
+                .get("url")
+                .and_then(|v| v.as_str())
+                .unwrap_or_default();
+            let auto_resume = params
+                .get("autoResume")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(true);
+            mgr.refresh_url(id, url, auto_resume)
+                .and_then(|rec| serde_json::to_value(rec).map_err(|e| e.to_string()))
+        }
+        "computeChecksum" => {
+            let id = params.get("id").and_then(|v| v.as_u64()).unwrap_or(0);
+            mgr.compute_checksum(id)
+                .and_then(|res| serde_json::to_value(res).map_err(|e| e.to_string()))
+        }
         other => Err(format!("unknown downloader method: {other}")),
     };
 

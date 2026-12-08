@@ -5,15 +5,20 @@
 import { useCallback, useEffect, useMemo, useState, type FC } from 'react';
 import {
   CheckCircle2,
+  Copy,
   Download,
   FolderOpen,
   Globe,
+  Info,
+  Link2,
   Maximize2,
   Minimize2,
   Minus,
   Pause,
   Play,
   Plus,
+  Search,
+  ShieldCheck,
   Trash2,
   X,
   ExternalLink,
@@ -27,8 +32,10 @@ import {
   formatEta,
   formatSpeed,
   type BrowserHandoffPayload,
+  type ChecksumResult,
   type DownloaderStateSnapshot,
   type DownloadTaskRecord,
+  type ProbeResult,
 } from './downloader/types';
 import './DownloaderApp.css';
 
@@ -40,19 +47,44 @@ export const DownloaderApp: FC = () => {
   const [filter, setFilter] = useState<FilterTab>('all');
   const [isMaximized, setIsMaximized] = useState(false);
 
-  // Add download modal
+  // Add download modal + live probe
   const [showAddModal, setShowAddModal] = useState(false);
   const [addUrl, setAddUrl] = useState('');
   const [addFileName, setAddFileName] = useState('');
   const [addSaveDir, setAddSaveDir] = useState('');
   const [addConnections, setAddConnections] = useState(8);
   const [addError, setAddError] = useState<string | null>(null);
+  const [probing, setProbing] = useState(false);
+  const [probeResult, setProbeResult] = useState<ProbeResult | null>(null);
 
   // Browser handoff confirmation modal (P0)
   const [handoff, setHandoff] = useState<BrowserHandoffPayload | null>(null);
   const [handoffFileName, setHandoffFileName] = useState('');
   const [handoffSaveDir, setHandoffSaveDir] = useState('');
   const [handoffConnections, setHandoffConnections] = useState(8);
+  const [handoffProbing, setHandoffProbing] = useState(false);
+
+  // Remove confirmation modal (with optional delete disk file)
+  const [removeTarget, setRemoveTarget] = useState<DownloadTaskRecord | null>(null);
+  const [removeDeleteFile, setRemoveDeleteFile] = useState(false);
+
+  // Refresh expired URL modal
+  const [refreshTarget, setRefreshTarget] = useState<DownloadTaskRecord | null>(null);
+  const [refreshUrlInput, setRefreshUrlInput] = useState('');
+  const [refreshError, setRefreshError] = useState<string | null>(null);
+
+  // Task details + checksum modal
+  const [detailTaskId, setDetailTaskId] = useState<number | null>(null);
+  const [checksumLoading, setChecksumLoading] = useState(false);
+  const [checksumData, setChecksumData] = useState<ChecksumResult | null>(null);
+  const [checksumError, setChecksumError] = useState<string | null>(null);
+  const [expectedHash, setExpectedHash] = useState('');
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const detailTask = useMemo(
+    () => (detailTaskId !== null ? state?.tasks.find((x) => x.id === detailTaskId) ?? null : null),
+    [state, detailTaskId],
+  );
 
   const refreshState = useCallback(async () => {
     const snap = await bridgeRequest<DownloaderStateSnapshot>('downloader.getState', undefined, {
@@ -133,7 +165,145 @@ export const DownloaderApp: FC = () => {
     setAddSaveDir(state?.settings.default_save_dir || '');
     setAddConnections(state?.settings.max_connections || 8);
     setAddError(null);
+    setProbeResult(null);
+    setProbing(false);
     setShowAddModal(true);
+  };
+
+  const handleProbeAddUrl = async () => {
+    const trimmed = addUrl.trim();
+    if (!trimmed) {
+      setAddError(t('downloader.urlRequired', 'Please enter a valid HTTP/HTTPS/FTP URL'));
+      return;
+    }
+    setAddError(null);
+    setProbing(true);
+    try {
+      const res = await bridgeRequest<{ ok?: boolean; data?: ProbeResult; error?: string }>(
+        'downloader.probe',
+        { url: trimmed },
+        { silent: true },
+      );
+      if (res?.ok && res.data) {
+        setProbeResult(res.data);
+        if (!addFileName.trim() && res.data.fileName) {
+          setAddFileName(res.data.fileName);
+        }
+      } else {
+        setProbeResult(null);
+        setAddError(res?.error || t('downloader.probeFailed', 'Failed to probe URL'));
+      }
+    } finally {
+      setProbing(false);
+    }
+  };
+
+  const handleProbeHandoff = async () => {
+    if (!handoff) return;
+    setHandoffProbing(true);
+    try {
+      const res = await bridgeRequest<{ ok?: boolean; data?: ProbeResult; error?: string }>(
+        'downloader.probe',
+        {
+          url: handoff.url,
+          referer: handoff.referer,
+          cookies: handoff.cookies,
+          userAgent: handoff.userAgent,
+        },
+        { silent: true },
+      );
+      if (res?.ok && res.data) {
+        setHandoff((prev) =>
+          prev
+            ? {
+                ...prev,
+                size: res.data?.size ?? prev.size,
+                finalUrl: res.data?.finalUrl || prev.finalUrl,
+              }
+            : prev,
+        );
+        if (!handoffFileName.trim() && res.data.fileName) {
+          setHandoffFileName(res.data.fileName);
+        }
+      }
+    } finally {
+      setHandoffProbing(false);
+    }
+  };
+
+  const handleClearCompleted = async () => {
+    await bridgeRequest('downloader.clearCompleted', undefined, { silent: true });
+    void refreshState();
+  };
+
+  const handleConfirmRemove = async () => {
+    if (!removeTarget) return;
+    await bridgeRequest(
+      'downloader.remove',
+      { id: removeTarget.id, deleteFile: removeDeleteFile },
+      { silent: true },
+    );
+    if (detailTaskId === removeTarget.id) {
+      setDetailTaskId(null);
+    }
+    setRemoveTarget(null);
+    setRemoveDeleteFile(false);
+    void refreshState();
+  };
+
+  const handleSubmitRefreshUrl = async () => {
+    if (!refreshTarget) return;
+    const trimmed = refreshUrlInput.trim();
+    if (!trimmed) {
+      setRefreshError(t('downloader.urlRequired', 'Please enter a valid HTTP/HTTPS/FTP URL'));
+      return;
+    }
+    const res = await bridgeRequest<{ ok?: boolean; error?: string }>(
+      'downloader.refreshUrl',
+      { id: refreshTarget.id, url: trimmed, autoResume: true },
+      { silent: true },
+    );
+    if (res && res.ok === false) {
+      setRefreshError(res.error || t('downloader.refreshUrlFailed', 'Failed to refresh URL'));
+      return;
+    }
+    setRefreshTarget(null);
+    setRefreshUrlInput('');
+    setRefreshError(null);
+    void refreshState();
+  };
+
+  const handleOpenDetails = (task: DownloadTaskRecord) => {
+    setDetailTaskId(task.id);
+    setChecksumData(null);
+    setChecksumError(null);
+    setExpectedHash('');
+    setCopiedKey(null);
+  };
+
+  const handleComputeChecksum = async (id: number) => {
+    setChecksumLoading(true);
+    setChecksumError(null);
+    try {
+      const res = await bridgeRequest<{ ok?: boolean; data?: ChecksumResult; error?: string }>(
+        'downloader.computeChecksum',
+        { id },
+        { silent: true },
+      );
+      if (res?.ok && res.data) {
+        setChecksumData(res.data);
+      } else {
+        setChecksumError(res?.error || t('downloader.checksumFailed', 'Failed to compute checksum'));
+      }
+    } finally {
+      setChecksumLoading(false);
+    }
+  };
+
+  const handleCopyText = (key: string, value: string) => {
+    void navigator.clipboard?.writeText(value);
+    setCopiedKey(key);
+    window.setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 1600);
   };
 
   const handleSubmitAdd = async () => {
@@ -201,7 +371,9 @@ export const DownloaderApp: FC = () => {
     } else if (action === 'folder') {
       await bridgeRequest('downloader.showInFolder', { path: task.savePath }, { silent: true });
     } else if (action === 'remove') {
-      await bridgeRequest('downloader.remove', { id: task.id, deleteFile: false }, { silent: true });
+      setRemoveTarget(task);
+      setRemoveDeleteFile(false);
+      return;
     }
     void refreshState();
   };
@@ -284,6 +456,17 @@ export const DownloaderApp: FC = () => {
               <span>{label}</span>
             </button>
           ))}
+          <div className="dl-sidebar-spacer" />
+          {(state?.completedCount ?? 0) > 0 && (
+            <button
+              type="button"
+              className="dl-sidebar-clear"
+              onClick={() => void handleClearCompleted()}
+            >
+              <Trash2 size={14} />
+              <span>{t('downloader.clearCompleted', 'Clear Completed')}</span>
+            </button>
+          )}
         </aside>
 
         <main className="dl-main">
@@ -314,9 +497,14 @@ export const DownloaderApp: FC = () => {
                   <div key={task.id} className="dl-card">
                     <div className="dl-card-top">
                       <div className="dl-file-meta">
-                        <div className="dl-file-name" title={task.fileName}>
+                        <button
+                          type="button"
+                          className="dl-file-name-btn"
+                          title={task.fileName}
+                          onClick={() => handleOpenDetails(task)}
+                        >
                           {task.fileName}
-                        </div>
+                        </button>
                         <div className="dl-file-sub">
                           <span>
                             {formatBytes(task.downloaded)} / {formatBytes(task.size)}
@@ -381,6 +569,28 @@ export const DownloaderApp: FC = () => {
                           </button>
                         )}
 
+                        {(task.status === 'failed' || task.status === 'paused') && (
+                          <button
+                            type="button"
+                            className="dl-icon-btn"
+                            title={t('downloader.refreshUrl', 'Refresh Download URL')}
+                            onClick={() => {
+                              setRefreshTarget(task);
+                              setRefreshUrlInput(task.url);
+                              setRefreshError(null);
+                            }}
+                          >
+                            <Link2 size={15} />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="dl-icon-btn"
+                          title={t('downloader.taskDetails', 'Task Details & Checksum')}
+                          onClick={() => handleOpenDetails(task)}
+                        >
+                          <Info size={15} />
+                        </button>
                         <button
                           type="button"
                           className="dl-icon-btn"
@@ -401,10 +611,27 @@ export const DownloaderApp: FC = () => {
                     </div>
 
                     <div className="dl-progress-track">
-                      <div
-                        className={`dl-progress-fill is-${task.status}`}
-                        style={{ width: `${pct.toFixed(1)}%` }}
-                      />
+                      {task.segments && task.segments.length > 1 && task.size && task.size > 0 && task.status !== 'completed' ? (
+                        task.segments.map((seg, idx) => {
+                          const total = task.size as number;
+                          const leftPct = Math.min(100, (seg.start / total) * 100);
+                          const doneBytes = Math.max(0, Math.min(seg.cursor, seg.end) - seg.start);
+                          const widthPct = Math.min(100 - leftPct, (doneBytes / total) * 100);
+                          const isSegDone = seg.cursor >= seg.end;
+                          return (
+                            <div
+                              key={`${task.id}-seg-${idx}`}
+                              className={`dl-segment-bar ${isSegDone ? 'is-done' : ''}`}
+                              style={{ left: `${leftPct.toFixed(2)}%`, width: `${widthPct.toFixed(2)}%` }}
+                            />
+                          );
+                        })
+                      ) : (
+                        <div
+                          className={`dl-progress-fill is-${task.status}`}
+                          style={{ width: `${pct.toFixed(1)}%` }}
+                        />
+                      )}
                     </div>
                   </div>
                 );
@@ -421,14 +648,45 @@ export const DownloaderApp: FC = () => {
             <div className="dl-modal-title">{t('downloader.newDownload', 'New Download')}</div>
             <label className="dl-field">
               <span>{t('downloader.urlLabel', 'Download URL')}</span>
-              <input
-                type="url"
-                autoFocus
-                placeholder="https://example.com/archive.zip"
-                value={addUrl}
-                onChange={(e) => setAddUrl(e.target.value)}
-              />
+              <div className="dl-field-row">
+                <input
+                  type="url"
+                  autoFocus
+                  placeholder="https://example.com/archive.zip"
+                  value={addUrl}
+                  onChange={(e) => {
+                    setAddUrl(e.target.value);
+                    setProbeResult(null);
+                  }}
+                />
+                <button
+                  type="button"
+                  className="dl-secondary-btn"
+                  disabled={probing || !addUrl.trim()}
+                  onClick={() => void handleProbeAddUrl()}
+                >
+                  <Search size={14} />
+                  <span>
+                    {probing
+                      ? t('downloader.probing', 'Probing...')
+                      : t('downloader.probeUrl', 'Probe')}
+                  </span>
+                </button>
+              </div>
             </label>
+            {probeResult && (
+              <div className="dl-probe-info">
+                <span>
+                  {t('downloader.fileSize', 'Size')}: {formatBytes(probeResult.size)}
+                </span>
+                <span>{probeResult.fileName}</span>
+                {probeResult.webPage && (
+                  <span className="dl-badge is-err">
+                    {t('downloader.probeWebPageHint', 'HTML Page')}
+                  </span>
+                )}
+              </div>
+            )}
             <label className="dl-field">
               <span>{t('downloader.fileNameLabel', 'File Name (Optional)')}</span>
               <input
@@ -507,6 +765,21 @@ export const DownloaderApp: FC = () => {
                 {t('downloader.fileSize', 'Size')}: {formatBytes(handoff.size)}
               </span>
               {handoff.mime && <span>{handoff.mime}</span>}
+              {!handoff.size && (
+                <button
+                  type="button"
+                  className="dl-secondary-btn"
+                  disabled={handoffProbing}
+                  onClick={() => void handleProbeHandoff()}
+                >
+                  <Search size={13} />
+                  <span>
+                    {handoffProbing
+                      ? t('downloader.probing', 'Probing...')
+                      : t('downloader.probeUrl', 'Probe')}
+                  </span>
+                </button>
+              )}
             </div>
             <label className="dl-field">
               <span>{t('downloader.fileNameLabel', 'File Name')}</span>
@@ -574,6 +847,257 @@ export const DownloaderApp: FC = () => {
               >
                 <Download size={15} />
                 <span>{t('downloader.startDownload', 'Start Download')}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 删除确认弹窗（可选连带删除磁盘文件） */}
+      {removeTarget && (
+        <div className="dl-modal-backdrop" onClick={() => setRemoveTarget(null)}>
+          <div className="dl-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="dl-modal-title">
+              <Trash2 size={18} />
+              <span>{t('downloader.removeConfirmTitle', 'Remove Download Task')}</span>
+            </div>
+            <div className="dl-handoff-url" title={removeTarget.fileName}>
+              {removeTarget.fileName}
+            </div>
+            <label className="dl-checkbox-row">
+              <input
+                type="checkbox"
+                checked={removeDeleteFile}
+                onChange={(e) => setRemoveDeleteFile(e.target.checked)}
+              />
+              <span>{t('downloader.deleteDiskFile', 'Also delete local file from disk')}</span>
+            </label>
+            <div className="dl-modal-footer">
+              <button type="button" className="dl-secondary-btn" onClick={() => setRemoveTarget(null)}>
+                {t('common.cancel', 'Cancel')}
+              </button>
+              <button
+                type="button"
+                className="dl-danger-btn"
+                onClick={() => void handleConfirmRemove()}
+              >
+                <Trash2 size={14} />
+                <span>{t('downloader.confirmRemove', 'Remove')}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 刷新失效链接弹窗 */}
+      {refreshTarget && (
+        <div className="dl-modal-backdrop" onClick={() => setRefreshTarget(null)}>
+          <div className="dl-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="dl-modal-title">
+              <Link2 size={18} />
+              <span>{t('downloader.refreshUrlTitle', 'Refresh Expired Download URL')}</span>
+            </div>
+            <label className="dl-field">
+              <span>{t('downloader.newUrlLabel', 'New Download URL')}</span>
+              <input
+                type="url"
+                autoFocus
+                value={refreshUrlInput}
+                onChange={(e) => setRefreshUrlInput(e.target.value)}
+              />
+            </label>
+            {refreshError && <div className="dl-error">{refreshError}</div>}
+            <div className="dl-modal-footer">
+              <button type="button" className="dl-secondary-btn" onClick={() => setRefreshTarget(null)}>
+                {t('common.cancel', 'Cancel')}
+              </button>
+              <button
+                type="button"
+                className="dl-primary-btn"
+                onClick={() => void handleSubmitRefreshUrl()}
+              >
+                <Play size={14} />
+                <span>{t('downloader.refreshAndResume', 'Update & Resume')}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 任务详情、分段视图、事件日志与文件校验和弹窗 */}
+      {detailTask && (
+        <div className="dl-modal-backdrop" onClick={() => setDetailTaskId(null)}>
+          <div className="dl-modal dl-modal-wide" onClick={(e) => e.stopPropagation()}>
+            <div className="dl-modal-title">
+              <Info size={18} />
+              <span>{detailTask.fileName}</span>
+            </div>
+
+            <div className="dl-detail-section">
+              <div className="dl-detail-section-title">
+                {t('downloader.detailBasic', 'Task Information')}
+              </div>
+              <div className="dl-detail-kv">
+                <span className="dl-detail-k">{t('downloader.urlLabel', 'URL')}</span>
+                <span className="dl-detail-v">{detailTask.url}</span>
+                <span className="dl-detail-k">{t('downloader.savePathLabel', 'Save Path')}</span>
+                <span className="dl-detail-v">{detailTask.savePath}</span>
+                <span className="dl-detail-k">{t('downloader.fileSize', 'Size')}</span>
+                <span className="dl-detail-v">
+                  {formatBytes(detailTask.downloaded)} / {formatBytes(detailTask.size)} (
+                  {detailTask.activeConnections}/{detailTask.maxConnections} conn)
+                </span>
+                <span className="dl-detail-k">{t('downloader.resumableLabel', 'Resumable')}</span>
+                <span className="dl-detail-v">
+                  {detailTask.resumable === true
+                    ? t('downloader.yes', 'Yes')
+                    : detailTask.resumable === false
+                      ? t('downloader.no', 'No')
+                      : '--'}
+                </span>
+              </div>
+            </div>
+
+            {detailTask.segments && detailTask.segments.length > 0 && detailTask.size && detailTask.size > 0 && (
+              <div className="dl-detail-section">
+                <div className="dl-detail-section-title">
+                  {t('downloader.segmentsTitle', 'Multi-Segment Progress')} ({detailTask.segments.length})
+                </div>
+                <div className="dl-progress-track">
+                  {detailTask.segments.map((seg, idx) => {
+                    const total = detailTask.size as number;
+                    const leftPct = Math.min(100, (seg.start / total) * 100);
+                    const doneBytes = Math.max(0, Math.min(seg.cursor, seg.end) - seg.start);
+                    const widthPct = Math.min(100 - leftPct, (doneBytes / total) * 100);
+                    const isSegDone = seg.cursor >= seg.end;
+                    return (
+                      <div
+                        key={`detail-seg-${idx}`}
+                        className={`dl-segment-bar ${isSegDone ? 'is-done' : ''}`}
+                        style={{ left: `${leftPct.toFixed(2)}%`, width: `${widthPct.toFixed(2)}%` }}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <div className="dl-detail-section">
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '8px',
+                }}
+              >
+                <span className="dl-detail-section-title">
+                  {t('downloader.checksumTitle', 'File Checksum (MD5 / SHA-1 / SHA-256)')}
+                </span>
+                <button
+                  type="button"
+                  className="dl-secondary-btn"
+                  disabled={checksumLoading || detailTask.status !== 'completed'}
+                  onClick={() => void handleComputeChecksum(detailTask.id)}
+                >
+                  <ShieldCheck size={14} />
+                  <span>
+                    {checksumLoading
+                      ? t('downloader.computingChecksum', 'Computing...')
+                      : t('downloader.computeChecksum', 'Compute Checksum')}
+                  </span>
+                </button>
+              </div>
+              {checksumError && <div className="dl-error">{checksumError}</div>}
+              {checksumData && (
+                <>
+                  {(
+                    [
+                      ['MD5', checksumData.md5],
+                      ['SHA-1', checksumData.sha1],
+                      ['SHA-256', checksumData.sha256],
+                    ] as const
+                  ).map(([algo, val]) => (
+                    <div key={algo} className="dl-hash-row">
+                      <span className="dl-hash-algo">{algo}</span>
+                      <span className="dl-hash-val">{val}</span>
+                      <button
+                        type="button"
+                        className="dl-icon-btn"
+                        title={t('common.copy', 'Copy')}
+                        onClick={() => handleCopyText(algo, val)}
+                      >
+                        {copiedKey === algo ? <CheckCircle2 size={14} /> : <Copy size={14} />}
+                      </button>
+                    </div>
+                  ))}
+                  <label className="dl-field">
+                    <span>{t('downloader.expectedHashLabel', 'Verify Against Expected Hash')}</span>
+                    <input
+                      type="text"
+                      placeholder={t(
+                        'downloader.expectedHashPlaceholder',
+                        'Paste MD5 / SHA-1 / SHA-256 hash to compare...',
+                      )}
+                      value={expectedHash}
+                      onChange={(e) => setExpectedHash(e.target.value)}
+                    />
+                  </label>
+                  {expectedHash.trim() && (() => {
+                    const norm = expectedHash
+                      .trim()
+                      .toLowerCase()
+                      .replace(/^(md5|sha1|sha-1|sha256|sha-256)[:=\s]+/, '')
+                      .split(/\s+/)[0];
+                    const matched =
+                      norm === checksumData.md5 ||
+                      norm === checksumData.sha1 ||
+                      norm === checksumData.sha256;
+                    return (
+                      <div className={`dl-hash-match ${matched ? 'is-ok' : 'is-err'}`}>
+                        {matched ? <CheckCircle2 size={15} /> : <AlertTriangle size={15} />}
+                        <span>
+                          {matched
+                            ? t('downloader.hashMatched', 'Checksum matched')
+                            : t('downloader.hashMismatch', 'Checksum does not match')}
+                        </span>
+                      </div>
+                    );
+                  })()}
+                </>
+              )}
+            </div>
+
+            {detailTask.events && detailTask.events.length > 0 && (
+              <div className="dl-detail-section">
+                <div className="dl-detail-section-title">
+                  {t('downloader.eventLogTitle', 'Event Log')}
+                </div>
+                <div className="dl-event-log">
+                  {detailTask.events.map((ev) => (
+                    <div key={ev.seq}>
+                      [{new Date(ev.timeMs).toLocaleTimeString()}] {ev.text}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="dl-modal-footer">
+              <button
+                type="button"
+                className="dl-secondary-btn"
+                onClick={() => handleCopyText('url', detailTask.url)}
+              >
+                <Copy size={14} />
+                <span>
+                  {copiedKey === 'url'
+                    ? t('downloader.copied', 'Copied')
+                    : t('downloader.copyUrl', 'Copy URL')}
+                </span>
+              </button>
+              <button type="button" className="dl-primary-btn" onClick={() => setDetailTaskId(null)}>
+                {t('common.close', 'Close')}
               </button>
             </div>
           </div>

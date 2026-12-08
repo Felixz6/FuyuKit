@@ -78,6 +78,42 @@ pub enum TaskStatus {
     Failed,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SegmentSnapshot {
+    pub start: u64,
+    pub cursor: u64,
+    pub end: u64,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TaskEventRecord {
+    pub seq: u64,
+    pub time_ms: u64,
+    pub text: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProbeResult {
+    pub url: String,
+    pub final_url: String,
+    pub file_name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub size: Option<u64>,
+    pub web_page: bool,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChecksumResult {
+    pub md5: String,
+    pub sha1: String,
+    pub sha256: String,
+    pub bytes: u64,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DownloadTaskRecord {
@@ -117,6 +153,10 @@ pub struct DownloadTaskRecord {
     pub mime: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub source_browser: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub segments: Vec<SegmentSnapshot>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub events: Vec<TaskEventRecord>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]

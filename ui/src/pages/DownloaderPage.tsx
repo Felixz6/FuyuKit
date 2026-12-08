@@ -10,6 +10,7 @@ import {
   FolderOpen,
   Globe,
   RefreshCw,
+  RotateCcw,
   ShieldCheck,
   Wrench,
   AlertCircle,
@@ -31,6 +32,21 @@ import type {
   DownloaderSettings,
   DownloaderStateSnapshot,
 } from '../downloader/types';
+
+const KNOWN_BROWSERS = [
+  'Google Chrome',
+  'Microsoft Edge',
+  'Mozilla Firefox',
+  'Brave Browser',
+  'Opera',
+  'Zen Browser',
+];
+
+const DEFAULT_AUTO_TYPES_FALLBACK =
+  '00* 3DM 3DS 3GP 3MF 7Z AAB AAC ABC ACE AFDESIGN AFPHOTO AI AIF AIFF APE APK APKM APKS APPIMAGE APPX APPXBUNDLE ARJ ARROW ARW ASF AU AVI AVRO AZW AZW3 BAK BAM BIN BLEND BZ BZ2 C4D CAB CAF CBR CBZ CCD CHD CKPT CPIO CR2 CR3 CRAM CSO DAE DAT DCM DDS DEB DFF DIVX DJVU DMG DNG DOC DOCX DSF DWG DXF EPS EPUB EXE EXR F3D F4V FASTA FASTQ FB2 FBX FEATHER FIG FITS FLAC FLATPAK FQ GCODE GCZ GEM GGML GGUF GLB GLTF GPKG GRIB GRIB2 GZ GZIP H5 HDF5 HDR IGES IGS IMG INDD IPA ISO ISZ JAR JOBLIB JSONL KERAS KRA LAS LAZ LLAMAFILE LWO LZ LZ4 LZH LZMA M2T M2TS M2V M4A M4B M4V MA MAT MAX MB MBTILES MDF MDS MID MIDI MKA MKV MLMODEL MOBI MOV MP3 MP4 MPA MPE MPEG MPG MSI MSIX MSIXBUNDLE MSP MSU MTS MXF NC NDJSON NEF NEMO NII NPY NPZ NRG NSP NSZ NUPKG OBJ ODP ODS ODT OGG OGM OGV ONNX OPUS ORC ORF OTF OVA OVF PAK PARQUET PB PBF PDF PICKLE PK3 PK4 PKG PKL PLJ PLY POTX PPS PPSX PPT PPTX PSB PSD PT PTH QCOW QCOW2 QT R0* R1* R2* R3* R4* R5* R6* R7* R8* R9* RA RAF RAR RDS RM RMVB RPM RTF RUN RVZ RW2 SAFETENSORS SEA SF2 SFZ SHP SIT SITX SKETCH SKP SLDASM SLDPRT SNAP SQLITE SQLITE3 STEP STL STP TAR TBZ TBZ2 TFLITE TGA TGZ TIF TIFF TLZ TORRENT TTA TTC TTF TXZ TZST UNITYPACKAGE USD USDA USDC USDZ VDB VDI VHD VHDX VMDK VOB VPK VSIX WAV WBFS WEBM WHL WIM WMA WMV WRL WTV WUA WV X3D XAPK XCF XCI XLS XLSB XLSM XLSX XZ Z Z0* ZIP ZIPX ZPR ZST ZTL';
+
+const DEFAULT_EXCLUDED_SITES_FALLBACK =
+  '*.update.microsoft.com download.windowsupdate.com *.download.windowsupdate.com siteseal.thawte.com ecom.cimetz.com *.voice2page.com';
 
 export const DownloaderPage: FC = () => {
   const { t } = useTranslation();
@@ -337,6 +353,187 @@ export const DownloaderPage: FC = () => {
             }}
           />
         </SettingRow>
+        </Card>
+      </SettingGroup>
+
+      {/* 接管规则可视化编辑 */}
+      <SettingGroup title={t('downloader.rulesSectionTitle', 'Takeover Rules & Browser Filter')}>
+        <Card>
+          <SettingRow
+            label={t('downloader.perBrowserToggle', 'Per-Browser Takeover')}
+            description={t(
+              'downloader.perBrowserToggleDesc',
+              'Choose which browsers FuyuKit is allowed to intercept downloads from.',
+            )}
+          >
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'flex-end' }}>
+              {Array.from(
+                new Set([
+                  ...KNOWN_BROWSERS,
+                  ...settings.browsers.map(([name]) => name),
+                  ...(browserStatus?.seenBrowsers.map((b) => b.name) ?? []),
+                ]),
+              ).map((browserName) => {
+                const entry = settings.browsers.find(([n]) => n === browserName);
+                const enabled = entry ? entry[1] : true;
+                return (
+                  <button
+                    key={browserName}
+                    type="button"
+                    onClick={() => {
+                      const map = new Map<string, boolean>(
+                        KNOWN_BROWSERS.map((n) => [n, true]),
+                      );
+                      for (const [n, v] of settings.browsers) {
+                        map.set(n, v);
+                      }
+                      map.set(browserName, !enabled);
+                      void patchSettings({ browsers: Array.from(map.entries()) });
+                    }}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '5px 11px',
+                      borderRadius: '999px',
+                      border: enabled
+                        ? '1px solid var(--nav-active-border)'
+                        : '1px solid var(--card-border)',
+                      background: enabled ? 'var(--nav-active-bg)' : 'var(--well-bg)',
+                      color: enabled ? '#ffffff' : 'var(--text-secondary)',
+                      fontSize: '0.84rem',
+                      fontWeight: 600,
+                      fontFamily: 'var(--font-sans)',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Globe size={13} />
+                    <span>{browserName}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </SettingRow>
+
+          <SettingRow
+            label={t('downloader.autoTypesLabel', 'File Extensions to Intercept')}
+            description={t(
+              'downloader.autoTypesDesc',
+              'Space-separated uppercase extensions (e.g. EXE ZIP 7Z ISO MP4).',
+            )}
+          >
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%', maxWidth: '460px' }}>
+              <textarea
+                rows={3}
+                value={settings.auto_types}
+                onChange={(e) => setSettings({ ...settings, auto_types: e.target.value })}
+                onBlur={(e) => void patchSettings({ auto_types: e.target.value.trim() })}
+                style={{
+                  width: '100%',
+                  padding: '8px 10px',
+                  borderRadius: '8px',
+                  border: '1px solid var(--input-border)',
+                  background: 'var(--input-bg)',
+                  color: 'var(--text-primary)',
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: '0.84rem',
+                  fontWeight: 500,
+                  lineHeight: 1.5,
+                  resize: 'vertical',
+                }}
+              />
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <Button
+                  variant="secondary"
+                  onClick={() => void patchSettings({ auto_types: DEFAULT_AUTO_TYPES_FALLBACK })}
+                >
+                  <RotateCcw size={13} />
+                  <span>{t('downloader.resetDefaultRules', 'Reset Defaults')}</span>
+                </Button>
+              </div>
+            </div>
+          </SettingRow>
+
+          <SettingRow
+            label={t('downloader.excludedSitesLabel', 'Excluded Sites')}
+            description={t(
+              'downloader.excludedSitesDesc',
+              'Space-separated domains or wildcards left to the browser (e.g. *.example.com).',
+            )}
+          >
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%', maxWidth: '460px' }}>
+              <textarea
+                rows={2}
+                value={settings.excluded_sites}
+                onChange={(e) => setSettings({ ...settings, excluded_sites: e.target.value })}
+                onBlur={(e) => void patchSettings({ excluded_sites: e.target.value.trim() })}
+                style={{
+                  width: '100%',
+                  padding: '8px 10px',
+                  borderRadius: '8px',
+                  border: '1px solid var(--input-border)',
+                  background: 'var(--input-bg)',
+                  color: 'var(--text-primary)',
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: '0.84rem',
+                  fontWeight: 500,
+                  lineHeight: 1.5,
+                  resize: 'vertical',
+                }}
+              />
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <Button
+                  variant="secondary"
+                  onClick={() => void patchSettings({ excluded_sites: DEFAULT_EXCLUDED_SITES_FALLBACK })}
+                >
+                  <RotateCcw size={13} />
+                  <span>{t('downloader.resetDefaultRules', 'Reset Defaults')}</span>
+                </Button>
+              </div>
+            </div>
+          </SettingRow>
+
+          <SettingRow
+            label={t('downloader.excludedAddressesLabel', 'Excluded URL Prefixes')}
+            description={t(
+              'downloader.excludedAddressesDesc',
+              'One URL prefix per line; matching links will always be downloaded by the browser.',
+            )}
+          >
+            <textarea
+              rows={2}
+              value={settings.excluded_addresses.join('\n')}
+              onChange={(e) =>
+                setSettings({
+                  ...settings,
+                  excluded_addresses: e.target.value.split(/\r?\n/),
+                })
+              }
+              onBlur={(e) =>
+                void patchSettings({
+                  excluded_addresses: e.target.value
+                    .split(/\r?\n/)
+                    .map((s) => s.trim())
+                    .filter(Boolean),
+                })
+              }
+              placeholder="https://internal.example.com/private/"
+              style={{
+                width: '100%',
+                maxWidth: '460px',
+                padding: '8px 10px',
+                borderRadius: '8px',
+                border: '1px solid var(--input-border)',
+                background: 'var(--input-bg)',
+                color: 'var(--text-primary)',
+                fontFamily: 'var(--font-mono)',
+                fontSize: '0.84rem',
+                fontWeight: 500,
+                lineHeight: 1.5,
+                resize: 'vertical',
+              }}
+            />
+          </SettingRow>
         </Card>
       </SettingGroup>
 
