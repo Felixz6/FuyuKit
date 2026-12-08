@@ -453,11 +453,8 @@
     "trayFeatureSearch": "クイック検索",
     "trayFeatureTranslate": "クイック翻訳",
     "trayFeaturePauseGesture": "マウスジェスチャーの一時停止 / 再開",
-<<<<<<< HEAD
-    "accentFuyukawa": "冬川スノー"
-=======
+    "accentFuyukawa": "冬川スノー",
     "shortcutQuickFullscreenRecord": "クイック全画面録画"
->>>>>>> 2c33cb6 (feat(release-prep): 完成 v1.6.31 社区反馈 20 项问题根治与高频体验升级)
   },
   "plugins": {
     "capabilities": "モジュール機能",
@@ -2004,7 +2001,8 @@
     "downloadFailedHint": "更新の自動ダウンロードに失敗しました。ネットワークやプロキシ設定を確認して再試行するか、リリースページから手動で入手してください。",
     "downloadChecksumMismatch": "更新パッケージのチェックサム検証に失敗しました。再ダウンロードするか、リリースページから手動で取得してください。",
     "downloadErrorDetail": "更新のダウンロードが完了しませんでした（{{reason}}）。再ダウンロードするか、リリースページを開いてください。",
-    "closingMotto": "世はせわしくとも、トレイは静かに。"
+    "closingMotto": "世はせわしくとも、トレイは静かに。",
+    "maintainer": "メンテナー"
   },
   "sidebar": {
     "groupSystem": "システム",
@@ -2429,7 +2427,6 @@
     "syntaxCatPath": "パス・ドライブ",
     "syntaxCatExt": "ワイルドカード・拡張子",
     "syntaxCatLogic": "論理・正規表現",
-    "syntaxCatCalc": "計算・単位変換",
     "syntaxExContent1": "コード・ドキュメント・デザインデータ・CAD 内のテキストを全文検索",
     "syntaxExContent2": "指定した拡張子ファイル内のみを対象に全文検索",
     "syntaxExContent3": "指定したフォルダー配下のみに限定して全文検索",
@@ -2725,6 +2722,7 @@
     "placeholderFolderScoped": "{{folder}} 内を検索... [Backspace で全体検索]",
     "previewFileTitle": "選択中のファイルをプレビュー ({{shortcut}})",
     "previewShortcut": "プレビュー",
+    "syntaxCatCalc": "計算・単位変換",
     "badgeSetting": "設定",
     "syntaxExSettings": "set:/settings: で 85 種類以上の Windows 10/11 システム設定をオフライン起動（例: display、sound、bluetooth、wifi、proxy、startup）",
     "syntaxExCalcMath": "オフライン即時関数電卓（四則・べき乗・％・exp/ln/log2/log10/sqrt/sin/cos/pi 対応、Enter でコピー）",

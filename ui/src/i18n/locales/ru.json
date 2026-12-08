@@ -453,11 +453,8 @@
     "trayFeatureSearch": "Быстрый поиск",
     "trayFeatureTranslate": "Быстрый перевод",
     "trayFeaturePauseGesture": "Пауза / возобновление жестов",
-<<<<<<< HEAD
-    "accentFuyukawa": "Снег Фуюкава"
-=======
+    "accentFuyukawa": "Снег Фуюкава",
     "shortcutQuickFullscreenRecord": "Быстрая запись всего экрана"
->>>>>>> 2c33cb6 (feat(release-prep): 完成 v1.6.31 社区反馈 20 项问题根治与高频体验升级)
   },
   "plugins": {
     "capabilities": "Возможности модуля",
@@ -2004,7 +2001,8 @@
     "downloadFailedHint": "Не удалось автоматически загрузить обновление. Проверьте сеть или прокси и повторите попытку, либо скачайте файл вручную со страницы релиза.",
     "downloadChecksumMismatch": "Проверка контрольной суммы пакета обновления не пройдена. Повторите загрузку или скачайте установщик вручную со страницы релиза.",
     "downloadErrorDetail": "Загрузка обновления не завершена ({{reason}}). Повторите попытку или откройте страницу релиза вручную.",
-    "closingMotto": "Сложный мир — спокойный трей."
+    "closingMotto": "Сложный мир — спокойный трей.",
+    "maintainer": "Сопровождающий"
   },
   "sidebar": {
     "groupSystem": "Система",
@@ -2429,7 +2427,6 @@
     "syntaxCatPath": "Путь и диск",
     "syntaxCatExt": "Маски и типы",
     "syntaxCatLogic": "Логика и Regex",
-    "syntaxCatCalc": "Калькулятор",
     "syntaxExContent1": "Поиск текста внутри кода, документов, макетов и CAD",
     "syntaxExContent2": "Поиск содержимого в файлах указанных расширений",
     "syntaxExContent3": "Ограничить полнотекстовый поиск указанной папкой",
@@ -2725,6 +2722,7 @@
     "placeholderFolderScoped": "Поиск в {{folder}}... [Backspace для глобального поиска]",
     "previewFileTitle": "Быстрый предпросмотр выбранного файла ({{shortcut}})",
     "previewShortcut": "Просмотр",
+    "syntaxCatCalc": "Калькулятор",
     "badgeSetting": "Параметры",
     "syntaxExSettings": "Открывайте офлайн более 85 разделов параметров Windows 10/11 через set:/settings: (напр., display, sound, bluetooth, wifi, proxy, startup)",
     "syntaxExCalcMath": "Офлайн-калькулятор в реальном времени (+, -, *, /, ^, %, sqrt, exp, ln, log2, log10, sin, cos, pi; Enter копирует)",

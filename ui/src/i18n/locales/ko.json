@@ -453,11 +453,8 @@
     "trayFeatureSearch": "빠른 검색",
     "trayFeatureTranslate": "빠른 번역",
     "trayFeaturePauseGesture": "마우스 제스처 일시중지 / 재개",
-<<<<<<< HEAD
-    "accentFuyukawa": "후유카와 스노우"
-=======
+    "accentFuyukawa": "후유카와 스노우",
     "shortcutQuickFullscreenRecord": "빠른 전체 화면 녹화"
->>>>>>> 2c33cb6 (feat(release-prep): 完成 v1.6.31 社区反馈 20 项问题根治与高频体验升级)
   },
   "plugins": {
     "capabilities": "모듈 기능",
@@ -2004,7 +2001,8 @@
     "downloadFailedHint": "업데이트 자동 다운로드에 실패했습니다. 네트워크 또는 프록시 설정을 확인하고 다시 시도하거나 릴리스 페이지에서 직접 다운로드하세요.",
     "downloadChecksumMismatch": "업데이트 패키지 무결성 검증(체크섬)에 실패했습니다. 다시 다운로드하거나 릴리스 페이지에서 직접 받으세요.",
     "downloadErrorDetail": "업데이트 다운로드가 완료되지 않았습니다({{reason}}). 다시 시도하거나 릴리스 페이지를 열어 주세요.",
-    "closingMotto": "복잡한 세상, 고요한 트레이."
+    "closingMotto": "복잡한 세상, 고요한 트레이.",
+    "maintainer": "유지관리자"
   },
   "sidebar": {
     "groupSystem": "시스템",
@@ -2429,7 +2427,6 @@
     "syntaxCatPath": "경로 및 드라이브",
     "syntaxCatExt": "와일드카드 및 확장자",
     "syntaxCatLogic": "논리 및 정규식",
-    "syntaxCatCalc": "계산 및 변환",
     "syntaxExContent1": "코드, 문서, 디자인 파일 및 CAD 내부 텍스트 전문 검색",
     "syntaxExContent2": "지정한 확장자 유형의 파일 내부 본문만 검색",
     "syntaxExContent3": "지정한 디렉터리 경로 아래에서만 본문 전문 검색",
@@ -2725,6 +2722,7 @@
     "placeholderFolderScoped": "{{folder}}에서 검색... [Backspace로 전체 검색]",
     "previewFileTitle": "선택한 파일 빠른 미리보기 ({{shortcut}})",
     "previewShortcut": "미리보기",
+    "syntaxCatCalc": "계산 및 변환",
     "badgeSetting": "설정",
     "syntaxExSettings": "set:/settings: 접두사로 85개 이상의 Windows 10/11 시스템 설정을 오프라인 실행 (예: display, sound, bluetooth, wifi, proxy, startup)",
     "syntaxExCalcMath": "오프라인 즉시 공학용 계산기(사칙연산, 거듭제곱, %, exp/ln/log2/log10/sqrt/sin/cos/pi 지원, Enter로 복사)",

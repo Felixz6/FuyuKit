@@ -57,7 +57,7 @@ describe('ClipboardPage', () => {
           pinnedCount: 5,
           imageCount: 8,
           diskBytes: 1048576,
-          dataDir: 'C:\\Users\\test\\AppData\\Local\\Tools3000\\clipboard',
+          dataDir: 'C:\\Users\\test\\AppData\\Local\\FuyuKit\\clipboard',
         };
       }
       return { success: true, removed: 37 };

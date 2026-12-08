@@ -453,11 +453,8 @@
     "trayFeatureSearch": "بحث سريع",
     "trayFeatureTranslate": "ترجمة سريعة",
     "trayFeaturePauseGesture": "إيقاف / استئناف الإيماءات",
-<<<<<<< HEAD
-    "accentFuyukawa": "ثلج فويوكاوا"
-=======
+    "accentFuyukawa": "ثلج فويوكاوا",
     "shortcutQuickFullscreenRecord": "تسجيل سريع لملء الشاشة"
->>>>>>> 2c33cb6 (feat(release-prep): 完成 v1.6.31 社区反馈 20 项问题根治与高频体验升级)
   },
   "plugins": {
     "capabilities": "قدرات الوحدة",
@@ -2004,7 +2001,8 @@
     "downloadFailedHint": "فشل التنزيل التلقائي للتحديث. تحقق من إعدادات الشبكة أو الوكيل ثم أعد المحاولة، أو افتح صفحة الإصدارات للتنزيل يدوياً.",
     "downloadChecksumMismatch": "فشل التحقق من حزمة التحديث بسبب عدم تطابق المجموع الاختباري. أعد محاولة التنزيل أو احصل على المثبّت من صفحة الإصدارات.",
     "downloadErrorDetail": "لم يكتمل تنزيل التحديث ({{reason}}). انقر فوق إعادة محاولة التنزيل أو افتح صفحة الإصدارات يدوياً.",
-    "closingMotto": "عالم مزدحم، وعلبة نظام هادئة."
+    "closingMotto": "عالم مزدحم، وعلبة نظام هادئة.",
+    "maintainer": "المشرف"
   },
   "sidebar": {
     "groupSystem": "النظام",
@@ -2429,7 +2427,6 @@
     "syntaxCatPath": "المسار ومحرك الأقراص",
     "syntaxCatExt": "أحرف البدل والامتداد",
     "syntaxCatLogic": "المنطق والتعبيرات النمطية",
-    "syntaxCatCalc": "الحاسبة",
     "syntaxExContent1": "بحث في النص الكامل داخل الأكواد والمستندات والتصميمات وملفات CAD",
     "syntaxExContent2": "بحث معمّق في محتوى الملفات ذات الامتدادات المحددة",
     "syntaxExContent3": "قصر البحث في النص الكامل بدقة ضمن مسار الدليل المحدد",
@@ -2725,6 +2722,7 @@
     "placeholderFolderScoped": "البحث في {{folder}}... [Backspace للبحث في كل مكان]",
     "previewFileTitle": "معاينة QuickLook للملف المحدد ({{shortcut}})",
     "previewShortcut": "معاينة",
+    "syntaxCatCalc": "الحاسبة",
     "badgeSetting": "الإعدادات",
     "syntaxExSettings": "افتح أكثر من 85 من إعدادات نظام Windows 10/11 دون اتصال عبر set:/settings: (مثل display، sound، bluetooth، wifi، proxy، startup)",
     "syntaxExCalcMath": "حاسبة علمية فورية دون اتصال (+، -، *، /، ^، %، sqrt، exp، ln، log2، log10، sin، cos، pi؛ اضغط Enter للنسخ)",

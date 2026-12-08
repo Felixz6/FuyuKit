@@ -453,11 +453,8 @@
     "trayFeatureSearch": "全域秒搜",
     "trayFeatureTranslate": "劃詞與剪貼簿翻譯",
     "trayFeaturePauseGesture": "暫停 / 恢復滑鼠手勢",
-<<<<<<< HEAD
-    "accentFuyukawa": "冬川粉藍"
-=======
+    "accentFuyukawa": "冬川粉藍",
     "shortcutQuickFullscreenRecord": "一鍵全螢幕錄影"
->>>>>>> 2c33cb6 (feat(release-prep): 完成 v1.6.31 社区反馈 20 项问题根治与高频体验升级)
   },
   "plugins": {
     "capabilities": "模組能力",
@@ -2004,7 +2001,8 @@
     "downloadFailedHint": "自動下載更新失敗，請檢查網路連線或代理設定後重試，也可開啟發佈頁面手動下載。",
     "downloadChecksumMismatch": "更新套件完整性驗證失敗，可能因傳輸中斷或檔案損毀，請重試下載或前往發佈頁面手動取得。",
     "downloadErrorDetail": "更新下載未完成（{{reason}}），請點擊重試或開啟發佈頁面手動下載。",
-    "closingMotto": "世事紛繁，系統列清淨。"
+    "closingMotto": "世事紛繁，系統列清淨。",
+    "maintainer": "維護者"
   },
   "sidebar": {
     "groupSystem": "系統總控",
@@ -2429,7 +2427,6 @@
     "syntaxCatPath": "路徑與磁碟",
     "syntaxCatExt": "萬用副檔名",
     "syntaxCatLogic": "邏輯與正規",
-    "syntaxCatCalc": "計算與換算",
     "syntaxExContent1": "全文穿透程式碼、文件、設計稿與 CAD 內文字",
     "syntaxExContent2": "在指定副檔名類型檔案中穿透搜尋內容",
     "syntaxExContent3": "限定在指定目錄路徑下穿透檢索全文",
@@ -2725,6 +2722,7 @@
     "placeholderFolderScoped": "在 {{folder}} 中搜尋... [按退格鍵返回全磁碟]",
     "previewFileTitle": "快速預覽目前選中檔案 ({{shortcut}})",
     "previewShortcut": "預覽",
+    "syntaxCatCalc": "計算與換算",
     "badgeSetting": "系統設定",
     "syntaxExSettings": "離線直達 85+ 項 Windows 10/11 系統設定，支援 set:/settings: 前綴（如 display、sound、bluetooth、wifi、proxy、startup）",
     "syntaxExCalcMath": "離線即時科學計算（支援四則、冪次、百分比及 exp/ln/log2/log10/sqrt/sin/cos/pi，Enter 立即複製結果）",

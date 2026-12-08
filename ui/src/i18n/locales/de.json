@@ -453,11 +453,8 @@
     "trayFeatureSearch": "Schnellsuche",
     "trayFeatureTranslate": "Schnellübersetzung",
     "trayFeaturePauseGesture": "Gesten pausieren / fortsetzen",
-<<<<<<< HEAD
-    "accentFuyukawa": "Fuyukawa-Schnee"
-=======
+    "accentFuyukawa": "Fuyukawa-Schnee",
     "shortcutQuickFullscreenRecord": "Schnelle Vollbildaufnahme"
->>>>>>> 2c33cb6 (feat(release-prep): 完成 v1.6.31 社区反馈 20 项问题根治与高频体验升级)
   },
   "plugins": {
     "capabilities": "Modulfunktionen",
@@ -2004,7 +2001,8 @@
     "downloadFailedHint": "Der automatische Update-Download ist fehlgeschlagen. Prüfen Sie Ihre Netzwerk- oder Proxy-Einstellungen und versuchen Sie es erneut, oder öffnen Sie die Release-Seite für den manuellen Download.",
     "downloadChecksumMismatch": "Die Überprüfung des Update-Pakets ist aufgrund einer abweichenden Prüfsumme fehlgeschlagen. Starten Sie den Download erneut oder laden Sie das Installationsprogramm von der Release-Seite herunter.",
     "downloadErrorDetail": "Update-Download unvollständig ({{reason}}). Klicken Sie auf \"Erneut herunterladen\" oder öffnen Sie die Release-Seite manuell.",
-    "closingMotto": "Eine komplexe Welt, ein ruhiger Infobereich."
+    "closingMotto": "Eine komplexe Welt, ein ruhiger Infobereich.",
+    "maintainer": "Maintainer"
   },
   "sidebar": {
     "groupSystem": "System",
@@ -2429,7 +2427,6 @@
     "syntaxCatPath": "Pfad & Laufwerk",
     "syntaxCatExt": "Platzhalter & Erweiterung",
     "syntaxCatLogic": "Logik & Regex",
-    "syntaxCatCalc": "Rechner",
     "syntaxExContent1": "Volltextsuche in Code, Dokumenten, Entwürfen und CAD-Dateien",
     "syntaxExContent2": "Inhalte in Dateien mit bestimmten Erweiterungen durchsuchen",
     "syntaxExContent3": "Volltextsuche strikt auf den angegebenen Verzeichnispfad beschränken",
@@ -2725,6 +2722,7 @@
     "placeholderFolderScoped": "In {{folder}} suchen... [Rücktaste für globale Suche]",
     "previewFileTitle": "Ausgewählte Datei mit QuickLook vorschauen ({{shortcut}})",
     "previewShortcut": "Vorschau",
+    "syntaxCatCalc": "Rechner",
     "badgeSetting": "Einstellungen",
     "syntaxExSettings": "Über 85 Windows 10/11-Systemeinstellungen offline mit set:/settings: öffnen (z. B. display, sound, bluetooth, wifi, proxy, startup)",
     "syntaxExCalcMath": "Offline-Sofortrechner mit wissenschaftlichen Funktionen (+, -, *, /, ^, %, sqrt, exp, ln, log2, log10, sin, cos, pi; Enter kopiert)",

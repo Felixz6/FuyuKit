@@ -53,7 +53,7 @@ features = [
 opt-level = "z"
 lto = true
 codegen-units = 1
-# 关键安全铁律：cdylib 运行在 Tools3000.exe 主进程内，必须使用 unwind 并在 FFI 边界全量 catch_unwind，
+# 关键安全铁律：cdylib 运行在 FuyuKit.exe 主进程内，必须使用 unwind 并在 FFI 边界全量 catch_unwind，
 # 严禁使用 panic = "abort" 导致界面边界异常拉垮整个主程序。
 panic = "unwind"
 strip = true

@@ -2916,7 +2916,7 @@ fn ensure_slint_thread() -> bool {
                 return;
             }
             // 立即注销 winit 0.30 在 EventLoop::new 时注册的鼠标/键盘 Raw Input 监听，
-            // 杜绝同进程 Raw Input 污染宿主 Tools3000.exe 的全局 WH_KEYBOARD_LL 钩子。
+            // 杜绝同进程 Raw Input 污染宿主 FuyuKit.exe 的全局 WH_KEYBOARD_LL 钩子。
             let _ = win32_host::unregister_winit_raw_input_devices();
 
             // 方案 2B 异步预解码 + 首次冷建窗有界收敛：不阻塞 Slint 线程就绪屏障，

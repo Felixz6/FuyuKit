@@ -453,11 +453,8 @@
     "trayFeatureSearch": "Quick Search",
     "trayFeatureTranslate": "Quick Translate",
     "trayFeaturePauseGesture": "Pause / Resume Gestures",
-<<<<<<< HEAD
-    "accentFuyukawa": "Fuyukawa Snow"
-=======
+    "accentFuyukawa": "Fuyukawa Snow",
     "shortcutQuickFullscreenRecord": "Quick Fullscreen Record"
->>>>>>> 2c33cb6 (feat(release-prep): 完成 v1.6.31 社区反馈 20 项问题根治与高频体验升级)
   },
   "plugins": {
     "capabilities": "Module capabilities",
@@ -2004,7 +2001,8 @@
     "downloadFailedHint": "Automatic update download failed. Check your network or proxy settings and retry, or open the release page to download manually.",
     "downloadChecksumMismatch": "Update package verification failed due to a checksum mismatch. Retry the download or grab the installer from the release page.",
     "downloadErrorDetail": "Update download did not complete ({{reason}}). Click Retry Download or open the release page manually.",
-    "closingMotto": "A complex world, a calm tray."
+    "closingMotto": "A complex world, a calm tray.",
+    "maintainer": "Maintainer"
   },
   "sidebar": {
     "groupSystem": "System",
@@ -2429,7 +2427,6 @@
     "syntaxCatPath": "Path & Drive",
     "syntaxCatExt": "Wildcard & Extension",
     "syntaxCatLogic": "Logic & Regex",
-    "syntaxCatCalc": "Calculator",
     "syntaxExContent1": "Full-text search inside code, documents, designs, and CAD",
     "syntaxExContent2": "Penetrate search in files of specified extension types",
     "syntaxExContent3": "Limit full-text search strictly under directory path",
@@ -2725,6 +2722,7 @@
     "placeholderFolderScoped": "Search in {{folder}}... [Backspace to search everywhere]",
     "previewFileTitle": "QuickLook preview selected file ({{shortcut}})",
     "previewShortcut": "Preview",
+    "syntaxCatCalc": "Calculator",
     "badgeSetting": "Settings",
     "syntaxExSettings": "Open 85+ Windows 10/11 System Settings offline with set:/settings: (e.g. display, sound, bluetooth, wifi, proxy, startup)",
     "syntaxExCalcMath": "Offline instant scientific calculator (supports +, -, *, /, ^, %, sqrt, exp, ln, log2, log10, sin, cos, pi; Enter copies result)",

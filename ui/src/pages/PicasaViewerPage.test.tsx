@@ -41,7 +41,7 @@ describe('PicasaViewerPage', () => {
     const initialStatus = {
       enabled: false,
       installed: true,
-      exePath: 'C:\\Program Files\\Tools3000\\Tools3000_Picasa_Viewer.exe',
+      exePath: 'C:\\Program Files\\Tools3000\\FuyuKit_Picasa_Viewer.exe',
       registeredExtensions: [],
       registeredCount: 0,
       supportedExtensions: ['jpg', 'png', 'webp'],
@@ -99,7 +99,7 @@ describe('PicasaViewerPage', () => {
     const lockedStatus = {
       enabled: true,
       installed: true,
-      exePath: 'C:\\Program Files\\Tools3000\\Tools3000_Picasa_Viewer.exe',
+      exePath: 'C:\\Program Files\\Tools3000\\FuyuKit_Picasa_Viewer.exe',
       registeredExtensions: ['jpg', 'png'],
       registeredCount: 41,
       effectiveDefaultExtensions: ['tga'],
@@ -151,7 +151,7 @@ describe('PicasaViewerPage', () => {
     const initialStatus = {
       enabled: true,
       installed: true,
-      exePath: 'C:\\Program Files\\Tools3000\\Tools3000_Picasa_Viewer.exe',
+      exePath: 'C:\\Program Files\\Tools3000\\FuyuKit_Picasa_Viewer.exe',
       registeredExtensions: ['jpg', 'png'],
       registeredCount: 2,
       supportedExtensions: ['jpg', 'png'],
@@ -190,7 +190,7 @@ describe('PicasaViewerPage', () => {
     const initialStatus = {
       enabled: true,
       installed: true,
-      exePath: 'C:\\Program Files\\Tools3000\\Tools3000_Picasa_Viewer.exe',
+      exePath: 'C:\\Program Files\\Tools3000\\FuyuKit_Picasa_Viewer.exe',
       registeredExtensions: ['jpg', 'png'],
       registeredCount: 2,
       supportedExtensions: ['jpg', 'png'],

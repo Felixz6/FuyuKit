@@ -225,7 +225,7 @@ pub(crate) fn build_winit_raw_input_remove_devices() -> [RAWINPUTDEVICE; 2] {
 }
 
 /// 彻底移除 winit 0.30 在 EventLoop::new 时自动注册的同进程鼠标/键盘 Raw Input 监听，
-/// 杜绝其在 Win10/Win11 上干扰同进程宿主 Tools3000.exe 的全局 WH_KEYBOARD_LL 钩子管线。
+/// 杜绝其在 Win10/Win11 上干扰同进程宿主 FuyuKit.exe 的全局 WH_KEYBOARD_LL 钩子管线。
 pub fn unregister_winit_raw_input_devices() -> bool {
     let devices = build_winit_raw_input_remove_devices();
     unsafe {

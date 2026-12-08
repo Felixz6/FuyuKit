@@ -453,11 +453,8 @@
     "trayFeatureSearch": "Szybkie wyszukiwanie",
     "trayFeatureTranslate": "Szybkie tłumaczenie",
     "trayFeaturePauseGesture": "Wstrzymaj / Wznów gesty",
-<<<<<<< HEAD
-    "accentFuyukawa": "Śnieg Fuyukawa"
-=======
+    "accentFuyukawa": "Śnieg Fuyukawa",
     "shortcutQuickFullscreenRecord": "Szybkie nagrywanie pełnego ekranu"
->>>>>>> 2c33cb6 (feat(release-prep): 完成 v1.6.31 社区反馈 20 项问题根治与高频体验升级)
   },
   "plugins": {
     "capabilities": "Możliwości modułu",
@@ -2004,7 +2001,8 @@
     "downloadFailedHint": "Automatyczne pobieranie aktualizacji nie powiodło się. Sprawdź połączenie sieciowe lub ustawienia proxy i spróbuj ponownie albo otwórz stronę wydania, aby pobrać ręcznie.",
     "downloadChecksumMismatch": "Weryfikacja pakietu aktualizacji nie powiodła się z powodu niezgodności sumy kontrolnej. Ponów pobieranie lub pobierz instalator ze strony wydania.",
     "downloadErrorDetail": "Pobieranie aktualizacji nie zostało ukończone ({{reason}}). Kliknij Ponów pobieranie lub otwórz stronę wydania ręcznie.",
-    "closingMotto": "Złożony świat, spokojny zasobnik."
+    "closingMotto": "Złożony świat, spokojny zasobnik.",
+    "maintainer": "Opiekun projektu"
   },
   "sidebar": {
     "groupSystem": "System",
@@ -2429,7 +2427,6 @@
     "syntaxCatPath": "Ścieżka i dysk",
     "syntaxCatExt": "Symbole i rozszerzenia",
     "syntaxCatLogic": "Logika i regex",
-    "syntaxCatCalc": "Kalkulator",
     "syntaxExContent1": "Wyszukiwanie pełnotekstowe w kodzie, dokumentach, projektach i CAD",
     "syntaxExContent2": "Przeszukuj zawartość plików określonych rozszerzeń",
     "syntaxExContent3": "Ogranicz wyszukiwanie pełnotekstowe ściśle do ścieżki katalogu",
@@ -2725,6 +2722,7 @@
     "placeholderFolderScoped": "Szukaj w {{folder}}... [Backspace, aby szukać wszędzie]",
     "previewFileTitle": "Podgląd QuickLook zaznaczonego pliku ({{shortcut}})",
     "previewShortcut": "Podgląd",
+    "syntaxCatCalc": "Kalkulator",
     "badgeSetting": "Ustawienia",
     "syntaxExSettings": "Otwieraj offline ponad 85 ustawień systemu Windows 10/11 przez set:/settings: (np. display, sound, bluetooth, wifi, proxy, startup)",
     "syntaxExCalcMath": "Natychmiastowy kalkulator naukowy offline (+, -, *, /, ^, %, sqrt, exp, ln, log2, log10, sin, cos, pi; Enter kopiuje)",

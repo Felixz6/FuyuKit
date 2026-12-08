@@ -13,18 +13,10 @@ import {
   MemoryStick,
   ChevronDown,
   ScrollText,
-  Compass,
-  Sparkles,
-  Users,
-  SlidersHorizontal,
-  BarChart3,
-  BookOpen,
-  Activity,
   AlertCircle,
 } from 'lucide-react';
 import type { NavId } from '../config/routes';
 import { bridgeRequest, useBridgeEvent, openExternalUrl } from '../hooks/useBridge';
-import { buildPublicSiteUrl } from '../utils/siteLinks';
 import { toast } from 'sonner';
 import './AboutPage.css';
 
@@ -260,27 +252,9 @@ export const AboutPage: FC<AboutPageProps> = ({ onNavigate, onOpenChangelog }) =
 
   const openReleasePage = async () => {
     const url = updateResult?.releaseUrl;
-    if (!url || !url.toLowerCase().startsWith('https://github.com/yuan278501381/tools3000/')) return;
+    if (!url || !url.toLowerCase().startsWith('https://github.com/felixz6/fuyukit/')) return;
     const success = await openExternalUrl(url);
     if (!success) toast.error(t('about.openReleaseFailed'));
-  };
-
-  const openCompareHub = async () => {
-    const url = buildPublicSiteUrl('compare.html', {
-      resolvedI18nLang: i18n.resolvedLanguage ?? i18n.language,
-    });
-    const success = await openExternalUrl(url);
-    if (!success) toast.error(t('about.openCompareFailed'));
-  };
-
-  const openPublicStats = async () => {
-    const url = buildPublicSiteUrl('stats.html', {
-      resolvedI18nLang: i18n.resolvedLanguage ?? i18n.language,
-    });
-    const success = await openExternalUrl(url);
-    if (!success) {
-      toast.error(t('about.openPublicStatsFailed', 'Unable to open the public stats page'));
-    }
   };
 
   const hasDownloadError = Boolean(
@@ -501,6 +475,24 @@ export const AboutPage: FC<AboutPageProps> = ({ onNavigate, onOpenChangelog }) =
             </a>
           </div>
           <div className="about-meta-item">
+            <User size={13} className="about-meta-icon" />
+            <span className="about-meta-label">{t('about.maintainer', 'Maintainer')}:</span>
+            <a
+              href="https://github.com/Felixz6"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="about-meta-link"
+              onClick={(e) => {
+                e.preventDefault();
+                void openExternalUrl('https://github.com/Felixz6');
+              }}
+            >
+              <strong className="about-meta-val">Felixz6</strong>
+              <span className="about-meta-handle">(@Felixz6)</span>
+              <ExternalLink size={11} className="about-meta-ext" />
+            </a>
+          </div>
+          <div className="about-meta-item">
             <GitBranch size={13} className="about-meta-icon" />
             <span className="about-meta-label">{t('about.repository')}:</span>
             <a
@@ -538,136 +530,6 @@ export const AboutPage: FC<AboutPageProps> = ({ onNavigate, onOpenChangelog }) =
           </div>
         </div>
       </section>
-
-      {/* ── 产品缘起与社区共创理念（三张横向理念卡 + 可折叠作者自述） ── */}
-      <SettingGroup title={t('about.storySectionTitle')} icon={<Compass size={20} strokeWidth={2.5} />}>
-        <div className="about-story-card">
-          <div className="about-pillars">
-            <article className="about-pillar-item">
-              <div className="about-pillar-item__head">
-                <span className="about-pillar-item__icon" aria-hidden="true">
-                  <Sparkles size={15} strokeWidth={2.2} />
-                </span>
-                <h3 className="about-pillar-item__title">{t('about.pillarOriginTitle')}</h3>
-              </div>
-              <p className="about-pillar-item__desc">{t('about.pillarOriginDesc')}</p>
-            </article>
-
-            <article className="about-pillar-item">
-              <div className="about-pillar-item__head">
-                <span className="about-pillar-item__icon" aria-hidden="true">
-                  <Users size={15} strokeWidth={2.2} />
-                </span>
-                <h3 className="about-pillar-item__title">{t('about.pillarCommunityTitle')}</h3>
-              </div>
-              <p className="about-pillar-item__desc">{t('about.pillarCommunityDesc')}</p>
-            </article>
-
-            <article className="about-pillar-item">
-              <div className="about-pillar-item__head">
-                <span className="about-pillar-item__icon" aria-hidden="true">
-                  <SlidersHorizontal size={15} strokeWidth={2.2} />
-                </span>
-                <h3 className="about-pillar-item__title">{t('about.pillarRestraintTitle')}</h3>
-              </div>
-              <p className="about-pillar-item__desc">{t('about.pillarRestraintDesc')}</p>
-            </article>
-          </div>
-
-          <details className="about-story-details">
-            <summary className="about-story-details__summary">
-              <span className="about-story-details__summary-left">
-                <BookOpen size={15} strokeWidth={2.1} className="about-story-details__icon" aria-hidden="true" />
-                <span className="about-story-details__summary-text">{t('about.storyDrawerSummary')}</span>
-              </span>
-              <ChevronDown size={16} strokeWidth={2} className="about-tech-details__chevron" aria-hidden="true" />
-            </summary>
-            <div className="about-story-details__body">
-              <p>{t('about.storyParaOrigin')}</p>
-              <p>{t('about.storyParaCommunity')}</p>
-              <p>{t('about.storyParaAudience')}</p>
-              <p className="about-story-details__callout">{t('about.storyParaNameAndInvite')}</p>
-            </div>
-          </details>
-        </div>
-      </SettingGroup>
-
-      {/* ── 官网透明双卡（功能边界与实机内存实测 × 公开实时统计与零隐私看板） ── */}
-      <div className="about-portal-shell">
-        <div className="about-portal-grid">
-          <section className="about-portal-card about-compare-card" aria-label={t('about.compareTitle')}>
-            <div className="about-portal-card__main">
-              <div className="about-portal-card__head">
-                <span className="about-portal-card__icon" aria-hidden="true">
-                  <BarChart3 size={17} strokeWidth={2.2} />
-                </span>
-                <h3 className="about-portal-card__title">{t('about.compareTitle')}</h3>
-              </div>
-              <p className="about-portal-card__desc">{t('about.compareDesc')}</p>
-              <div className="about-portal-card__pills">
-                <span className="about-portal-pill">{t('about.compareStatRam')}</span>
-                <span className="about-portal-pill">{t('about.compareStatIsolated')}</span>
-                <span className="about-portal-pill">{t('about.compareStatHonest')}</span>
-              </div>
-            </div>
-            <div className="about-portal-card__action">
-              <Button
-                variant="primary"
-                size="sm"
-                data-testid="about-open-compare"
-                onClick={() => void openCompareHub()}
-              >
-                <span>{t('about.compareOpenBtn')}</span>
-                <ExternalLink size={13} aria-hidden="true" />
-              </Button>
-            </div>
-          </section>
-
-          <section
-            className="about-portal-card about-stats-card"
-            aria-label={t('about.publicStatsTitle', 'Public Live Stats & Zero-Privacy Board')}
-          >
-            <div className="about-portal-card__main">
-              <div className="about-portal-card__head">
-                <span className="about-portal-card__icon" aria-hidden="true">
-                  <Activity size={17} strokeWidth={2.2} />
-                </span>
-                <h3 className="about-portal-card__title">
-                  {t('about.publicStatsTitle', 'Public Live Stats & Zero-Privacy Board')}
-                </h3>
-              </div>
-              <p className="about-portal-card__desc">
-                {t(
-                  'about.publicStatsDesc',
-                  'Live public breakdown of global versions, OS environments, and module adoption — aggregated strictly from 3 decoupled identifier-free requests, open-source and packet-verifiable.',
-                )}
-              </p>
-              <div className="about-portal-card__pills">
-                <span className="about-portal-pill">
-                  {t('about.publicStatsPillNoDeviceId', 'Zero Device IDs')}
-                </span>
-                <span className="about-portal-pill">
-                  {t('about.publicStatsPillNoIpLog', 'Zero IP Logs')}
-                </span>
-                <span className="about-portal-pill">
-                  {t('about.publicStatsPillAuditable', 'Packet-Auditable')}
-                </span>
-              </div>
-            </div>
-            <div className="about-portal-card__action">
-              <Button
-                variant="primary"
-                size="sm"
-                data-testid="about-open-public-stats"
-                onClick={() => void openPublicStats()}
-              >
-                <span>{t('about.publicStatsOpenBtn', 'View Public Stats')}</span>
-                <ExternalLink size={13} aria-hidden="true" />
-              </Button>
-            </div>
-          </section>
-        </div>
-      </div>
 
       {/* ── 可折叠技术栈与开源组件矩阵（默认收起，保持首屏清爽） ── */}
       <SettingGroup title={t('about.techStack')} icon={<Layers size={20} strokeWidth={2.5} />}>
@@ -715,7 +577,7 @@ export const AboutPage: FC<AboutPageProps> = ({ onNavigate, onOpenChangelog }) =
           >
             <strong>Yy1 (GitHub yuan278501381)</strong>
           </a>{' '}
-          & Tools3000 Contributors.
+          & FuyuKit Contributors.
         </p>
         <p className="about-footer-sub">
           Licensed under the{' '}
@@ -732,35 +594,6 @@ export const AboutPage: FC<AboutPageProps> = ({ onNavigate, onOpenChangelog }) =
             <strong>GPL-3.0 License</strong>
           </a>
           . Designed with passion for extreme productivity.
-        </p>
-        <p className="about-footer-sub">
-          Free code signing provided by{' '}
-          <a
-            href="https://signpath.io/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="about-footer-link"
-            onClick={(e) => {
-              e.preventDefault();
-              void openExternalUrl('https://signpath.io/');
-            }}
-          >
-            <strong>SignPath.io</strong>
-          </a>
-          , certificate by{' '}
-          <a
-            href="https://signpath.org/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="about-footer-link"
-            onClick={(e) => {
-              e.preventDefault();
-              void openExternalUrl('https://signpath.org/');
-            }}
-          >
-            <strong>SignPath Foundation</strong>
-          </a>
-          .
         </p>
       </div>
     </div>

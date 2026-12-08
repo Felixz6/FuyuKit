@@ -453,11 +453,8 @@
     "trayFeatureSearch": "Búsqueda rápida",
     "trayFeatureTranslate": "Traducción rápida",
     "trayFeaturePauseGesture": "Pausar / Reanudar gestos",
-<<<<<<< HEAD
-    "accentFuyukawa": "Nieve Fuyukawa"
-=======
+    "accentFuyukawa": "Nieve Fuyukawa",
     "shortcutQuickFullscreenRecord": "Grabación rápida en pantalla completa"
->>>>>>> 2c33cb6 (feat(release-prep): 完成 v1.6.31 社区反馈 20 项问题根治与高频体验升级)
   },
   "plugins": {
     "capabilities": "Capacidades del módulo",
@@ -2004,7 +2001,8 @@
     "downloadFailedHint": "Error al descargar la actualización automáticamente. Comprueba tu red o proxy e inténtalo de nuevo, o abre la página de lanzamientos para descargarla manualmente.",
     "downloadChecksumMismatch": "La verificación de integridad del paquete de actualización falló. Reintenta la descarga o descarga el instalador manualmente desde la página de lanzamientos.",
     "downloadErrorDetail": "La descarga de la actualización no se completó ({{reason}}). Haz clic en Reintentar descarga o abre la página de lanzamientos manualmente.",
-    "closingMotto": "Un mundo complejo, una bandeja en calma."
+    "closingMotto": "Un mundo complejo, una bandeja en calma.",
+    "maintainer": "Mantenedor"
   },
   "sidebar": {
     "groupSystem": "Sistema",
@@ -2429,7 +2427,6 @@
     "syntaxCatPath": "Ruta y unidad",
     "syntaxCatExt": "Comodín y extensión",
     "syntaxCatLogic": "Lógica y Regex",
-    "syntaxCatCalc": "Calculadora",
     "syntaxExContent1": "Búsqueda de texto completo dentro de código, documentos, diseños y CAD",
     "syntaxExContent2": "Buscar contenido solo en archivos con extensiones específicas",
     "syntaxExContent3": "Limitar la búsqueda de texto completo a una carpeta concreta",
@@ -2725,6 +2722,7 @@
     "placeholderFolderScoped": "Buscar en {{folder}}... [Retroceso para búsqueda global]",
     "previewFileTitle": "Vista previa rápida del archivo seleccionado ({{shortcut}})",
     "previewShortcut": "Vista previa",
+    "syntaxCatCalc": "Calculadora",
     "badgeSetting": "Configuración",
     "syntaxExSettings": "Abre sin conexión más de 85 ajustes del sistema de Windows 10/11 con set:/settings: (p. ej., display, sound, bluetooth, wifi, proxy, startup)",
     "syntaxExCalcMath": "Calculadora científica instantánea sin conexión (+, -, *, /, ^, %, sqrt, exp, ln, log2, log10, sin, cos, pi; Enter copia)",

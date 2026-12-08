@@ -453,11 +453,8 @@
     "trayFeatureSearch": "Busca Rápida",
     "trayFeatureTranslate": "Tradução Rápida",
     "trayFeaturePauseGesture": "Pausar / Retomar Gestos",
-<<<<<<< HEAD
-    "accentFuyukawa": "Neve Fuyukawa"
-=======
+    "accentFuyukawa": "Neve Fuyukawa",
     "shortcutQuickFullscreenRecord": "Gravação rápida em tela cheia"
->>>>>>> 2c33cb6 (feat(release-prep): 完成 v1.6.31 社区反馈 20 项问题根治与高频体验升级)
   },
   "plugins": {
     "capabilities": "Recursos do módulo",
@@ -2004,7 +2001,8 @@
     "downloadFailedHint": "Falha no download automático da atualização. Verifique sua rede ou proxy e tente novamente, ou abra a página de lançamento para baixar manualmente.",
     "downloadChecksumMismatch": "Falha na verificação de integridade do pacote de atualização. Tente baixar novamente ou obtenha o instalador na página de lançamento.",
     "downloadErrorDetail": "O download da atualização não foi concluído ({{reason}}). Clique em Tentar novamente ou abra a página de lançamento manualmente.",
-    "closingMotto": "Um mundo complexo, uma bandeja serena."
+    "closingMotto": "Um mundo complexo, uma bandeja serena.",
+    "maintainer": "Mantenedor"
   },
   "sidebar": {
     "groupSystem": "Sistema",
@@ -2429,7 +2427,6 @@
     "syntaxCatPath": "Caminho e unidade",
     "syntaxCatExt": "Curinga e extensão",
     "syntaxCatLogic": "Lógica e regex",
-    "syntaxCatCalc": "Calculadora",
     "syntaxExContent1": "Pesquisa texto completo dentro de código, documentos, designs e CAD",
     "syntaxExContent2": "Pesquisa conteúdo apenas em arquivos de extensões especificadas",
     "syntaxExContent3": "Limita a pesquisa de texto completo a um caminho de pasta específico",
@@ -2725,6 +2722,7 @@
     "placeholderFolderScoped": "Pesquisar em {{folder}}... [Backspace para busca global]",
     "previewFileTitle": "Pré-visualizar arquivo selecionado ({{shortcut}})",
     "previewShortcut": "Pré-visualizar",
+    "syntaxCatCalc": "Calculadora",
     "badgeSetting": "Configurações",
     "syntaxExSettings": "Abra offline mais de 85 configurações do Windows 10/11 com set:/settings: (ex.: display, sound, bluetooth, wifi, proxy, startup)",
     "syntaxExCalcMath": "Calculadora científica instantânea offline (+, -, *, /, ^, %, sqrt, exp, ln, log2, log10, sin, cos, pi; Enter copia)",

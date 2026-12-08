@@ -59,7 +59,7 @@ const PREFS_REG_ROOT: &str = "Software\\Tools3000\\PicasaViewer\\Preferences";
 const PREF_DEFAULT_ZOOM_KEY: &str = "DefaultZoomMode";
 const PREF_DEFAULT_WINDOW_MODE_KEY: &str = "DefaultWindowMode";
 const PREF_SAVED_WINDOW_RECT_KEY: &str = "SavedWindowRect";
-const TOOLS3000_HOST_EXE_NAME: &str = "Tools3000.exe";
+const TOOLS3000_HOST_EXE_NAME: &str = "FuyuKit.exe";
 const CREATE_NO_WINDOW_FLAG: u32 = 0x0800_0000;
 
 /// 读取用户持久化的默认打开缩放策略（独立存于 HKCU Preferences，取消文件关联绝不误删）
@@ -139,7 +139,7 @@ pub fn save_window_rect(rc: RECT) -> Result<(), String> {
     )
 }
 
-/// 定位看图器同目录下的 Tools3000.exe 主程序路径（仅同目录解析，防路径劫持）
+/// 定位看图器同目录下的 FuyuKit.exe 主程序路径（仅同目录解析，防路径劫持）
 pub fn resolve_sibling_tools3000_exe() -> Option<PathBuf> {
     let cur = std::env::current_exe().ok()?;
     let dir = cur.parent()?;
@@ -151,10 +151,10 @@ pub fn resolve_sibling_tools3000_exe() -> Option<PathBuf> {
     }
 }
 
-/// 联动同目录 `Tools3000.exe --pin-image "<abs_path>"` 将当前图片一键悬浮贴图到屏幕
+/// 联动同目录 `FuyuKit.exe --pin-image "<abs_path>"` 将当前图片一键悬浮贴图到屏幕
 pub fn pin_image_via_tools3000(image_path: &Path) -> Result<(), String> {
     let exe = resolve_sibling_tools3000_exe()
-        .ok_or_else(|| "Tools3000.exe not found".to_string())?;
+        .ok_or_else(|| "FuyuKit.exe not found".to_string())?;
     let abs = normalize_full_path(image_path);
     Command::new(exe)
         .arg("--pin-image")
@@ -165,10 +165,10 @@ pub fn pin_image_via_tools3000(image_path: &Path) -> Result<(), String> {
         .map_err(|e| format!("{e}"))
 }
 
-/// 联动同目录 `Tools3000.exe --open-settings picasa_viewer` 打开 Tools3000 主程序看图设置页
+/// 联动同目录 `FuyuKit.exe --open-settings picasa_viewer` 打开 Tools3000 主程序看图设置页
 pub fn open_viewer_settings_in_tools3000() -> Result<(), String> {
     let exe = resolve_sibling_tools3000_exe()
-        .ok_or_else(|| "Tools3000.exe not found".to_string())?;
+        .ok_or_else(|| "FuyuKit.exe not found".to_string())?;
     Command::new(exe)
         .arg("--open-settings")
         .arg("picasa_viewer")

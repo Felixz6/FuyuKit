@@ -453,11 +453,8 @@
     "trayFeatureSearch": "Pencarian Cepat",
     "trayFeatureTranslate": "Terjemahan Cepat",
     "trayFeaturePauseGesture": "Jeda / Lanjutkan Gestur",
-<<<<<<< HEAD
-    "accentFuyukawa": "Salju Fuyukawa"
-=======
+    "accentFuyukawa": "Salju Fuyukawa",
     "shortcutQuickFullscreenRecord": "Rekam Layar Penuh Cepat"
->>>>>>> 2c33cb6 (feat(release-prep): 完成 v1.6.31 社区反馈 20 项问题根治与高频体验升级)
   },
   "plugins": {
     "capabilities": "Kemampuan modul",
@@ -2004,7 +2001,8 @@
     "downloadFailedHint": "Pengunduhan pembaruan otomatis gagal. Periksa pengaturan jaringan atau proksi Anda lalu coba lagi, atau buka halaman rilis untuk mengunduh secara manual.",
     "downloadChecksumMismatch": "Verifikasi paket pembaruan gagal karena ketidakcocokan checksum. Coba unduh lagi atau ambil penginstal dari halaman rilis.",
     "downloadErrorDetail": "Pengunduhan pembaruan tidak selesai ({{reason}}). Klik Coba Unduh Lagi atau buka halaman rilis secara manual.",
-    "closingMotto": "Dunia yang kompleks, baki yang tenang."
+    "closingMotto": "Dunia yang kompleks, baki yang tenang.",
+    "maintainer": "Pemelihara"
   },
   "sidebar": {
     "groupSystem": "Sistem",
@@ -2429,7 +2427,6 @@
     "syntaxCatPath": "Jalur & Drive",
     "syntaxCatExt": "Wildcard & Ekstensi",
     "syntaxCatLogic": "Logika & Regex",
-    "syntaxCatCalc": "Kalkulator",
     "syntaxExContent1": "Pencarian teks lengkap di dalam kode, dokumen, desain, dan CAD",
     "syntaxExContent2": "Cari konten secara mendalam dalam file dengan tipe ekstensi tertentu",
     "syntaxExContent3": "Batasi pencarian teks lengkap hanya di bawah jalur direktori",
@@ -2725,6 +2722,7 @@
     "placeholderFolderScoped": "Cari di {{folder}}... [Backspace untuk cari di semua]",
     "previewFileTitle": "Pratinjau QuickLook berkas terpilih ({{shortcut}})",
     "previewShortcut": "Pratinjau",
+    "syntaxCatCalc": "Kalkulator",
     "badgeSetting": "Pengaturan",
     "syntaxExSettings": "Buka 85+ Pengaturan Sistem Windows 10/11 secara luring dengan set:/settings: (mis. display, sound, bluetooth, wifi, proxy, startup)",
     "syntaxExCalcMath": "Kalkulator ilmiah instan offline (+, -, *, /, ^, %, sqrt, exp, ln, log2, log10, sin, cos, pi; Enter untuk salin)",

@@ -453,11 +453,8 @@
     "trayFeatureSearch": "Ricerca rapida",
     "trayFeatureTranslate": "Traduzione rapida",
     "trayFeaturePauseGesture": "Metti in pausa / Riprendi gesti",
-<<<<<<< HEAD
-    "accentFuyukawa": "Neve Fuyukawa"
-=======
+    "accentFuyukawa": "Neve Fuyukawa",
     "shortcutQuickFullscreenRecord": "Registrazione rapida schermo intero"
->>>>>>> 2c33cb6 (feat(release-prep): 完成 v1.6.31 社区反馈 20 项问题根治与高频体验升级)
   },
   "plugins": {
     "capabilities": "Funzionalità del modulo",
@@ -2004,7 +2001,8 @@
     "downloadFailedHint": "Download automatico dell'aggiornamento non riuscito. Controlla rete o proxy e riprova, oppure apri la pagina di rilascio per scaricare manualmente.",
     "downloadChecksumMismatch": "Verifica del pacchetto di aggiornamento non riuscita per mancata corrispondenza del checksum. Riprova il download o scarica il programma di installazione dalla pagina di rilascio.",
     "downloadErrorDetail": "Download dell'aggiornamento non completato ({{reason}}). Clicca Riprova download o apri manualmente la pagina di rilascio.",
-    "closingMotto": "Un mondo complesso, una tray essenziale."
+    "closingMotto": "Un mondo complesso, una tray essenziale.",
+    "maintainer": "Manutentore"
   },
   "sidebar": {
     "groupSystem": "Sistema",
@@ -2429,7 +2427,6 @@
     "syntaxCatPath": "Percorso e unità",
     "syntaxCatExt": "Jolly ed estensioni",
     "syntaxCatLogic": "Logica e Regex",
-    "syntaxCatCalc": "Calcolatrice",
     "syntaxExContent1": "Ricerca full-text in codice, documenti, progetti e CAD",
     "syntaxExContent2": "Cerca nel contenuto dei file con le estensioni specificate",
     "syntaxExContent3": "Limita la ricerca full-text esclusivamente al percorso directory specificato",
@@ -2725,6 +2722,7 @@
     "placeholderFolderScoped": "Cerca in {{folder}}... [Backspace per cercare ovunque]",
     "previewFileTitle": "Anteprima QuickLook del file selezionato ({{shortcut}})",
     "previewShortcut": "Anteprima",
+    "syntaxCatCalc": "Calcolatrice",
     "badgeSetting": "Impostazioni",
     "syntaxExSettings": "Apri offline oltre 85 impostazioni di sistema Windows 10/11 con set:/settings: (es. display, sound, bluetooth, wifi, proxy, startup)",
     "syntaxExCalcMath": "Calcolatrice scientifica istantanea offline (+, -, *, /, ^, %, sqrt, exp, ln, log2, log10, sin, cos, pi; Invio copia)",

@@ -453,11 +453,8 @@
     "trayFeatureSearch": "Hızlı Arama",
     "trayFeatureTranslate": "Hızlı Çeviri",
     "trayFeaturePauseGesture": "Hareketleri Duraklat / Devam Ettir",
-<<<<<<< HEAD
-    "accentFuyukawa": "Fuyukawa Karı"
-=======
+    "accentFuyukawa": "Fuyukawa Karı",
     "shortcutQuickFullscreenRecord": "Hızlı Tam Ekran Kaydı"
->>>>>>> 2c33cb6 (feat(release-prep): 完成 v1.6.31 社区反馈 20 项问题根治与高频体验升级)
   },
   "plugins": {
     "capabilities": "Modül yetenekleri",
@@ -2004,7 +2001,8 @@
     "downloadFailedHint": "Otomatik güncelleme indirmesi başarısız oldu. Ağ veya proxy ayarlarınızı denetleyip yeniden deneyin ya da el ile indirmek için sürüm sayfasını açın.",
     "downloadChecksumMismatch": "Sağlama toplamı uyuşmazlığı nedeniyle güncelleme paketi doğrulaması başarısız oldu. İndirmeyi yeniden deneyin veya yükleyiciyi sürüm sayfasından alın.",
     "downloadErrorDetail": "Güncelleme indirmesi tamamlanamadı ({{reason}}). İndirmeyi Yeniden Dene'ye tıklayın veya sürüm sayfasını el ile açın.",
-    "closingMotto": "Karmaşık bir dünya, sakin bir sistem tepsisi."
+    "closingMotto": "Karmaşık bir dünya, sakin bir sistem tepsisi.",
+    "maintainer": "Bakımcı"
   },
   "sidebar": {
     "groupSystem": "Sistem",
@@ -2429,7 +2427,6 @@
     "syntaxCatPath": "Yol ve Sürücü",
     "syntaxCatExt": "Joker ve Uzantı",
     "syntaxCatLogic": "Mantık ve Regex",
-    "syntaxCatCalc": "Hesap Makinesi",
     "syntaxExContent1": "Kod, belge, tasarım ve CAD dosyalarında tam metin arama",
     "syntaxExContent2": "Belirtilen uzantı türlerindeki dosyaların içinde arama yapın",
     "syntaxExContent3": "Tam metin aramasını yalnızca belirtilen dizin yoluyla sınırla",
@@ -2725,6 +2722,7 @@
     "placeholderFolderScoped": "{{folder}} içinde ara... [Her yerde aramak için Backspace]",
     "previewFileTitle": "Seçili dosyayı QuickLook ile önizle ({{shortcut}})",
     "previewShortcut": "Önizle",
+    "syntaxCatCalc": "Hesap Makinesi",
     "badgeSetting": "Ayarlar",
     "syntaxExSettings": "set:/settings: ile 85'ten fazla Windows 10/11 Sistem Ayarını çevrimdışı açın (örn. display, sound, bluetooth, wifi, proxy, startup)",
     "syntaxExCalcMath": "Çevrimdışı anlık bilimsel hesap makinesi (+, -, *, /, ^, %, sqrt, exp, ln, log2, log10, sin, cos, pi; Enter kopyalar)",

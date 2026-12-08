@@ -453,11 +453,8 @@
     "trayFeatureSearch": "Tìm kiếm nhanh",
     "trayFeatureTranslate": "Dịch nhanh",
     "trayFeaturePauseGesture": "Tạm dừng / Tiếp tục cử chỉ",
-<<<<<<< HEAD
-    "accentFuyukawa": "Tuyết Fuyukawa"
-=======
+    "accentFuyukawa": "Tuyết Fuyukawa",
     "shortcutQuickFullscreenRecord": "Quay toàn màn hình nhanh"
->>>>>>> 2c33cb6 (feat(release-prep): 完成 v1.6.31 社区反馈 20 项问题根治与高频体验升级)
   },
   "plugins": {
     "capabilities": "Tính năng mô-đun",
@@ -2004,7 +2001,8 @@
     "downloadFailedHint": "Tải bản cập nhật tự động thất bại. Hãy kiểm tra kết nối mạng hoặc proxy rồi thử lại, hoặc mở trang phát hành để tải thủ công.",
     "downloadChecksumMismatch": "Xác minh gói cập nhật thất bại do sai mã kiểm tra (checksum). Hãy tải lại hoặc lấy trình cài đặt từ trang phát hành.",
     "downloadErrorDetail": "Tải bản cập nhật chưa hoàn tất ({{reason}}). Nhấp Thử tải lại hoặc tự mở trang phát hành.",
-    "closingMotto": "Thế giới bộn bề, khay hệ thống thanh tịnh."
+    "closingMotto": "Thế giới bộn bề, khay hệ thống thanh tịnh.",
+    "maintainer": "Người bảo trì"
   },
   "sidebar": {
     "groupSystem": "Hệ thống",
@@ -2429,7 +2427,6 @@
     "syntaxCatPath": "Đường dẫn và ổ đĩa",
     "syntaxCatExt": "Ký tự đại diện và đuôi tệp",
     "syntaxCatLogic": "Logic và Regex",
-    "syntaxCatCalc": "Máy tính",
     "syntaxExContent1": "Tìm kiếm toàn văn bên trong mã nguồn, tài liệu, bản thiết kế và CAD",
     "syntaxExContent2": "Tìm kiếm xuyên suốt trong các tệp thuộc loại phần mở rộng đã chỉ định",
     "syntaxExContent3": "Giới hạn tìm kiếm toàn văn nghiêm ngặt trong đường dẫn thư mục",
@@ -2725,6 +2722,7 @@
     "placeholderFolderScoped": "Tìm trong {{folder}}... [Backspace để tìm toàn bộ]",
     "previewFileTitle": "Xem nhanh QuickLook tệp đã chọn ({{shortcut}})",
     "previewShortcut": "Xem trước",
+    "syntaxCatCalc": "Máy tính",
     "badgeSetting": "Cài đặt",
     "syntaxExSettings": "Mở ngoại tuyến hơn 85 cài đặt hệ thống Windows 10/11 với set:/settings: (vd: display, sound, bluetooth, wifi, proxy, startup)",
     "syntaxExCalcMath": "Máy tính khoa học tức thì ngoại tuyến (+, -, *, /, ^, %, sqrt, exp, ln, log2, log10, sin, cos, pi; Enter để sao chép)",
