@@ -1,9 +1,11 @@
 use crate::browser;
 use crate::model::{
-    AddDownloadRequest, BrowserHandoffPayload, BrowserIntegrationStatus, DownloadTaskRecord,
-    DownloaderSettings, DownloaderStateSnapshot, PersistedStore, TaskStatus,
+    AddDownloadRequest, BrowserHandoffPayload, BrowserIntegrationStatus, ChecksumResult,
+    DownloadTaskRecord, DownloaderSettings, DownloaderStateSnapshot, PersistedStore, ProbeResult,
+    SegmentSnapshot, TaskEventRecord, TaskStatus,
 };
 use mdm_engine::download::State as EngineState;
+use mdm_engine::verify::{Algo as VerifyAlgo, digest as verify_digest};
 use mdm_engine::{Destination, Download, Options, Request};
 use mdm_ipc::Command as IpcCommand;
 use reqwest::header::{COOKIE, HeaderMap, HeaderValue, REFERER, USER_AGENT};
@@ -45,6 +47,21 @@ fn now_ms() -> u64 {
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis() as u64)
         .unwrap_or(0)
+}
+
+fn system_time_to_ms(t: SystemTime) -> u64 {
+    t.duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+fn bytes_to_hex(bytes: &[u8]) -> String {
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for b in bytes {
+        use std::fmt::Write;
+        let _ = write!(&mut out, "{b:02x}");
+    }
+    out
 }
 
 fn store_path() -> PathBuf {
@@ -528,6 +545,26 @@ impl DownloadManager {
                     }
                     task.resumable = snap.resumable;
                     task.active_connections = snap.connections.len() as u32;
+                    task.segments = snap
+                        .segments
+                        .iter()
+                        .map(|s| SegmentSnapshot {
+                            start: s.start,
+                            cursor: s.cursor,
+                            end: s.end,
+                        })
+                        .collect();
+                    if !snap.events.is_empty() {
+                        let start_idx = snap.events.len().saturating_sub(25);
+                        task.events = snap.events[start_idx..]
+                            .iter()
+                            .map(|ev| TaskEventRecord {
+                                seq: ev.seq,
+                                time_ms: system_time_to_ms(ev.at),
+                                text: ev.text.clone(),
+                            })
+                            .collect();
+                    }
 
                     let next_status = match snap.state {
                         EngineState::Probing => TaskStatus::Probing,
@@ -550,6 +587,7 @@ impl DownloadManager {
                             task.speed_bps = 0;
                             task.eta_secs = Some(0);
                             task.active_connections = 0;
+                            task.segments.clear();
                             task.error = None;
                             if task.completed_at_ms.is_none() {
                                 task.completed_at_ms = Some(now_ms());
@@ -775,6 +813,8 @@ impl DownloadManager {
                 cookies: req.cookies,
                 mime: req.mime,
                 source_browser: req.source_browser,
+                segments: Vec::new(),
+                events: Vec::new(),
             };
 
             guard.store.tasks.insert(0, task.clone());
@@ -1024,5 +1064,165 @@ impl DownloadManager {
         let host_exe = self.inner.lock().unwrap().host_exe.clone();
         browser::run_nmhost_command(host_exe.as_deref(), "--repair")?;
         Ok(self.browser_status())
+    }
+
+    pub fn probe_url(
+        &self,
+        url_str: &str,
+        referer: Option<String>,
+        cookies: Option<String>,
+        user_agent: Option<String>,
+    ) -> Result<ProbeResult, String> {
+        let parsed = Url::parse(url_str.trim())
+            .map_err(|e| format!("invalid URL '{url_str}': {e}"))?;
+        if !mdm_engine::supported(&parsed) {
+            return Err(format!("unsupported protocol: {}", parsed.scheme()));
+        }
+
+        let mut headers = HeaderMap::new();
+        if let Some(ref r) = referer {
+            if let Ok(val) = HeaderValue::from_str(r) {
+                headers.insert(REFERER, val);
+            }
+        }
+        if let Some(ref c) = cookies {
+            if let Ok(val) = HeaderValue::from_str(c) {
+                headers.insert(COOKIE, val);
+            }
+        }
+        let mut opts = Options::default();
+        if let Some(ref ua) = user_agent {
+            if !ua.trim().is_empty() {
+                opts.user_agent = ua.clone();
+                opts.automatic_agent = false;
+                if let Ok(val) = HeaderValue::from_str(ua) {
+                    headers.insert(USER_AGENT, val);
+                }
+            }
+        }
+
+        let probed = self.rt.block_on(async {
+            tokio::time::timeout(
+                Duration::from_secs(12),
+                mdm_engine::download::probe(parsed.clone(), headers, &opts),
+            )
+            .await
+            .map_err(|_| "probe timed out after 12s".to_owned())?
+            .map_err(|e| format!("probe failed: {e}"))
+        })?;
+
+        Ok(ProbeResult {
+            url: parsed.to_string(),
+            final_url: probed.final_url.to_string(),
+            file_name: sanitize_file_name(&probed.file_name),
+            size: probed.size,
+            web_page: probed.web_page,
+        })
+    }
+
+    pub fn clear_completed(&self) -> usize {
+        let removed = {
+            let mut guard = self.inner.lock().unwrap();
+            let before = guard.store.tasks.len();
+            guard
+                .store
+                .tasks
+                .retain(|t| t.status != TaskStatus::Completed);
+            let count = before.saturating_sub(guard.store.tasks.len());
+            if count > 0 {
+                save_store(&guard.store);
+            }
+            count
+        };
+        if removed > 0 {
+            self.emit("downloader:stateChanged", &self.get_state());
+        }
+        removed
+    }
+
+    pub fn refresh_url(
+        &self,
+        id: u64,
+        new_url: &str,
+        auto_resume: bool,
+    ) -> Result<DownloadTaskRecord, String> {
+        let parsed = Url::parse(new_url.trim())
+            .map_err(|e| format!("invalid URL '{new_url}': {e}"))?;
+        if !mdm_engine::supported(&parsed) {
+            return Err(format!("unsupported protocol: {}", parsed.scheme()));
+        }
+
+        let record = {
+            let mut guard = self.inner.lock().unwrap();
+            if let Some(active) = guard.active.remove(&id) {
+                active.download.cancel();
+            }
+            let task = guard
+                .store
+                .tasks
+                .iter_mut()
+                .find(|t| t.id == id)
+                .ok_or_else(|| format!("task {id} not found"))?;
+            task.url = parsed.to_string();
+            task.final_url = None;
+            task.error = None;
+            if task.status != TaskStatus::Completed {
+                task.status = if auto_resume {
+                    TaskStatus::Queued
+                } else {
+                    TaskStatus::Paused
+                };
+            }
+            if auto_resume && task.status == TaskStatus::Queued {
+                let max_concurrent = guard.store.settings.max_concurrent.max(1);
+                if guard.active.len() < max_concurrent {
+                    if let Err(err) = self.spawn_task_locked(&mut guard, id) {
+                        if let Some(t) = guard.store.tasks.iter_mut().find(|t| t.id == id) {
+                            t.status = TaskStatus::Failed;
+                            t.error = Some(err);
+                        }
+                    }
+                }
+            }
+            save_store(&guard.store);
+            guard
+                .store
+                .tasks
+                .iter()
+                .find(|t| t.id == id)
+                .cloned()
+                .ok_or_else(|| format!("task {id} not found"))?
+        };
+        self.wake_monitor();
+        self.emit("downloader:stateChanged", &self.get_state());
+        Ok(record)
+    }
+
+    pub fn compute_checksum(&self, id: u64) -> Result<ChecksumResult, String> {
+        let save_path = {
+            let guard = self.inner.lock().unwrap();
+            guard
+                .store
+                .tasks
+                .iter()
+                .find(|t| t.id == id)
+                .map(|t| t.save_path.clone())
+                .ok_or_else(|| format!("task {id} not found"))?
+        };
+        let path = PathBuf::from(&save_path);
+        let meta = std::fs::metadata(&path)
+            .map_err(|e| format!("cannot read file '{}': {e}", path.display()))?;
+        let md5 = verify_digest(&path, VerifyAlgo::Md5)
+            .map_err(|e| format!("MD5 computation failed: {e}"))?;
+        let sha1 = verify_digest(&path, VerifyAlgo::Sha1)
+            .map_err(|e| format!("SHA-1 computation failed: {e}"))?;
+        let sha256 = verify_digest(&path, VerifyAlgo::Sha256)
+            .map_err(|e| format!("SHA-256 computation failed: {e}"))?;
+        Ok(ChecksumResult {
+            md5: bytes_to_hex(&md5),
+            sha1: bytes_to_hex(&sha1),
+            sha256: bytes_to_hex(&sha256),
+            bytes: meta.len(),
+        })
     }
 }

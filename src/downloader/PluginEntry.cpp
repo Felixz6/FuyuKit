@@ -126,6 +126,22 @@ private:
             return DownloaderBridge::instance().invoke("browserRepair");
         });
 
+        bridge.registerHandler("downloader.probe", [](const json& params) -> json {
+            return DownloaderBridge::instance().invoke("probe", params);
+        });
+
+        bridge.registerHandler("downloader.clearCompleted", [](const json&) -> json {
+            return DownloaderBridge::instance().invoke("clearCompleted");
+        });
+
+        bridge.registerHandler("downloader.refreshUrl", [](const json& params) -> json {
+            return DownloaderBridge::instance().invoke("refreshUrl", params);
+        });
+
+        bridge.registerHandler("downloader.computeChecksum", [](const json& params) -> json {
+            return DownloaderBridge::instance().invoke("computeChecksum", params);
+        });
+
         bridge.registerHandler("downloader.openFile", [](const json& params) -> json {
             const std::string pathUtf8 = params.value("path", "");
             if (pathUtf8.empty()) {

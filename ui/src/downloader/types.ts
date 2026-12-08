@@ -34,6 +34,33 @@ export interface DownloaderSettings {
   clipboard_sniffing: boolean;
 }
 
+export interface SegmentSnapshot {
+  start: number;
+  cursor: number;
+  end: number;
+}
+
+export interface TaskEventRecord {
+  seq: number;
+  timeMs: number;
+  text: string;
+}
+
+export interface ProbeResult {
+  url: string;
+  finalUrl: string;
+  fileName: string;
+  size?: number;
+  webPage: boolean;
+}
+
+export interface ChecksumResult {
+  md5: string;
+  sha1: string;
+  sha256: string;
+  bytes: number;
+}
+
 export interface DownloadTaskRecord {
   id: number;
   url: string;
@@ -58,6 +85,8 @@ export interface DownloadTaskRecord {
   userAgent?: string;
   mime?: string;
   sourceBrowser?: string;
+  segments?: SegmentSnapshot[];
+  events?: TaskEventRecord[];
 }
 
 export interface DownloaderStateSnapshot {
