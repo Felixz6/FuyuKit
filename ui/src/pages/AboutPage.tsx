@@ -129,7 +129,7 @@ function formatUpdateMB(bytes?: number): string {
 const UPDATE_CHECK_TOAST_ID = 'about-update-check';
 
 export const AboutPage: FC<AboutPageProps> = ({ onNavigate, onOpenChangelog }) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [version, setVersion] = useState(__TOOLS3000_VERSION__);
   const [buildDate, setBuildDate] = useState(__TOOLS3000_BUILD_DATE__);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
