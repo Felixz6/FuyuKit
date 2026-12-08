@@ -59,7 +59,7 @@ SetupIconFile=resources\app.ico
 UninstallDisplayIcon={app}\FuyuKit.exe
 ; 全盘 NTFS 索引服务需要管理员权限注册并读取 USN Journal。
 PrivilegesRequired=admin
-; 进程管理由 Tools3000 原生互斥体与消息循环毫秒级接管；禁用重启管理器以消除 1000ms 开销
+; 进程管理由 FuyuKit 原生互斥体与消息循环毫秒级接管；禁用重启管理器以消除 1000ms 开销
 CloseApplications=no
 RestartApplications=no
 ; 默认严格跟随系统 UI 语言（支持 16 大语种，未知系统语种一律纯英文兜底），零弹窗干扰
@@ -124,73 +124,73 @@ arabic.FinishedLabel=تم تثبيت [name] بنجاح. انقر فوق «إنه
 arabic.FinishedLabelNoIcons=تم تثبيت [name] بنجاح. انقر فوق «إنهاء» لإغلاق معالج التثبيت.
 
 [CustomMessages]
-chinesesimplified.AppRunningPrompt=安装程序检测到 Tools3000 正在运行。%n%n是否自动关闭正在运行的 Tools3000 并继续安装？
-chinesetraditional.AppRunningPrompt=安裝程式偵測到 Tools3000 正在執行。%n%n是否自動關閉正在執行的 Tools3000 並繼續安裝？
-english.AppRunningPrompt=Setup detected that Tools3000 is currently running.%n%nWould you like to automatically close running instances of Tools3000 and continue with the installation?
-japanese.AppRunningPrompt=Tools3000 が現在実行中であることを検出しました。%n%n実行中の Tools3000 を自動的に終了してインストールを続行しますか？
-korean.AppRunningPrompt=Tools3000이 현재 실행 중입니다.%n%n실행 중인 Tools3000을 자동으로 종료하고 설치를 계속하시겠습니까?
-russian.AppRunningPrompt=Установщик обнаружил, что Tools3000 сейчас запущен.%n%nАвтоматически закрыть запущенные копии Tools3000 и продолжить установку?
-brazilianportuguese.AppRunningPrompt=O instalador detectou que o Tools3000 está em execução.%n%nDeseja fechar automaticamente o Tools3000 e continuar a instalação?
-spanish.AppRunningPrompt=El instalador detectó que Tools3000 está en ejecución.%n%n¿Desea cerrar automáticamente Tools3000 y continuar con la instalación?
-german.AppRunningPrompt=Das Setup hat erkannt, dass Tools3000 derzeit ausgeführt wird.%n%nMöchten Sie laufende Instanzen von Tools3000 automatisch schließen und mit der Installation fortfahren?
-french.AppRunningPrompt=L'assistant a détecté que Tools3000 est en cours d'exécution.%n%nSouhaitez-vous fermer automatiquement les instances de Tools3000 et poursuivre l'installation ?
-polish.AppRunningPrompt=Instalator wykrył, że aplikacja Tools3000 jest obecnie uruchomiona.%n%nCzy chcesz automatycznie zamknąć uruchomione instancje Tools3000 i kontynuować instalację?
-turkish.AppRunningPrompt=Kurulum, Tools3000 uygulamasının şu anda çalıştığını algıladı.%n%nÇalışan Tools3000 örneklerini otomatik olarak kapatıp kuruluma devam etmek ister misiniz?
-vietnamese.AppRunningPrompt=Trình cài đặt phát hiện Tools3000 hiện đang chạy.%n%nBạn có muốn tự động đóng các phiên bản Tools3000 đang chạy và tiếp tục cài đặt không?
-italian.AppRunningPrompt=Il programma di installazione ha rilevato che Tools3000 è attualmente in esecuzione.%n%nVuoi chiudere automaticamente le istanze attive di Tools3000 e continuare l'installazione?
-indonesian.AppRunningPrompt=Pemasang mendeteksi bahwa Tools3000 sedang berjalan.%n%nApakah Anda ingin menutup otomatis semua proses Tools3000 yang berjalan dan melanjutkan pemasangan?
-arabic.AppRunningPrompt=اكتشف معالج التثبيت أن Tools3000 قيد التشغيل حالياً.%n%nهل تريد إغلاق نوافذ Tools3000 المفتوحة تلقائياً ومتابعة التثبيت؟
+chinesesimplified.AppRunningPrompt=安装程序检测到 FuyuKit 正在运行。%n%n是否自动关闭正在运行的 FuyuKit 并继续安装？
+chinesetraditional.AppRunningPrompt=安裝程式偵測到 FuyuKit 正在執行。%n%n是否自動關閉正在執行的 FuyuKit 並繼續安裝？
+english.AppRunningPrompt=Setup detected that FuyuKit is currently running.%n%nWould you like to automatically close running instances of FuyuKit and continue with the installation?
+japanese.AppRunningPrompt=FuyuKit が現在実行中であることを検出しました。%n%n実行中の FuyuKit を自動的に終了してインストールを続行しますか？
+korean.AppRunningPrompt=FuyuKit이 현재 실행 중입니다.%n%n실행 중인 FuyuKit을 자동으로 종료하고 설치를 계속하시겠습니까?
+russian.AppRunningPrompt=Установщик обнаружил, что FuyuKit сейчас запущен.%n%nАвтоматически закрыть запущенные копии FuyuKit и продолжить установку?
+brazilianportuguese.AppRunningPrompt=O instalador detectou que o FuyuKit está em execução.%n%nDeseja fechar automaticamente o FuyuKit e continuar a instalação?
+spanish.AppRunningPrompt=El instalador detectó que FuyuKit está en ejecución.%n%n¿Desea cerrar automáticamente FuyuKit y continuar con la instalación?
+german.AppRunningPrompt=Das Setup hat erkannt, dass FuyuKit derzeit ausgeführt wird.%n%nMöchten Sie laufende Instanzen von FuyuKit automatisch schließen und mit der Installation fortfahren?
+french.AppRunningPrompt=L'assistant a détecté que FuyuKit est en cours d'exécution.%n%nSouhaitez-vous fermer automatiquement les instances de FuyuKit et poursuivre l'installation ?
+polish.AppRunningPrompt=Instalator wykrył, że aplikacja FuyuKit jest obecnie uruchomiona.%n%nCzy chcesz automatycznie zamknąć uruchomione instancje FuyuKit i kontynuować instalację?
+turkish.AppRunningPrompt=Kurulum, FuyuKit uygulamasının şu anda çalıştığını algıladı.%n%nÇalışan FuyuKit örneklerini otomatik olarak kapatıp kuruluma devam etmek ister misiniz?
+vietnamese.AppRunningPrompt=Trình cài đặt phát hiện FuyuKit hiện đang chạy.%n%nBạn có muốn tự động đóng các phiên bản FuyuKit đang chạy và tiếp tục cài đặt không?
+italian.AppRunningPrompt=Il programma di installazione ha rilevato che FuyuKit è attualmente in esecuzione.%n%nVuoi chiudere automaticamente le istanze attive di FuyuKit e continuare l'installazione?
+indonesian.AppRunningPrompt=Pemasang mendeteksi bahwa FuyuKit sedang berjalan.%n%nApakah Anda ingin menutup otomatis semua proses FuyuKit yang berjalan dan melanjutkan pemasangan?
+arabic.AppRunningPrompt=اكتشف معالج التثبيت أن FuyuKit قيد التشغيل حالياً.%n%nهل تريد إغلاق نوافذ FuyuKit المفتوحة تلقائياً ومتابعة التثبيت؟
 
-chinesesimplified.InstallationAbortedByUser=安装已由用户取消。请关闭 Tools3000 后重新运行安装程序。
-chinesetraditional.InstallationAbortedByUser=安裝已由使用者取消。請關閉 Tools3000 後重新執行安裝程式。
-english.InstallationAbortedByUser=Installation was cancelled by the user. Please close Tools3000 and rerun setup.
-japanese.InstallationAbortedByUser=インストールはユーザーによってキャンセルされました。Tools3000 を終了してから再度セットアップを実行してください。
-korean.InstallationAbortedByUser=사용자가 설치를 취소했습니다. Tools3000을 종료한 후 설치 프로그램을 다시 실행해 주세요.
-russian.InstallationAbortedByUser=Установка отменена пользователем. Закройте Tools3000 и запустите установщик снова.
-brazilianportuguese.InstallationAbortedByUser=A instalação foi cancelada pelo usuário. Feche o Tools3000 e execute o instalador novamente.
-spanish.InstallationAbortedByUser=La instalación fue cancelada por el usuario. Cierre Tools3000 y vuelva a ejecutar el instalador.
-german.InstallationAbortedByUser=Die Installation wurde vom Benutzer abgebrochen. Bitte schließen Sie Tools3000 und starten Sie das Setup erneut.
-french.InstallationAbortedByUser=L'installation a été annulée par l'utilisateur. Veuillez fermer Tools3000 puis relancer l'installation.
-polish.InstallationAbortedByUser=Instalacja została anulowana przez użytkownika. Zamknij aplikację Tools3000 i uruchom instalator ponownie.
-turkish.InstallationAbortedByUser=Kurulum kullanıcı tarafından iptal edildi. Lütfen Tools3000 uygulamasını kapatın ve kurulumu yeniden çalıştırın.
-vietnamese.InstallationAbortedByUser=Quá trình cài đặt đã bị người dùng hủy. Vui lòng đóng Tools3000 và chạy lại trình cài đặt.
-italian.InstallationAbortedByUser=Installazione annullata dall'utente. Chiudi Tools3000 ed esegui nuovamente il programma di installazione.
-indonesian.InstallationAbortedByUser=Pemasangan dibatalkan oleh pengguna. Harap tutup Tools3000 lalu jalankan ulang pemasang.
-arabic.InstallationAbortedByUser=تم إلغاء التثبيت من قِبل المستخدم. يُرجى إغلاق Tools3000 وإعادة تشغيل معالج التثبيت.
+chinesesimplified.InstallationAbortedByUser=安装已由用户取消。请关闭 FuyuKit 后重新运行安装程序。
+chinesetraditional.InstallationAbortedByUser=安裝已由使用者取消。請關閉 FuyuKit 後重新執行安裝程式。
+english.InstallationAbortedByUser=Installation was cancelled by the user. Please close FuyuKit and rerun setup.
+japanese.InstallationAbortedByUser=インストールはユーザーによってキャンセルされました。FuyuKit を終了してから再度セットアップを実行してください。
+korean.InstallationAbortedByUser=사용자가 설치를 취소했습니다. FuyuKit을 종료한 후 설치 프로그램을 다시 실행해 주세요.
+russian.InstallationAbortedByUser=Установка отменена пользователем. Закройте FuyuKit и запустите установщик снова.
+brazilianportuguese.InstallationAbortedByUser=A instalação foi cancelada pelo usuário. Feche o FuyuKit e execute o instalador novamente.
+spanish.InstallationAbortedByUser=La instalación fue cancelada por el usuario. Cierre FuyuKit y vuelva a ejecutar el instalador.
+german.InstallationAbortedByUser=Die Installation wurde vom Benutzer abgebrochen. Bitte schließen Sie FuyuKit und starten Sie das Setup erneut.
+french.InstallationAbortedByUser=L'installation a été annulée par l'utilisateur. Veuillez fermer FuyuKit puis relancer l'installation.
+polish.InstallationAbortedByUser=Instalacja została anulowana przez użytkownika. Zamknij aplikację FuyuKit i uruchom instalator ponownie.
+turkish.InstallationAbortedByUser=Kurulum kullanıcı tarafından iptal edildi. Lütfen FuyuKit uygulamasını kapatın ve kurulumu yeniden çalıştırın.
+vietnamese.InstallationAbortedByUser=Quá trình cài đặt đã bị người dùng hủy. Vui lòng đóng FuyuKit và chạy lại trình cài đặt.
+italian.InstallationAbortedByUser=Installazione annullata dall'utente. Chiudi FuyuKit ed esegui nuovamente il programma di installazione.
+indonesian.InstallationAbortedByUser=Pemasangan dibatalkan oleh pengguna. Harap tutup FuyuKit lalu jalankan ulang pemasang.
+arabic.InstallationAbortedByUser=تم إلغاء التثبيت من قِبل المستخدم. يُرجى إغلاق FuyuKit وإعادة تشغيل معالج التثبيت.
 
-chinesesimplified.AppRunningUninstallPrompt=卸载程序检测到 Tools3000 正在运行。%n%n是否自动关闭 Tools3000 并继续卸载？
-chinesetraditional.AppRunningUninstallPrompt=解除安裝程式偵測到 Tools3000 正在執行。%n%n是否自動關閉 Tools3000 並繼續解除安裝？
-english.AppRunningUninstallPrompt=Uninstall detected that Tools3000 is currently running.%n%nWould you like to automatically close running instances of Tools3000 and continue?
-japanese.AppRunningUninstallPrompt=Tools3000 が現在実行中であることを検出しました。%n%n実行中の Tools3000 を自動的に終了してアンインストールを続行しますか？
-korean.AppRunningUninstallPrompt=Tools3000이 현재 실행 중입니다.%n%n실행 중인 Tools3000을 자동으로 종료하고 제거를 계속하시겠습니까?
-russian.AppRunningUninstallPrompt=Программа удаления обнаружила, что Tools3000 запущен.%n%nАвтоматически закрыть Tools3000 и продолжить удаление?
-brazilianportuguese.AppRunningUninstallPrompt=O desinstalador detectou que o Tools3000 está em execução.%n%nDeseja fechar o Tools3000 automaticamente e continuar a desinstalação?
-spanish.AppRunningUninstallPrompt=El desinstalador detectó que Tools3000 está en ejecución.%n%n¿Desea cerrar automáticamente Tools3000 y continuar con la desinstalación?
-german.AppRunningUninstallPrompt=Die Deinstallation hat erkannt, dass Tools3000 derzeit ausgeführt wird.%n%nMöchten Sie laufende Instanzen von Tools3000 automatisch schließen und fortfahren?
-french.AppRunningUninstallPrompt=Le programme de désinstallation a détecté que Tools3000 est en cours d'exécution.%n%nSouhaitez-vous fermer automatiquement Tools3000 et continuer ?
-polish.AppRunningUninstallPrompt=Deinstalator wykrył, że aplikacja Tools3000 jest obecnie uruchomiona.%n%nCzy chcesz automatycznie zamknąć Tools3000 i kontynuować odinstalowywanie?
-turkish.AppRunningUninstallPrompt=Kaldırma programı, Tools3000 uygulamasının şu anda çalıştığını algıladı.%n%nÇalışan Tools3000 örneklerini otomatik olarak kapatıp kaldırmaya devam etmek ister misiniz?
-vietnamese.AppRunningUninstallPrompt=Trình gỡ cài đặt phát hiện Tools3000 hiện đang chạy.%n%nBạn có muốn tự động đóng Tools3000 và tiếp tục gỡ cài đặt không?
-italian.AppRunningUninstallPrompt=La disinstallazione ha rilevato che Tools3000 è attualmente in esecuzione.%n%nVuoi chiudere automaticamente Tools3000 e continuare?
-indonesian.AppRunningUninstallPrompt=Penghapus pemasangan mendeteksi bahwa Tools3000 sedang berjalan.%n%nApakah Anda ingin menutup otomatis Tools3000 dan melanjutkan penghapusan?
-arabic.AppRunningUninstallPrompt=اكتشف برنامج إلغاء التثبيت أن Tools3000 قيد التشغيل حالياً.%n%nهل تريد إغلاق Tools3000 تلقائياً ومتابعة إلغاء التثبيت؟
+chinesesimplified.AppRunningUninstallPrompt=卸载程序检测到 FuyuKit 正在运行。%n%n是否自动关闭 FuyuKit 并继续卸载？
+chinesetraditional.AppRunningUninstallPrompt=解除安裝程式偵測到 FuyuKit 正在執行。%n%n是否自動關閉 FuyuKit 並繼續解除安裝？
+english.AppRunningUninstallPrompt=Uninstall detected that FuyuKit is currently running.%n%nWould you like to automatically close running instances of FuyuKit and continue?
+japanese.AppRunningUninstallPrompt=FuyuKit が現在実行中であることを検出しました。%n%n実行中の FuyuKit を自動的に終了してアンインストールを続行しますか？
+korean.AppRunningUninstallPrompt=FuyuKit이 현재 실행 중입니다.%n%n실행 중인 FuyuKit을 자동으로 종료하고 제거를 계속하시겠습니까?
+russian.AppRunningUninstallPrompt=Программа удаления обнаружила, что FuyuKit запущен.%n%nАвтоматически закрыть FuyuKit и продолжить удаление?
+brazilianportuguese.AppRunningUninstallPrompt=O desinstalador detectou que o FuyuKit está em execução.%n%nDeseja fechar o FuyuKit automaticamente e continuar a desinstalação?
+spanish.AppRunningUninstallPrompt=El desinstalador detectó que FuyuKit está en ejecución.%n%n¿Desea cerrar automáticamente FuyuKit y continuar con la desinstalación?
+german.AppRunningUninstallPrompt=Die Deinstallation hat erkannt, dass FuyuKit derzeit ausgeführt wird.%n%nMöchten Sie laufende Instanzen von FuyuKit automatisch schließen und fortfahren?
+french.AppRunningUninstallPrompt=Le programme de désinstallation a détecté que FuyuKit est en cours d'exécution.%n%nSouhaitez-vous fermer automatiquement FuyuKit et continuer ?
+polish.AppRunningUninstallPrompt=Deinstalator wykrył, że aplikacja FuyuKit jest obecnie uruchomiona.%n%nCzy chcesz automatycznie zamknąć FuyuKit i kontynuować odinstalowywanie?
+turkish.AppRunningUninstallPrompt=Kaldırma programı, FuyuKit uygulamasının şu anda çalıştığını algıladı.%n%nÇalışan FuyuKit örneklerini otomatik olarak kapatıp kaldırmaya devam etmek ister misiniz?
+vietnamese.AppRunningUninstallPrompt=Trình gỡ cài đặt phát hiện FuyuKit hiện đang chạy.%n%nBạn có muốn tự động đóng FuyuKit và tiếp tục gỡ cài đặt không?
+italian.AppRunningUninstallPrompt=La disinstallazione ha rilevato che FuyuKit è attualmente in esecuzione.%n%nVuoi chiudere automaticamente FuyuKit e continuare?
+indonesian.AppRunningUninstallPrompt=Penghapus pemasangan mendeteksi bahwa FuyuKit sedang berjalan.%n%nApakah Anda ingin menutup otomatis FuyuKit dan melanjutkan penghapusan?
+arabic.AppRunningUninstallPrompt=اكتشف برنامج إلغاء التثبيت أن FuyuKit قيد التشغيل حالياً.%n%nهل تريد إغلاق FuyuKit تلقائياً ومتابعة إلغاء التثبيت؟
 
-chinesesimplified.UninstallAbortedByUser=卸载已由用户取消。请关闭 Tools3000 后重新运行卸载程序。
-chinesetraditional.UninstallAbortedByUser=解除安裝已由使用者取消。請關閉 Tools3000 後重新執行解除安裝程式。
-english.UninstallAbortedByUser=Uninstall was cancelled by the user. Please close Tools3000 and rerun uninstall.
-japanese.UninstallAbortedByUser=アンインストールはユーザーによってキャンセルされました。Tools3000 を終了してから再度実行してください。
-korean.UninstallAbortedByUser=사용자가 제거를 취소했습니다. Tools3000을 종료한 후 다시 실행해 주세요.
-russian.UninstallAbortedByUser=Удаление отменено пользователем. Закройте Tools3000 и повторите удаление.
-brazilianportuguese.UninstallAbortedByUser=A desinstalação foi cancelada pelo usuário. Feche o Tools3000 e tente novamente.
-spanish.UninstallAbortedByUser=La desinstalación fue cancelada por el usuario. Cierre Tools3000 y vuelva a intentarlo.
-german.UninstallAbortedByUser=Die Deinstallation wurde vom Benutzer abgebrochen. Bitte schließen Sie Tools3000 und starten Sie die Deinstallation erneut.
-french.UninstallAbortedByUser=La désinstallation a été annulée par l'utilisateur. Veuillez fermer Tools3000 puis relancer la désinstallation.
-polish.UninstallAbortedByUser=Odinstalowywanie zostało anulowane przez użytkownika. Zamknij Tools3000 i uruchom deinstalator ponownie.
-turkish.UninstallAbortedByUser=Kaldırma işlemi kullanıcı tarafından iptal edildi. Lütfen Tools3000 uygulamasını kapatın ve kaldırmayı yeniden deneyin.
-vietnamese.UninstallAbortedByUser=Quá trình gỡ cài đặt đã bị người dùng hủy. Vui lòng đóng Tools3000 và chạy lại trình gỡ cài đặt.
-italian.UninstallAbortedByUser=Disinstallazione annullata dall'utente. Chiudi Tools3000 e riprova.
-indonesian.UninstallAbortedByUser=Penghapusan pemasangan dibatalkan oleh pengguna. Harap tutup Tools3000 lalu coba lagi.
-arabic.UninstallAbortedByUser=تم إلغاء عملية الإزالة من قِبل المستخدم. يُرجى إغلاق Tools3000 وإعادة تشغيل إلغاء التثبيت.
+chinesesimplified.UninstallAbortedByUser=卸载已由用户取消。请关闭 FuyuKit 后重新运行卸载程序。
+chinesetraditional.UninstallAbortedByUser=解除安裝已由使用者取消。請關閉 FuyuKit 後重新執行解除安裝程式。
+english.UninstallAbortedByUser=Uninstall was cancelled by the user. Please close FuyuKit and rerun uninstall.
+japanese.UninstallAbortedByUser=アンインストールはユーザーによってキャンセルされました。FuyuKit を終了してから再度実行してください。
+korean.UninstallAbortedByUser=사용자가 제거를 취소했습니다. FuyuKit을 종료한 후 다시 실행해 주세요.
+russian.UninstallAbortedByUser=Удаление отменено пользователем. Закройте FuyuKit и повторите удаление.
+brazilianportuguese.UninstallAbortedByUser=A desinstalação foi cancelada pelo usuário. Feche o FuyuKit e tente novamente.
+spanish.UninstallAbortedByUser=La desinstalación fue cancelada por el usuario. Cierre FuyuKit y vuelva a intentarlo.
+german.UninstallAbortedByUser=Die Deinstallation wurde vom Benutzer abgebrochen. Bitte schließen Sie FuyuKit und starten Sie die Deinstallation erneut.
+french.UninstallAbortedByUser=La désinstallation a été annulée par l'utilisateur. Veuillez fermer FuyuKit puis relancer la désinstallation.
+polish.UninstallAbortedByUser=Odinstalowywanie zostało anulowane przez użytkownika. Zamknij FuyuKit i uruchom deinstalator ponownie.
+turkish.UninstallAbortedByUser=Kaldırma işlemi kullanıcı tarafından iptal edildi. Lütfen FuyuKit uygulamasını kapatın ve kaldırmayı yeniden deneyin.
+vietnamese.UninstallAbortedByUser=Quá trình gỡ cài đặt đã bị người dùng hủy. Vui lòng đóng FuyuKit và chạy lại trình gỡ cài đặt.
+italian.UninstallAbortedByUser=Disinstallazione annullata dall'utente. Chiudi FuyuKit e riprova.
+indonesian.UninstallAbortedByUser=Penghapusan pemasangan dibatalkan oleh pengguna. Harap tutup FuyuKit lalu coba lagi.
+arabic.UninstallAbortedByUser=تم إلغاء عملية الإزالة من قِبل المستخدم. يُرجى إغلاق FuyuKit وإعادة تشغيل إلغاء التثبيت.
 
 chinesesimplified.InstallingService=正在安装快速文件索引服务...
 chinesetraditional.InstallingService=正在安裝極速檔案索引服務...
@@ -277,21 +277,21 @@ italian.PersonalDataTitle=Dati personali e preferenze
 indonesian.PersonalDataTitle=Data Pribadi dan Preferensi
 arabic.PersonalDataTitle=البيانات الشخصية والتفضيلات
 
-chinesesimplified.PersonalDataDescription=请选择卸载 Tools3000 时的个人数据处理方式：
-chinesetraditional.PersonalDataDescription=請選擇解除安裝 Tools3000 時的個人資料處理方式：
+chinesesimplified.PersonalDataDescription=请选择卸载 FuyuKit 时的个人数据处理方式：
+chinesetraditional.PersonalDataDescription=請選擇解除安裝 FuyuKit 時的個人資料處理方式：
 english.PersonalDataDescription=Choose how your personal data and configuration should be handled:
-japanese.PersonalDataDescription=Tools3000 をアンインストールする際の個人データの扱いを選択してください：
-korean.PersonalDataDescription=Tools3000 제거 시 개인 데이터 및 설정 처리 방법을 선택하세요:
-russian.PersonalDataDescription=Выберите, как поступить с личными данными и настройками при удалении Tools3000:
+japanese.PersonalDataDescription=FuyuKit をアンインストールする際の個人データの扱いを選択してください：
+korean.PersonalDataDescription=FuyuKit 제거 시 개인 데이터 및 설정 처리 방법을 선택하세요:
+russian.PersonalDataDescription=Выберите, как поступить с личными данными и настройками при удалении FuyuKit:
 brazilianportuguese.PersonalDataDescription=Escolha como seus dados pessoais e configurações devem ser tratados ao desinstalar:
-spanish.PersonalDataDescription=Elija cómo gestionar sus datos personales y configuración al desinstalar Tools3000:
+spanish.PersonalDataDescription=Elija cómo gestionar sus datos personales y configuración al desinstalar FuyuKit:
 german.PersonalDataDescription=Wählen Sie, wie Ihre persönlichen Daten und Einstellungen behandelt werden sollen:
 french.PersonalDataDescription=Choisissez comment gérer vos données personnelles et votre configuration :
 polish.PersonalDataDescription=Wybierz, jak postąpić z danymi osobistymi i konfiguracją:
 turkish.PersonalDataDescription=Kişisel verilerinizin ve ayarlarınızın nasıl işleneceğini seçin:
-vietnamese.PersonalDataDescription=Chọn cách xử lý dữ liệu cá nhân và cấu hình của bạn khi gỡ Tools3000:
+vietnamese.PersonalDataDescription=Chọn cách xử lý dữ liệu cá nhân và cấu hình của bạn khi gỡ FuyuKit:
 italian.PersonalDataDescription=Scegli come gestire i tuoi dati personali e la configurazione:
-indonesian.PersonalDataDescription=Pilih cara penanganan data pribadi dan konfigurasi Anda saat menghapus Tools3000:
+indonesian.PersonalDataDescription=Pilih cara penanganan data pribadi dan konfigurasi Anda saat menghapus FuyuKit:
 arabic.PersonalDataDescription=اختر كيفية التعامل مع بياناتك الشخصية وإعداداتك عند إلغاء التثبيت:
 
 chinesesimplified.UninstallModeStandard=保留个人配置与媒体 (推荐)
@@ -413,22 +413,22 @@ italian.ContinueUninstall=Continua disinstallazione
 indonesian.ContinueUninstall=Lanjutkan Penghapusan
 arabic.ContinueUninstall=متابعة إلغاء التثبيت
 
-chinesesimplified.AutoStartProgram=开机自动启动 Tools3000
-chinesetraditional.AutoStartProgram=開機自動啟動 Tools3000
-english.AutoStartProgram=Start Tools3000 automatically on Windows startup
-japanese.AutoStartProgram=Windows 起動時に Tools3000 を自動起動する
-korean.AutoStartProgram=Windows 시작 시 Tools3000 자동 실행
-russian.AutoStartProgram=Запускать Tools3000 автоматически при старте Windows
-brazilianportuguese.AutoStartProgram=Iniciar o Tools3000 automaticamente com o Windows
-spanish.AutoStartProgram=Iniciar Tools3000 automáticamente con Windows
-german.AutoStartProgram=Tools3000 automatisch beim Windows-Start ausführen
-french.AutoStartProgram=Lancer Tools3000 automatiquement au démarrage de Windows
-polish.AutoStartProgram=Uruchamiaj Tools3000 automatycznie przy starcie systemu Windows
-turkish.AutoStartProgram=Windows başlangıcında Tools3000 uygulamasını otomatik başlat
-vietnamese.AutoStartProgram=Tự động khởi chạy Tools3000 cùng Windows
-italian.AutoStartProgram=Avvia Tools3000 automaticamente all'avvio di Windows
-indonesian.AutoStartProgram=Jalankan Tools3000 secara otomatis saat Windows mulai
-arabic.AutoStartProgram=تشغيل Tools3000 تلقائياً عند بدء تشغيل Windows
+chinesesimplified.AutoStartProgram=开机自动启动 FuyuKit
+chinesetraditional.AutoStartProgram=開機自動啟動 FuyuKit
+english.AutoStartProgram=Start FuyuKit automatically on Windows startup
+japanese.AutoStartProgram=Windows 起動時に FuyuKit を自動起動する
+korean.AutoStartProgram=Windows 시작 시 FuyuKit 자동 실행
+russian.AutoStartProgram=Запускать FuyuKit автоматически при старте Windows
+brazilianportuguese.AutoStartProgram=Iniciar o FuyuKit automaticamente com o Windows
+spanish.AutoStartProgram=Iniciar FuyuKit automáticamente con Windows
+german.AutoStartProgram=FuyuKit automatisch beim Windows-Start ausführen
+french.AutoStartProgram=Lancer FuyuKit automatiquement au démarrage de Windows
+polish.AutoStartProgram=Uruchamiaj FuyuKit automatycznie przy starcie systemu Windows
+turkish.AutoStartProgram=Windows başlangıcında FuyuKit uygulamasını otomatik başlat
+vietnamese.AutoStartProgram=Tự động khởi chạy FuyuKit cùng Windows
+italian.AutoStartProgram=Avvia FuyuKit automaticamente all'avvio di Windows
+indonesian.AutoStartProgram=Jalankan FuyuKit secara otomatis saat Windows mulai
+arabic.AutoStartProgram=تشغيل FuyuKit تلقائياً عند بدء تشغيل Windows
 
 chinesesimplified.TypeFull=完整体验安装 (推荐 · 默认启用全部 7 大核心模块)
 chinesetraditional.TypeFull=完整體驗安裝（建議 · 預設啟用全部核心模組）
@@ -704,13 +704,13 @@ Source: "{#DeployDir}\FuyuKit_Picasa_Viewer.exe"; DestDir: "{app}"; Flags: ignor
 Source: "{#DeployDir}\FuyuKit_WindowKit.exe"; DestDir: "{app}"; Flags: ignoreversion uninsrestartdelete
 Source: "{#DeployDir}\fuyukit-cli.exe"; DestDir: "{app}"; Flags: ignoreversion uninsrestartdelete
 ; 其余全量资源与依赖文件（排除已明确声明的 DLL/EXE/JSON 避免二次拷贝冲突，且绝不配置 ProgramData users-modify）
-Source: "{#DeployDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs uninsrestartdelete; Excludes: "*.pdb,Tools3000Tests*.*,*Preview.*,*Integration.*,*.flag,debug.flag,*.dll,*.plugin.json,FuyuKit.exe,FuyuKit_Service.exe,FuyuKit_Picasa_Viewer.exe,FuyuKit_WindowKit.exe,fuyukit-cli.exe"
+Source: "{#DeployDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs uninsrestartdelete; Excludes: "*.pdb,FuyuKitTests*.*,*Preview.*,*Integration.*,*.flag,debug.flag,*.dll,*.plugin.json,FuyuKit.exe,FuyuKit_Service.exe,FuyuKit_Picasa_Viewer.exe,FuyuKit_WindowKit.exe,fuyukit-cli.exe"
 
 [InstallDelete]
 Type: files; Name: "{app}\*gtest*.dll"
 Type: files; Name: "{app}\*gmock*.dll"
 Type: files; Name: "{app}\Plugin_*.dll"
-Type: files; Name: "{app}\Tools3000Tests*.*"
+Type: files; Name: "{app}\FuyuKitTests*.*"
 ; 覆盖升级时清理历史版本遗留的带旧哈希前端静态资源（避免反复升级累积数十 MB 过期 JS/CSS）
 Type: filesandordirs; Name: "{app}\ui\assets"
 ; 覆盖升级时顺带清理历史版本遗留的 0 引用冗余 DLL（经 PE 导入/延迟导入表可达闭包裁除）
@@ -737,9 +737,9 @@ Type: files; Name: "{app}\turbojpeg.dll"
 Type: files; Name: "{autodesktop}\FuyuKit.lnk"
 Type: files; Name: "{userdesktop}\FuyuKit.lnk"
 Type: files; Name: "{commondesktop}\FuyuKit.lnk"
-Type: filesandordirs; Name: "{autoprograms}\Tools3000"
-Type: filesandordirs; Name: "{userprograms}\Tools3000"
-Type: filesandordirs; Name: "{commonprograms}\Tools3000"
+Type: filesandordirs; Name: "{autoprograms}\FuyuKit"
+Type: filesandordirs; Name: "{userprograms}\FuyuKit"
+Type: filesandordirs; Name: "{commonprograms}\FuyuKit"
 Type: files; Name: "{app}\initial_modules.json"
 Type: files; Name: "{app}\*.log"
 Type: files; Name: "{app}\*.old_del_*"
@@ -756,23 +756,23 @@ Type: dirifempty; Name: "{app}\ui"
 Type: dirifempty; Name: "{app}"
 
 [Icons]
-Name: "{group}\Tools3000"; Filename: "{app}\FuyuKit.exe"; AppUserModelID: "Yy1.Tools3000"
-Name: "{group}\{cm:UninstallProgram,Tools3000}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\Tools3000"; Filename: "{app}\FuyuKit.exe"; Tasks: desktopicon; AppUserModelID: "Yy1.Tools3000"
+Name: "{group}\FuyuKit"; Filename: "{app}\FuyuKit.exe"; AppUserModelID: "Yy1.FuyuKit"
+Name: "{group}\{cm:UninstallProgram,FuyuKit}"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\FuyuKit"; Filename: "{app}\FuyuKit.exe"; Tasks: desktopicon; AppUserModelID: "Yy1.FuyuKit"
 
 [Run]
 ; 服务只负责承载按需索引。安装、系统启动和 WebView 预加载都不得启动它；
 ; SearchWindow::show() 在用户通过快捷键、托盘或设置页按钮主动唤起时发送 search.warmup。
-Filename: "{sys}\sc.exe"; Parameters: "create FuyuKit_SearchService binPath= ""{app}\FuyuKit_Service.exe"" start= demand DisplayName= ""Tools3000 Search Service"""; Flags: runhidden waituntilterminated; StatusMsg: "{cm:InstallingService}"; Check: IsSearchServiceInstallNeeded
-Filename: "{sys}\sc.exe"; Parameters: "config FuyuKit_SearchService binPath= ""{app}\FuyuKit_Service.exe"" start= demand DisplayName= ""Tools3000 Search Service"""; Flags: runhidden waituntilterminated; Check: IsSearchServiceConfigNeeded
-Filename: "{sys}\sc.exe"; Parameters: "description FuyuKit_SearchService ""Tools3000 本地文件快速搜索索引"""; Flags: runhidden waituntilterminated; Check: IsSearchComponentSelected
+Filename: "{sys}\sc.exe"; Parameters: "create FuyuKit_SearchService binPath= ""{app}\FuyuKit_Service.exe"" start= demand DisplayName= ""FuyuKit Search Service"""; Flags: runhidden waituntilterminated; StatusMsg: "{cm:InstallingService}"; Check: IsSearchServiceInstallNeeded
+Filename: "{sys}\sc.exe"; Parameters: "config FuyuKit_SearchService binPath= ""{app}\FuyuKit_Service.exe"" start= demand DisplayName= ""FuyuKit Search Service"""; Flags: runhidden waituntilterminated; Check: IsSearchServiceConfigNeeded
+Filename: "{sys}\sc.exe"; Parameters: "description FuyuKit_SearchService ""FuyuKit 本地文件快速搜索索引"""; Flags: runhidden waituntilterminated; Check: IsSearchComponentSelected
 ; 授予本机交互式登录用户 (IU) 与已认证用户 (AU) 按需启动 (RP / SERVICE_START) 与查询状态 (LC) 权限，不开放配置篡改或删除权限
 Filename: "{sys}\sc.exe"; Parameters: "sdset FuyuKit_SearchService ""D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWRPLOCRRC;;;IU)(A;;CCLCSWRPLOCRRC;;;AU)(A;;CCLCSWLOCRRC;;;SU)"""; Flags: runhidden waituntilterminated; Check: ServiceExists
 ; 若用户在安装时勾选了可选的 Picasa 图片查看器，则在交互桌面用户上下文静默关联全部支持的图片格式（避免主程序启动后再二次重复注册）
 Filename: "{app}\FuyuKit_Picasa_Viewer.exe"; Parameters: "--register-silent"; Flags: runhidden waituntilterminated runasoriginaluser; StatusMsg: "{cm:RegisteringPicasaViewer}"; Check: IsPicasaViewerRegisterNeeded
 ; 使用 runasoriginaluser 兼容多账户 UAC 提权场景，确保客户端运行在发起安装的交互桌面用户上下文中
-Filename: "{app}\FuyuKit.exe"; Description: "{cm:LaunchProgram,Tools3000}"; Flags: nowait postinstall skipifsilent runasoriginaluser
-; 应用内一键静默更新 (/SILENT /RESTARTAPPLICATIONS 或 /AUTOUPDATE) 完成后自动无缝拉起新版 Tools3000；
+Filename: "{app}\FuyuKit.exe"; Description: "{cm:LaunchProgram,FuyuKit}"; Flags: nowait postinstall skipifsilent runasoriginaluser
+; 应用内一键静默更新 (/SILENT /RESTARTAPPLICATIONS 或 /AUTOUPDATE) 完成后自动无缝拉起新版 FuyuKit；
 ; 普通运维静默部署 (/SILENT /VERYSILENT 不带上述参数) 仍保持静默不自动启动，确保严格 MECE 互斥。
 Filename: "{app}\FuyuKit.exe"; Flags: nowait postinstall runasoriginaluser; Check: ShouldAutoLaunchAfterSilentUpgrade
 
@@ -818,7 +818,7 @@ const
   GENERIC_WRITE_FLAG = $40000000;
   OPEN_EXISTING_FLAG = 3;
   WM_CLOSE_MSG = $0010;
-  PICASA_PROG_ID = 'Tools3000.PicasaViewer';
+  PICASA_PROG_ID = 'FuyuKit.PicasaViewer';
   // 与 src/viewer/src/constants.rs SUPPORTED_EXTENSIONS 保持 1:1 对齐的全部 41 个支持的图片扩展名
   PICASA_SUPPORTED_EXTS =
     'jpg,jpeg,jpe,jfif,pjpeg,' +
@@ -1019,19 +1019,19 @@ begin
   Result := AreAppFilesLocked();
 end;
 
-function IsTools3000Running(): Boolean;
+function IsFuyuKitRunning(): Boolean;
 begin
   // 1. 会话级 (Local\) 与旧版全局 (Global\) 单实例互斥体秒级探测 (0.001ms)
   if CheckForMutexes('Local\FuyuKit_SingleInstance_Mutex') or
      CheckForMutexes('Global\FuyuKit_SingleInstance_Mutex') or
-     CheckForMutexes('Tools3000_SingleInstance_Mutex') then
+     CheckForMutexes('FuyuKit_SingleInstance_Mutex') then
   begin
     Result := True;
     Exit;
   end;
 
   // 2. 隐藏消息窗口句柄快速探测 (0.001ms)
-  if FindWindowByClassName('Tools3000_MessageWindow') <> 0 then
+  if FindWindowByClassName('FuyuKit_MessageWindow') <> 0 then
   begin
     Result := True;
     Exit;
@@ -1183,7 +1183,7 @@ begin
   if (BasePrefix <> '') and (BasePrefix[Length(BasePrefix)] <> '\') then
     BasePrefix := BasePrefix + '\';
 
-  BackupRootKey := BasePrefix + 'Software\Tools3000\PicasaViewer\BackupAssoc';
+  BackupRootKey := BasePrefix + 'Software\FuyuKit\PicasaViewer\BackupAssoc';
 
   // 遍历全部 41 个支持的图片扩展名：清理 OpenWithProgids 并还原或删除默认值（绝不留空串遮蔽 HKLM）
   Remaining := PICASA_SUPPORTED_EXTS;
@@ -1215,7 +1215,7 @@ begin
        (CompareText(Trim(CurDefault), PICASA_PROG_ID) = 0) then
     begin
       BackupVal := '';
-      // 优先从 Software\Tools3000\PicasaViewer\BackupAssoc\.ext 还原原关联值，同时兼容父键同名字符串值
+      // 优先从 Software\FuyuKit\PicasaViewer\BackupAssoc\.ext 还原原关联值，同时兼容父键同名字符串值
       if (not RegQueryStringValue(RootKey, BackupExtKey, '', BackupVal)) or (Trim(BackupVal) = '') then
         RegQueryStringValue(RootKey, BackupRootKey, DotExt, BackupVal);
 
@@ -1228,8 +1228,8 @@ begin
   end;
 
   // 全部 41 个扩展名清理还原完毕后，再删除 Picasa 看图器配置与 ProgID 主键
-  RegDeleteValue(RootKey, BasePrefix + 'Software\RegisteredApplications', 'Tools3000 Picasa Viewer');
-  RegDeleteKeyIncludingSubkeys(RootKey, BasePrefix + 'Software\Tools3000\PicasaViewer');
+  RegDeleteValue(RootKey, BasePrefix + 'Software\RegisteredApplications', 'FuyuKit Picasa Viewer');
+  RegDeleteKeyIncludingSubkeys(RootKey, BasePrefix + 'Software\FuyuKit\PicasaViewer');
   RegDeleteKeyIncludingSubkeys(RootKey, BasePrefix + 'Software\Classes\' + PICASA_PROG_ID);
   RegDeleteKeyIncludingSubkeys(RootKey, BasePrefix + 'Software\Classes\Applications\FuyuKit_Picasa_Viewer.exe');
 end;
@@ -1247,7 +1247,7 @@ begin
     TaskService := CreateOleObject('Schedule.Service');
     TaskService.Connect();
     try
-      ToolsFolder := TaskService.GetFolder('\Tools3000');
+      ToolsFolder := TaskService.GetFolder('\FuyuKit');
       Tasks := ToolsFolder.GetTasks(0);
       for I := Tasks.Count downto 1 do
       begin
@@ -1255,12 +1255,12 @@ begin
         ToolsFolder.DeleteTask(TaskItem.Name, 0);
       end;
       RootFolder := TaskService.GetFolder('\');
-      RootFolder.DeleteFolder('Tools3000', 0);
+      RootFolder.DeleteFolder('FuyuKit', 0);
       ComSuccess := True;
-      Log('CleanScheduledTasksAndRegistries: Cleaned all tasks in Tools3000 folder via COM.');
+      Log('CleanScheduledTasksAndRegistries: Cleaned all tasks in FuyuKit folder via COM.');
     except
       ComSuccess := True;
-      Log('CleanScheduledTasksAndRegistries: No \Tools3000 folder found in Task Scheduler.');
+      Log('CleanScheduledTasksAndRegistries: No \FuyuKit folder found in Task Scheduler.');
     end;
   except
     Log('CleanScheduledTasksAndRegistries: Schedule.Service COM initialization failed, falling back to schtasks.');
@@ -1268,16 +1268,16 @@ begin
 
   if not ComSuccess then
   begin
-    Exec(ExpandConstant('{sys}\schtasks.exe'), '/delete /tn "Tools3000\Autorun for ' + GetUserNameString() + '" /f', '', SW_HIDE, ewWaitUntilTerminated, Dummy);
+    Exec(ExpandConstant('{sys}\schtasks.exe'), '/delete /tn "FuyuKit\Autorun for ' + GetUserNameString() + '" /f', '', SW_HIDE, ewWaitUntilTerminated, Dummy);
     InteractiveUser := GetInteractiveUserHint();
     if (InteractiveUser <> '') and (CompareText(InteractiveUser, GetUserNameString()) <> 0) then
-      Exec(ExpandConstant('{sys}\schtasks.exe'), '/delete /tn "Tools3000\Autorun for ' + InteractiveUser + '" /f', '', SW_HIDE, ewWaitUntilTerminated, Dummy);
+      Exec(ExpandConstant('{sys}\schtasks.exe'), '/delete /tn "FuyuKit\Autorun for ' + InteractiveUser + '" /f', '', SW_HIDE, ewWaitUntilTerminated, Dummy);
   end;
 
   // 清除当前用户及多账户 UAC 场景下所有已加载用户配置单元的自启动项 (HKCU / HKU Run)、File Locksmith 右键菜单与 Picasa 看图器全部 41 格式关联
-  RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Tools3000');
-  RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\*\shell\Tools3000.FileLocksmith');
-  RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\Directory\shell\Tools3000.FileLocksmith');
+  RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'FuyuKit');
+  RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\*\shell\FuyuKit.FileLocksmith');
+  RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\Directory\shell\FuyuKit.FileLocksmith');
   CleanPicasaAssocInHive(HKCU, '');
   if RegGetSubkeyNames(HKU, '', SubKeys) then
   begin
@@ -1286,15 +1286,15 @@ begin
       if (Length(SubKeys[I]) > 8) and
          (CompareText(Copy(SubKeys[I], Length(SubKeys[I]) - 7, 8), '_Classes') = 0) then
         Continue;
-      RegDeleteValue(HKU, SubKeys[I] + '\Software\Microsoft\Windows\CurrentVersion\Run', 'Tools3000');
-      RegDeleteKeyIncludingSubkeys(HKU, SubKeys[I] + '\Software\Classes\*\shell\Tools3000.FileLocksmith');
-      RegDeleteKeyIncludingSubkeys(HKU, SubKeys[I] + '\Software\Classes\Directory\shell\Tools3000.FileLocksmith');
+      RegDeleteValue(HKU, SubKeys[I] + '\Software\Microsoft\Windows\CurrentVersion\Run', 'FuyuKit');
+      RegDeleteKeyIncludingSubkeys(HKU, SubKeys[I] + '\Software\Classes\*\shell\FuyuKit.FileLocksmith');
+      RegDeleteKeyIncludingSubkeys(HKU, SubKeys[I] + '\Software\Classes\Directory\shell\FuyuKit.FileLocksmith');
       CleanPicasaAssocInHive(HKU, SubKeys[I]);
     end;
   end;
 end;
 
-procedure StopAndKillAllTools3000ProcessesForDir(const TargetAppDir: String);
+procedure StopAndKillAllFuyuKitProcessesForDir(const TargetAppDir: String);
 var
   ResultCode: Integer;
   MsgHwnd: LongWord;
@@ -1308,7 +1308,7 @@ begin
   NormDir := RemoveBackslashUnlessRoot(Trim(TargetAppDir));
   ExistingInstallPresent := (NormDir <> '') and
                             (FileExists(NormDir + '\FuyuKit.exe') or FileExists(NormDir + '\FuyuKit_Service.exe'));
-  NeedKillApp := IsTools3000Running();
+  NeedKillApp := IsFuyuKitRunning();
   NeedKillService := IsSearchServiceRunning();
   FilesLocked := AreAppFilesLockedInDir(NormDir);
 
@@ -1316,29 +1316,29 @@ begin
   // 只要是覆盖升级或卸载（ExistingInstallPresent = True），无条件执行清场终止，彻底消除跨会话/跨桌面互斥体盲区漏杀！
   if (not ExistingInstallPresent) and (not NeedKillApp) and (not NeedKillService) and (not FilesLocked) then
   begin
-    Log('StopAndKillAllTools3000ProcessesForDir: Fresh target dir with no active Tools3000 instances, skipping process kills.');
+    Log('StopAndKillAllFuyuKitProcessesForDir: Fresh target dir with no active FuyuKit instances, skipping process kills.');
     Exit;
   end;
 
-  Log(Format('StopAndKillAllTools3000ProcessesForDir: Unconditionally clearing processes (existing=%d, app=%d, service=%d, locked=%d)...', [Ord(ExistingInstallPresent), Ord(NeedKillApp), Ord(NeedKillService), Ord(FilesLocked)]));
+  Log(Format('StopAndKillAllFuyuKitProcessesForDir: Unconditionally clearing processes (existing=%d, app=%d, service=%d, locked=%d)...', [Ord(ExistingInstallPresent), Ord(NeedKillApp), Ord(NeedKillService), Ord(FilesLocked)]));
 
-  MsgHwnd := FindWindowByClassName('Tools3000_MessageWindow');
+  MsgHwnd := FindWindowByClassName('FuyuKit_MessageWindow');
   if MsgHwnd <> 0 then
   begin
     PostMessage(MsgHwnd, WM_CLOSE_MSG, 0, 0);
     // 先给予主程序最多 2500ms 优雅退场窗口（实测仅 ~250ms），干净卸载钩子、保存配置并释放 WebView2 与 DLL 锁
     GraceStart := GetTickCount();
-    while IsTools3000Running() and ((GetTickCount() - GraceStart) < 2500) do
+    while IsFuyuKitRunning() and ((GetTickCount() - GraceStart) < 2500) do
     begin
       Sleep(40);
     end;
-    Log(Format('StopAndKillAllTools3000ProcessesForDir: Graceful exit wait finished in %d ms (stillRunning=%d).', [GetTickCount() - GraceStart, Ord(IsTools3000Running())]));
+    Log(Format('StopAndKillAllFuyuKitProcessesForDir: Graceful exit wait finished in %d ms (stillRunning=%d).', [GetTickCount() - GraceStart, Ord(IsFuyuKitRunning())]));
   end;
 
   // 关键防自杀铁律：针对 FuyuKit.exe 绝严禁加 /t（终止进程树）！
   // 应用内一键更新时，Setup.exe / Setup.tmp 可能是旧版 FuyuKit.exe 的子进程；加 /t 会沿 PPID 进程树把安装器自己当场强杀自爆！
   // WebView2 等受管子进程已绑定至 FuyuKit.exe 的 JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE Job，主进程退出后由内核自动清零。
-  if IsTools3000Running() or AreAppFilesLockedInDir(NormDir) then
+  if IsFuyuKitRunning() or AreAppFilesLockedInDir(NormDir) then
   begin
     Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im FuyuKit.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   end;
@@ -1349,9 +1349,9 @@ begin
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /t /im FuyuKit_Service.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 end;
 
-procedure StopAndKillAllTools3000Processes();
+procedure StopAndKillAllFuyuKitProcesses();
 begin
-  StopAndKillAllTools3000ProcessesForDir(ExpandConstant('{app}'));
+  StopAndKillAllFuyuKitProcessesForDir(ExpandConstant('{app}'));
 end;
 
 function WaitForProcessesAndFilesReleasedInDir(const TargetAppDir: String; MaxWaitMs: Integer): Boolean;
@@ -1365,7 +1365,7 @@ begin
 
   while True do
   begin
-    if (not IsTools3000Running()) and
+    if (not IsFuyuKitRunning()) and
        (not IsSearchServiceRunning()) and
        (not AreAppFilesLockedInDir(TargetAppDir)) then
     begin
@@ -1393,7 +1393,7 @@ begin
     end;
   end;
 
-  Result := (not IsTools3000Running()) and
+  Result := (not IsFuyuKitRunning()) and
             (not IsSearchServiceRunning()) and
             (not AreAppFilesLockedInDir(TargetAppDir));
   Elapsed := GetTickCount() - StartTick;
@@ -1415,7 +1415,7 @@ end;
 //       若上次卸载/升级有任意旧文件短暂被占用写入了 PFRO，即使此刻早已解锁，
 //       Inno Setup 也会直接阻断并强制要求重启电脑。
 //       本引擎严格在 wpReady 点击“安装”瞬间（进入 wpPreparing 之前）仅针对目标
-//       Tools3000 目录进行现场解锁与精准成对摘除，100% 字节无损保留系统及其他软件条目。
+//       FuyuKit 目录进行现场解锁与精准成对摘除，100% 字节无损保留系统及其他软件条目。
 // ============================================================================
 
 function ReadExactMultiStringValue(Win32RootKey: Cardinal; const SubKey, ValueName: String; var RawPayload: String): Boolean;
@@ -1554,7 +1554,7 @@ begin
   Result := RemoveBackslashUnlessRoot(S);
 end;
 
-function IsSafeTools3000TargetDir(const DirPath: String): Boolean;
+function IsSafeFuyuKitTargetDir(const DirPath: String): Boolean;
 var
   NormLower: String;
 begin
@@ -1589,7 +1589,7 @@ begin
   if Dst = '' then
     Result := IsPathUnderOrEqualTargetDir(Src, TargetLower, ShortLower)
   else
-    // 重命名/替换对严格要求目标文件必须位于 Tools3000 目录内，绝不触碰跨向外部目录的条目
+    // 重命名/替换对严格要求目标文件必须位于 FuyuKit 目录内，绝不触碰跨向外部目录的条目
     Result := IsPathUnderOrEqualTargetDir(Dst, TargetLower, ShortLower) and
               (IsPathUnderOrEqualTargetDir(Src, TargetLower, ShortLower) or
                (Lowercase(ExtractFileExt(CleanPfroPath(Src))) = '.tmp'));
@@ -1646,7 +1646,7 @@ begin
   N := ParseExactMultiStringItems(RawVal, Items);
   if N < 2 then Exit;
 
-  // 第一遍只读快速扫描：若无 Tools3000 相关残留条目，零开销直接放行
+  // 第一遍只读快速扫描：若无 FuyuKit 相关残留条目，零开销直接放行
   HasTargetMatch := False;
   I := 0;
   while I + 1 < N do
@@ -1661,13 +1661,13 @@ begin
 
   if not HasTargetMatch then Exit;
 
-  Log(Format('ClearStaleAppPendingFileRenames: Detected stale Tools3000 entries in %s (total items=%d). Attempting self-heal...', [ValueName, N]));
+  Log(Format('ClearStaleAppPendingFileRenames: Detected stale FuyuKit entries in %s (total items=%d). Attempting self-heal...', [ValueName, N]));
 
   // 仅在首次命中 PFRO 残留时终止残留进程并等待句柄释放，确保旧文件可被现场安全清理
   if not KilledOnce then
   begin
     KilledOnce := True;
-    StopAndKillAllTools3000ProcessesForDir(TargetAppDir);
+    StopAndKillAllFuyuKitProcessesForDir(TargetAppDir);
     WaitForProcessesAndFilesReleasedInDir(TargetAppDir, 3000);
   end;
 
@@ -1708,7 +1708,7 @@ begin
     if KeptPairs = 0 then
     begin
       if DeleteExactRegValue(WIN32_HKEY_LOCAL_MACHINE, SESSION_MANAGER_SUBKEY, ValueName) then
-        Log(Format('ClearStaleAppPendingFileRenames: Removed all %d stale Tools3000 pairs and deleted empty %s.', [RemovedPairs, ValueName]));
+        Log(Format('ClearStaleAppPendingFileRenames: Removed all %d stale FuyuKit pairs and deleted empty %s.', [RemovedPairs, ValueName]));
     end
     else
     begin
@@ -1724,9 +1724,9 @@ var
   KilledOnce: Boolean;
 begin
   NormalizedDir := RemoveBackslashUnlessRoot(Trim(TargetAppDir));
-  if not IsSafeTools3000TargetDir(NormalizedDir) then
+  if not IsSafeFuyuKitTargetDir(NormalizedDir) then
   begin
-    Log('ClearStaleAppPendingFileRenames: Skipped due to non-Tools3000 target dir: ' + NormalizedDir);
+    Log('ClearStaleAppPendingFileRenames: Skipped due to non-FuyuKit target dir: ' + NormalizedDir);
     Exit;
   end;
 
@@ -2135,8 +2135,8 @@ var
 begin
   NormDir := RemoveBackslashUnlessRoot(Trim(TargetAppDir));
   if NormDir = '' then Exit;
-  Log(Format('PreClearProcessesBeforeRestartManager: Clearing running/stale Tools3000 processes before wpPreparing for %s...', [NormDir]));
-  StopAndKillAllTools3000ProcessesForDir(NormDir);
+  Log(Format('PreClearProcessesBeforeRestartManager: Clearing running/stale FuyuKit processes before wpPreparing for %s...', [NormDir]));
+  StopAndKillAllFuyuKitProcessesForDir(NormDir);
   WaitForProcessesAndFilesReleasedInDir(NormDir, 3000);
   ClearStaleAppPendingFileRenames(NormDir);
 end;
@@ -2412,9 +2412,9 @@ var
   ResultCode: Integer;
   InteractiveUser: String;
 begin
-  // 检测当前用户专属规范任务 (Tools3000\Autorun for <User>)
+  // 检测当前用户专属规范任务 (FuyuKit\Autorun for <User>)
   Result := Exec(ExpandConstant('{sys}\schtasks.exe'),
-    '/query /tn "Tools3000\Autorun for ' + GetUserNameString() + '"', '', SW_HIDE,
+    '/query /tn "FuyuKit\Autorun for ' + GetUserNameString() + '"', '', SW_HIDE,
     ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
   if Result then Exit;
 
@@ -2423,13 +2423,13 @@ begin
   if (InteractiveUser <> '') and (CompareText(InteractiveUser, GetUserNameString()) <> 0) then
   begin
     Result := Exec(ExpandConstant('{sys}\schtasks.exe'),
-      '/query /tn "Tools3000\Autorun for ' + InteractiveUser + '"', '', SW_HIDE,
+      '/query /tn "FuyuKit\Autorun for ' + InteractiveUser + '"', '', SW_HIDE,
       ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
     if Result then Exit;
   end;
 
   // 检测注册表 Run 键 (HKCU Run 键)
-  Result := RegValueExists(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Tools3000');
+  Result := RegValueExists(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'FuyuKit');
 end;
 
 procedure CreateAutoStartTask();
@@ -2443,7 +2443,7 @@ begin
   // 若处于跨账户 UAC 提权上下文（管理员账户与桌面登录账户不同），为交互桌面用户精准注册登录触发任务并写入 Run 兜底
   if (InteractiveUser <> '') and (CompareText(InteractiveUser, GetUserNameString()) <> 0) then
   begin
-    TaskName := 'Tools3000\Autorun for ' + InteractiveUser;
+    TaskName := 'FuyuKit\Autorun for ' + InteractiveUser;
     if Exec(ExpandConstant('{sys}\schtasks.exe'),
       '/create /tn "' + TaskName + '" /tr "\"' + TargetExe + '\" --silent" /sc onlogon /ru "' + InteractiveUser + '" /rl highest /f',
       '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0) then
@@ -2467,10 +2467,10 @@ var
 begin
   if FileExists(ExpandConstant('{app}\FuyuKit.exe')) then
     Exec(ExpandConstant('{app}\FuyuKit.exe'), '--unregister-autostart', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-  Exec(ExpandConstant('{sys}\schtasks.exe'), '/delete /tn "Tools3000\Autorun for ' + GetUserNameString() + '" /f', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec(ExpandConstant('{sys}\schtasks.exe'), '/delete /tn "FuyuKit\Autorun for ' + GetUserNameString() + '" /f', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   InteractiveUser := GetInteractiveUserHint();
   if (InteractiveUser <> '') and (CompareText(InteractiveUser, GetUserNameString()) <> 0) then
-    Exec(ExpandConstant('{sys}\schtasks.exe'), '/delete /tn "Tools3000\Autorun for ' + InteractiveUser + '" /f', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    Exec(ExpandConstant('{sys}\schtasks.exe'), '/delete /tn "FuyuKit\Autorun for ' + InteractiveUser + '" /f', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 end;
 
 procedure PurgeLegacyDuplicatePluginDlls();
@@ -2544,21 +2544,21 @@ begin
     UsersRoot := ExpandConstant('{sd}\Users\') + InteractiveUser + '\AppData\';
     Candidate := UsersRoot + 'Local\FuyuKit\config\config.json';
     if FileExists(Candidate) then begin Result := Candidate; Exit; end;
-    Candidate := UsersRoot + 'Roaming\Tools3000\config.json';
+    Candidate := UsersRoot + 'Roaming\FuyuKit\config.json';
     if FileExists(Candidate) then begin Result := Candidate; Exit; end;
-    Candidate := UsersRoot + 'Roaming\Tools3000\config\config.json';
+    Candidate := UsersRoot + 'Roaming\FuyuKit\config\config.json';
     if FileExists(Candidate) then begin Result := Candidate; Exit; end;
     Candidate := UsersRoot + 'Local\FuyuKit\config.json';
     if FileExists(Candidate) then begin Result := Candidate; Exit; end;
   end;
 
-  Candidate := ExpandConstant('{localappdata}\Tools3000\config\config.json');
+  Candidate := ExpandConstant('{localappdata}\FuyuKit\config\config.json');
   if FileExists(Candidate) then begin Result := Candidate; Exit; end;
-  Candidate := ExpandConstant('{userappdata}\Tools3000\config.json');
+  Candidate := ExpandConstant('{userappdata}\FuyuKit\config.json');
   if FileExists(Candidate) then begin Result := Candidate; Exit; end;
-  Candidate := ExpandConstant('{userappdata}\Tools3000\config\config.json');
+  Candidate := ExpandConstant('{userappdata}\FuyuKit\config\config.json');
   if FileExists(Candidate) then begin Result := Candidate; Exit; end;
-  Candidate := ExpandConstant('{localappdata}\Tools3000\config.json');
+  Candidate := ExpandConstant('{localappdata}\FuyuKit\config.json');
   if FileExists(Candidate) then begin Result := Candidate; Exit; end;
 end;
 
@@ -2767,7 +2767,7 @@ begin
   // 创建现代精致紧凑对话框 (宽度 520px)
   Form := CreateCustomForm(ScaleX(520), ScaleY(380), True, True);
   try
-    Form.Caption := ExpandConstant('{cm:UninstallProgram,Tools3000}');
+    Form.Caption := ExpandConstant('{cm:UninstallProgram,FuyuKit}');
     Form.Position := poScreenCenter;
 
     ContentLeft := ScaleX(28);
@@ -2937,9 +2937,9 @@ procedure DeleteSelectedPersonalData();
 var
   LocalRoot, RoamingRoot, CommonRoot, InteractiveUser, UsersRoot, OrigLocalRoot, OrigRoamingRoot: String;
 begin
-  LocalRoot := ExpandConstant('{localappdata}\Tools3000');
-  RoamingRoot := ExpandConstant('{userappdata}\Tools3000');
-  CommonRoot := ExpandConstant('{commonappdata}\Tools3000');
+  LocalRoot := ExpandConstant('{localappdata}\FuyuKit');
+  RoamingRoot := ExpandConstant('{userappdata}\FuyuKit');
+  CommonRoot := ExpandConstant('{commonappdata}\FuyuKit');
   OrigLocalRoot := '';
   OrigRoamingRoot := '';
   InteractiveUser := GetInteractiveUserHint();
@@ -2949,7 +2949,7 @@ begin
     if DirExists(UsersRoot) then
     begin
       OrigLocalRoot := UsersRoot + '\Local\FuyuKit';
-      OrigRoamingRoot := UsersRoot + '\Roaming\Tools3000';
+      OrigRoamingRoot := UsersRoot + '\Roaming\FuyuKit';
     end;
   end;
 
@@ -2960,7 +2960,7 @@ begin
     DelTree(CommonRoot, True, True, True);
     if OrigLocalRoot <> '' then DelTree(OrigLocalRoot, True, True, True);
     if OrigRoamingRoot <> '' then DelTree(OrigRoamingRoot, True, True, True);
-    Log('Deleted all selected Tools3000 personal data');
+    Log('Deleted all selected FuyuKit personal data');
     Exit;
   end;
 
@@ -3041,7 +3041,7 @@ begin
   Log('PrepareToInstall: Step 1 - Unconditionally terminating process tree and stopping services...');
 
   // 1. 【强制终止进程树】：在 PrepareToInstall 阶段无条件执行 taskkill 和停止服务
-  StopAndKillAllTools3000Processes();
+  StopAndKillAllFuyuKitProcesses();
 
   // 2. 【句柄释放重试轮询】：在强杀后循环探测（最多重试 15 次，每次 Sleep 200ms，无锁时第 1 次 0ms 立即跳出）确保关键 DLL 文件不再处于锁定状态
   for RetryCount := 1 to 15 do
@@ -3086,7 +3086,7 @@ begin
   if CurUninstallStep = usUninstall then
   begin
     // 1. 毫秒级停止并清理后台搜索服务，注销 Picasa 看图器文件关联，终止进程树并留足句柄释放窗口
-    StopAndKillAllTools3000Processes();
+    StopAndKillAllFuyuKitProcesses();
     ViewerExe := ExpandConstant('{app}\FuyuKit_Picasa_Viewer.exe');
     if FileExists(ViewerExe) then
       Exec(ViewerExe, '--unregister-silent', '', SW_HIDE, ewWaitUntilTerminated, UnregCode);
@@ -3124,13 +3124,13 @@ begin
     Exit;
   end;
 
-  // 仅在 Tools3000 正在运行时提示用户自动关闭
-  if IsTools3000Running() then
+  // 仅在 FuyuKit 正在运行时提示用户自动关闭
+  if IsFuyuKitRunning() then
   begin
     // 弹出多语言确认提示框，用户确认后自动杀掉进程并继续卸载
     if SuppressibleMsgBox(CustomMessage('AppRunningUninstallPrompt'), mbConfirmation, MB_YESNO, IDYES) = IDYES then
     begin
-      StopAndKillAllTools3000Processes();
+      StopAndKillAllFuyuKitProcesses();
       WaitForProcessesAndFilesReleased(3500);
     end
     else
