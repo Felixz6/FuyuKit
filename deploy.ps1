@@ -834,7 +834,7 @@ if (-not (Test-Path $SymbolsDir)) {
     New-Item -ItemType Directory -Path $SymbolsDir | Out-Null
 }
 $FastZipScript = Join-Path $ScriptDir "scripts\New-FastZipArchive.ps1"
-$SymbolsZip = Join-Path $SymbolsDir "Tools3000-Symbols-v$ProjectVersion.zip"
+$SymbolsZip = Join-Path $SymbolsDir "FuyuKit-Symbols-v$ProjectVersion.zip"
 $PdbFiles = @(Get-ChildItem -Path (Join-Path $BuildDir "bin") -Filter "*.pdb" -Recurse -ErrorAction SilentlyContinue)
 $PdbArchiveTask = $null
 if ($PdbFiles.Count -gt 0) {
@@ -1329,7 +1329,7 @@ $OutputInstallerDir = Join-Path $ScriptDir "Output"
 if (-not (Test-Path -LiteralPath $OutputInstallerDir)) {
     New-Item -ItemType Directory -Path $OutputInstallerDir -Force | Out-Null
 }
-$PortableArchivePath = Join-Path $OutputInstallerDir "Tools3000-v$ProjectVersion-win-$Arch-portable.zip"
+$PortableArchivePath = Join-Path $OutputInstallerDir "FuyuKit-v$ProjectVersion-win-$Arch-portable.zip"
 $SetupBaseName = if ($Arch -eq "arm64") { "FuyuKit-v$ProjectVersion-Setup-arm64" } else { "FuyuKit-v$ProjectVersion-Setup" }
 $TargetSetupFile = Join-Path $OutputInstallerDir "$SetupBaseName.exe"
 $PortableZipTask = $null

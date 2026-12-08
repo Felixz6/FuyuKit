@@ -286,7 +286,7 @@ function Invoke-BuildArch {
             $OutDir = Join-Path $BuildDir "bin"
         }
 
-        $PackageName = "Tools3000-v${Version}-${TargetArch}"
+        $PackageName = "FuyuKit-v${Version}-${TargetArch}"
         $PackageDir = Join-Path $ProjectRoot "dist" $PackageName
         $ZipPath = Join-Path $ProjectRoot "dist" "${PackageName}.zip"
 

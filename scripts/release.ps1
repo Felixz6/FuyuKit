@@ -580,8 +580,8 @@ $SiteIndexPath = Join-Path $ScriptDir "docs\site\index.html"
 if (Test-Path -LiteralPath $SiteIndexPath) {
     $siteRaw = [System.IO.File]::ReadAllText($SiteIndexPath, [System.Text.Encoding]::UTF8)
     $siteUpdated = $siteRaw
-    $siteUpdated = [regex]::Replace($siteUpdated, 'Tools3000-v\d+\.\d+\.\d+-Setup\.exe', "Tools3000-$TargetTag-Setup.exe")
-    $siteUpdated = [regex]::Replace($siteUpdated, 'Tools3000-v\d+\.\d+\.\d+-win-x64-portable\.zip', "Tools3000-$TargetTag-win-x64-portable.zip")
+    $siteUpdated = [regex]::Replace($siteUpdated, '(?:Tools3000|FuyuKit)-v\d+\.\d+\.\d+-Setup\.exe', "FuyuKit-$TargetTag-Setup.exe")
+    $siteUpdated = [regex]::Replace($siteUpdated, '(?:Tools3000|FuyuKit)-v\d+\.\d+\.\d+-win-x64-portable\.zip', "FuyuKit-$TargetTag-win-x64-portable.zip")
     $siteUpdated = [regex]::Replace($siteUpdated, 'v\d+\.\d+\.\d+(?=\s+Released\b)', $TargetTag)
     $siteUpdated = [regex]::Replace($siteUpdated, 'v\d+\.\d+\.\d+(?=\s+正式发布)', $TargetTag)
     $siteUpdated = [regex]::Replace($siteUpdated, '(Download Installer \()v\d+\.\d+\.\d+(\))', "`${1}$TargetTag`${2}")
@@ -688,8 +688,8 @@ if ($CleanBuild) {
 & pwsh @DeployArgs
 if ($LASTEXITCODE -ne 0) { throw "构建部署门禁失败，终止发版！" }
 
-$ExpectedSetupExe = "Output\Tools3000-v$TargetVersion-Setup.exe"
-$ExpectedPortableZip = "Output\Tools3000-v$TargetVersion-win-x64-portable.zip"
+$ExpectedSetupExe = "Output\FuyuKit-v$TargetVersion-Setup.exe"
+$ExpectedPortableZip = "Output\FuyuKit-v$TargetVersion-win-x64-portable.zip"
 if (-not (Test-Path -LiteralPath $ExpectedSetupExe)) {
     throw "未找到构建生成的安装包: $ExpectedSetupExe"
 }

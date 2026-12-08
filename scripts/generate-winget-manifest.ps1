@@ -29,7 +29,7 @@ if (-not (Test-Path $VersionFile)) {
 }
 $Version = (Get-Content -LiteralPath $VersionFile -Raw).Trim()
 if ([string]::IsNullOrWhiteSpace($InstallerPath)) {
-    $InstallerPath = "Output\Tools3000-v$Version-Setup.exe"
+    $InstallerPath = "Output\FuyuKit-v$Version-Setup.exe"
 }
 
 if (-not (Test-Path -LiteralPath $InstallerPath)) {
@@ -50,7 +50,7 @@ if (-not (Test-Path $OutputDir)) {
 }
 
 $ReleaseDate = (Get-Date).ToString("yyyy-MM-dd")
-$DownloadUrl = "https://github.com/yuan278501381/Tools3000/releases/download/v$Version/Tools3000-v$Version-Setup.exe"
+$DownloadUrl = "https://github.com/Felixz6/FuyuKit/releases/download/v$Version/FuyuKit-v$Version-Setup.exe"
 
 # 1. version.yaml
 $VersionYaml = @"
