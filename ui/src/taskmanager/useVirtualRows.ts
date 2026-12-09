@@ -17,6 +17,7 @@ export function useVirtualRows(
   totalCount: number,
   rowHeight = 36,
   overscan = 8,
+  rebindKey?: string | number | boolean,
 ): VirtualRange {
   const [scrollTop, setScrollTop] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(600);
@@ -50,6 +51,7 @@ export function useVirtualRows(
       ro = new ResizeObserver(() => {
         if (scrollRef.current) {
           setViewportHeight(scrollRef.current.clientHeight || 600);
+          setScrollTop(scrollRef.current.scrollTop);
         }
       });
       ro.observe(el);
@@ -63,14 +65,16 @@ export function useVirtualRows(
         rafRef.current = null;
       }
     };
-  }, [scrollRef, measure]);
+  }, [scrollRef, measure, rebindKey]);
 
   if (totalCount === 0) {
     return { startIndex: 0, endIndex: 0, topSpacerPx: 0, bottomSpacerPx: 0 };
   }
 
   const visibleCount = Math.ceil(viewportHeight / rowHeight);
-  const rawStart = Math.floor(scrollTop / rowHeight) - overscan;
+  const maxScrollTop = Math.max(0, totalCount * rowHeight - viewportHeight);
+  const effectiveScrollTop = Math.min(scrollTop, maxScrollTop);
+  const rawStart = Math.floor(effectiveScrollTop / rowHeight) - overscan;
   const startIndex = Math.max(0, Math.min(totalCount - 1, rawStart));
   const endIndex = Math.min(totalCount, startIndex + visibleCount + overscan * 2);
 

@@ -11,7 +11,7 @@ export type TaskManagerTab =
   | 'startup'
   | 'locks';
 export type ProcessViewMode = 'grouped' | 'tree' | 'flat';
-export type ProcessSortField = 'cpu' | 'memory' | 'disk' | 'name' | 'pid';
+export type ProcessSortField = 'cpu' | 'memory' | 'disk' | 'gpu' | 'name' | 'pid';
 export type ProcessPriority =
   | 'realtime'
   | 'high'
@@ -39,6 +39,7 @@ export interface TaskProcessEntry {
   priority: ProcessPriority | 'unknown';
   risk: 'normal' | 'explorer' | 'critical';
   cpuPercent: number;
+  gpuPercent?: number;
   workingSetBytes: number;
   privateBytes: number;
   ioReadBytesPerSec: number;
@@ -253,6 +254,9 @@ export function compareProcesses(
       break;
     case 'disk':
       cmp = (a.ioReadBytesPerSec + a.ioWriteBytesPerSec) - (b.ioReadBytesPerSec + b.ioWriteBytesPerSec);
+      break;
+    case 'gpu':
+      cmp = (a.gpuPercent ?? 0) - (b.gpuPercent ?? 0);
       break;
     case 'pid':
       cmp = a.pid - b.pid;
