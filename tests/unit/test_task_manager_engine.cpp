@@ -87,6 +87,8 @@ TEST(TaskManagerEngineTest, CollectSnapshotAndConnectionsSmoke) {
     const auto jsonSnap = TaskManagerEngine::snapshotToJson(snap);
     EXPECT_TRUE(jsonSnap.contains("performance"));
     EXPECT_TRUE(jsonSnap.contains("processes"));
+    ASSERT_FALSE(jsonSnap["processes"].empty());
+    EXPECT_TRUE(jsonSnap["processes"][0].contains("gpuPercent"));
 
     const auto conns = engine.collectConnections();
     const auto jsonConns = TaskManagerEngine::connectionsToJson(conns);

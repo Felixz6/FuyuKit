@@ -39,6 +39,7 @@ struct TaskProcessEntry {
     std::string priority;     // "realtime" | "high" | "above_normal" | "normal" | "below_normal" | "idle" | "unknown"
     std::string risk;         // "normal" | "explorer" | "critical"
     double cpuPercent = 0.0;
+    double gpuPercent = 0.0;
     uint64_t workingSetBytes = 0;
     uint64_t privateBytes = 0;
     uint64_t ioReadBytesPerSec = 0;
@@ -256,7 +257,9 @@ private:
     void collectMemoryTelemetryLocked(TaskPerformanceSnapshot& out);
     void collectDiskTelemetryLocked(TaskPerformanceSnapshot& out, double deltaSec);
     void collectNetworkTelemetryLocked(TaskPerformanceSnapshot& out, double deltaSec);
-    void collectGpuTelemetryLocked(TaskPerformanceSnapshot& out);
+    void collectGpuTelemetryLocked(
+        TaskPerformanceSnapshot& out,
+        std::unordered_map<uint32_t, double>& outPidGpuPct);
 
     std::mutex m_mutex;
     bool m_staticInfoInitialized = false;

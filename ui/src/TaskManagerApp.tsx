@@ -582,7 +582,13 @@ export const TaskManagerApp: FC = () => {
     }));
   }, [viewMode, groupedProcesses, treeRows, filteredProcesses]);
 
-  const procVirtual = useVirtualRows(procScrollRef, displayProcessRows.length, 36, 8);
+  const procVirtual = useVirtualRows(
+    procScrollRef,
+    displayProcessRows.length,
+    36,
+    8,
+    activeTab === 'processes' ? `proc-${viewMode}` : 'hidden',
+  );
   const visibleProcessRows = useMemo(
     () => displayProcessRows.slice(procVirtual.startIndex, procVirtual.endIndex),
     [displayProcessRows, procVirtual.startIndex, procVirtual.endIndex],
@@ -606,7 +612,13 @@ export const TaskManagerApp: FC = () => {
     });
   }, [connections, connProtoFilter, connSearch]);
 
-  const connVirtual = useVirtualRows(connScrollRef, filteredConnections.length, 36, 8);
+  const connVirtual = useVirtualRows(
+    connScrollRef,
+    filteredConnections.length,
+    36,
+    8,
+    activeTab === 'connections' ? 'conn-active' : 'hidden',
+  );
   const visibleConnections = useMemo(
     () => filteredConnections.slice(connVirtual.startIndex, connVirtual.endIndex),
     [filteredConnections, connVirtual.startIndex, connVirtual.endIndex],
@@ -663,7 +675,9 @@ export const TaskManagerApp: FC = () => {
     const isSelected = selectedPids.has(proc.pid);
     const isCollapsed = collapsedPids.has(proc.pid);
     const diskRate = proc.ioReadBytesPerSec + proc.ioWriteBytesPerSec;
+    const gpuPct = proc.gpuPercent ?? 0;
     const cpuClass = proc.cpuPercent >= 50 ? 'tm-usage-hot' : proc.cpuPercent >= 15 ? 'tm-usage-warm' : '';
+    const gpuClass = gpuPct >= 50 ? 'tm-usage-hot' : gpuPct >= 15 ? 'tm-usage-warm' : '';
 
     return (
       <tr
@@ -721,6 +735,7 @@ export const TaskManagerApp: FC = () => {
         <td className={`tm-td-mono ${cpuClass}`}>{proc.cpuPercent.toFixed(1)}%</td>
         <td className="tm-td-mono">{formatBytes(proc.workingSetBytes)}</td>
         <td className="tm-td-mono">{formatRate(diskRate)}</td>
+        <td className={`tm-td-mono ${gpuClass}`}>{gpuPct.toFixed(1)}%</td>
         <td className="tm-td-mono">{t(`taskManager.priority.${proc.priority}` as never)}</td>
       </tr>
     );
@@ -1114,11 +1129,12 @@ export const TaskManagerApp: FC = () => {
               <div ref={procScrollRef} className="tm-table-scroll">
                 <table className="tm-table">
                   <colgroup>
-                    <col style={{ width: '42%' }} />
+                    <col style={{ width: '37%' }} />
+                    <col style={{ width: '8%' }} />
                     <col style={{ width: '9%' }} />
-                    <col style={{ width: '11%' }} />
-                    <col style={{ width: '13%' }} />
-                    <col style={{ width: '13%' }} />
+                    <col style={{ width: '12%' }} />
+                    <col style={{ width: '12%' }} />
+                    <col style={{ width: '10%' }} />
                     <col style={{ width: '12%' }} />
                   </colgroup>
                   <thead>
@@ -1138,19 +1154,22 @@ export const TaskManagerApp: FC = () => {
                       <th className="tm-th-sortable" onClick={() => handleSortClick('disk')}>
                         {t('taskManager.colDisk')} {sortField === 'disk' ? (sortDesc ? '↓' : '↑') : ''}
                       </th>
+                      <th className="tm-th-sortable" onClick={() => handleSortClick('gpu')}>
+                        GPU {sortField === 'gpu' ? (sortDesc ? '↓' : '↑') : ''}
+                      </th>
                       <th>{t('taskManager.colPriority')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {procVirtual.topSpacerPx > 0 && (
                       <tr className="tm-virtual-spacer" aria-hidden="true">
-                        <td colSpan={6} style={{ height: `${procVirtual.topSpacerPx}px`, padding: 0, border: 'none' }} />
+                        <td colSpan={7} style={{ height: `${procVirtual.topSpacerPx}px`, padding: 0, border: 'none' }} />
                       </tr>
                     )}
                     {visibleProcessRows.map((row) =>
                       row.kind === 'group' ? (
                         <tr key={`grp-${row.key}`} className="tm-group-row">
-                          <td colSpan={6}>
+                          <td colSpan={7}>
                             {row.label} ({row.count})
                           </td>
                         </tr>
@@ -1160,7 +1179,7 @@ export const TaskManagerApp: FC = () => {
                     )}
                     {procVirtual.bottomSpacerPx > 0 && (
                       <tr className="tm-virtual-spacer" aria-hidden="true">
-                        <td colSpan={6} style={{ height: `${procVirtual.bottomSpacerPx}px`, padding: 0, border: 'none' }} />
+                        <td colSpan={7} style={{ height: `${procVirtual.bottomSpacerPx}px`, padding: 0, border: 'none' }} />
                       </tr>
                     )}
                   </tbody>

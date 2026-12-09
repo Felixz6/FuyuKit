@@ -784,7 +784,10 @@ void TaskManagerEngine::collectNetworkTelemetryLocked(TaskPerformanceSnapshot& o
     out.netSendBytesPerSec = totalSend;
 }
 
-void TaskManagerEngine::collectGpuTelemetryLocked(TaskPerformanceSnapshot& out) {
+void TaskManagerEngine::collectGpuTelemetryLocked(
+    TaskPerformanceSnapshot& out,
+    std::unordered_map<uint32_t, double>& outPidGpuPct) {
+    outPidGpuPct.clear();
     // 1. DXGI adapter name & VRAM budget/usage
     ComPtr<IDXGIFactory1> factory;
     if (SUCCEEDED(CreateDXGIFactory1(IID_PPV_ARGS(&factory))) && factory) {
@@ -859,15 +862,31 @@ void TaskManagerEngine::collectGpuTelemetryLocked(TaskPerformanceSnapshot& out) 
                 auto* items = reinterpret_cast<T3kPdhFmtCounterValueItemW*>(raw.data());
                 if (getArrFn(m_pdhGpuCounter, kPdhFmtDouble, &bufSize, &itemCount, items) == 0) {
                     // Sum utilization per engine type (3D, Copy, VideoDecode, etc.) and take max engine load
+                    // Also aggregate per-PID GPU utilization from PDH instance names: "pid_<PID>_luid_..._engtype_<Type>"
                     std::unordered_map<std::wstring, double> engineSums;
+                    std::unordered_map<uint32_t, std::unordered_map<std::wstring, double>> pidEngineSums;
                     for (DWORD i = 0; i < itemCount; ++i) {
                         if (items[i].FmtValue.CStatus != 0) continue;
                         const double val = items[i].FmtValue.doubleValue;
                         if (val <= 0.0 || !items[i].szName) continue;
-                        std::wstring name(items[i].szName);
+                        const std::wstring_view name(items[i].szName);
                         const size_t pos = name.find(L"engtype_");
-                        const std::wstring key = (pos != std::wstring::npos) ? name.substr(pos) : L"all";
+                        const std::wstring key = (pos != std::wstring_view::npos)
+                            ? std::wstring(name.substr(pos))
+                            : std::wstring(L"all");
                         engineSums[key] += val;
+
+                        if (name.size() > 4 && name.substr(0, 4) == L"pid_") {
+                            uint32_t parsedPid = 0;
+                            size_t idx = 4;
+                            while (idx < name.size() && name[idx] >= L'0' && name[idx] <= L'9') {
+                                parsedPid = parsedPid * 10u + static_cast<uint32_t>(name[idx] - L'0');
+                                ++idx;
+                            }
+                            if (parsedPid > 0 && idx > 4) {
+                                pidEngineSums[parsedPid][key] += val;
+                            }
+                        }
                     }
                     double peak = 0.0;
                     for (const auto& [_, sum] : engineSums) {
@@ -875,6 +894,16 @@ void TaskManagerEngine::collectGpuTelemetryLocked(TaskPerformanceSnapshot& out) 
                     }
                     out.gpuUsagePct = std::round(std::clamp(peak, 0.0, 100.0) * 10.0) / 10.0;
                     out.gpuUsageAvailable = true;
+
+                    for (const auto& [pid, perEng] : pidEngineSums) {
+                        double pidPeak = 0.0;
+                        for (const auto& [_, sum] : perEng) {
+                            if (sum > pidPeak) pidPeak = sum;
+                        }
+                        if (pidPeak > 0.0) {
+                            outPidGpuPct[pid] = std::round(std::clamp(pidPeak, 0.0, 100.0) * 10.0) / 10.0;
+                        }
+                    }
                 }
             }
         }
@@ -964,7 +993,8 @@ TaskSnapshotResult TaskManagerEngine::collectSnapshot() {
     collectMemoryTelemetryLocked(result.performance);
     collectDiskTelemetryLocked(result.performance, deltaSec);
     collectNetworkTelemetryLocked(result.performance, deltaSec);
-    collectGpuTelemetryLocked(result.performance);
+    std::unordered_map<uint32_t, double> pidGpuPct;
+    collectGpuTelemetryLocked(result.performance, pidGpuPct);
 
     // Collect processes
     const auto visibleTitles = collectVisibleWindowTitles();
@@ -1025,6 +1055,10 @@ TaskSnapshotResult TaskManagerEngine::collectSnapshot() {
                             entry.ioWriteBytesPerSec = static_cast<uint64_t>(static_cast<double>(dWrite) / deltaSec);
                         }
                     }
+                }
+
+                if (auto gpuIt = pidGpuPct.find(pid); gpuIt != pidGpuPct.end()) {
+                    entry.gpuPercent = gpuIt->second;
                 }
 
                 entry.workingSetBytes = static_cast<uint64_t>(spi->WorkingSetSize);
@@ -1417,6 +1451,7 @@ nlohmann::json TaskManagerEngine::snapshotToJson(const TaskSnapshotResult& snaps
             {"priority", proc.priority},
             {"risk", proc.risk},
             {"cpuPercent", proc.cpuPercent},
+            {"gpuPercent", proc.gpuPercent},
             {"workingSetBytes", proc.workingSetBytes},
             {"privateBytes", proc.privateBytes},
             {"ioReadBytesPerSec", proc.ioReadBytesPerSec},
