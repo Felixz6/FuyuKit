@@ -22,7 +22,7 @@ use std::thread::{self, JoinHandle};
 use windows::core::{Interface, PCWSTR};
 use windows::Win32::Graphics::Imaging::{
     CLSID_WICImagingFactory, GUID_WICPixelFormat32bppRGBA, IWICBitmapSource, IWICImagingFactory,
-    WICBitmapDitherTypeNone, WICBitmapInterpolationModeFant, WICBitmapPaletteTypeCustom,
+    WICBitmapDitherTypeNone, WICBitmapInterpolationModeHighQualityCubic, WICBitmapPaletteTypeCustom,
     WICDecodeMetadataCacheOnLoad,
 };
 use windows::Win32::System::Com::StructuredStorage::CreateStreamOnHGlobal;
@@ -418,8 +418,8 @@ impl MediaCache {
         }
         let key = ImageCacheKey {
             file_name: image_file.to_string(),
-            max_w: max_w.clamp(32, 1200),
-            max_h: max_h.clamp(24, 1200),
+            max_w: max_w.clamp(32, 1600),
+            max_h: max_h.clamp(24, 1600),
         };
         if let Some(hit) = self.thumbs.get(&key).cloned() {
             self.touch_thumb_lru(&key);
@@ -711,7 +711,7 @@ unsafe fn scale_wic_source_to_rgba(
     let scaled_source: IWICBitmapSource = if dst_w != src_w || dst_h != src_h {
         let scaler = factory.CreateBitmapScaler().ok()?;
         scaler
-            .Initialize(source, dst_w, dst_h, WICBitmapInterpolationModeFant)
+            .Initialize(source, dst_w, dst_h, WICBitmapInterpolationModeHighQualityCubic)
             .ok()?;
         scaler.cast().ok()?
     } else {
