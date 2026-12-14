@@ -418,8 +418,8 @@ impl MediaCache {
         }
         let key = ImageCacheKey {
             file_name: image_file.to_string(),
-            max_w: max_w.clamp(32, 960),
-            max_h: max_h.clamp(24, 480),
+            max_w: max_w.clamp(32, 1200),
+            max_h: max_h.clamp(24, 1200),
         };
         if let Some(hit) = self.thumbs.get(&key).cloned() {
             self.touch_thumb_lru(&key);

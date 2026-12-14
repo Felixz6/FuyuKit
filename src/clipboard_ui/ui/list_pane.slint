@@ -110,7 +110,7 @@ export component ClipListCard inherits Rectangle {
     property <bool> is-standard: root.list-density == "standard";
     property <bool> is-comfortable: !self.is-compact && !self.is-standard;
 
-    height: self.is-compact ? 34px : (self.is-standard ? 68px : (root.item.kind == "image" ? 136px : 92px));
+    height: self.is-compact ? 34px : (self.is-standard ? 68px : (root.item.kind == "image" ? 184px : 92px));
     background: transparent;
 
     card-box := Rectangle {
