@@ -1014,11 +1014,11 @@ fn sync_groups_to_window(win: &ClipboardPopupWindow) {
 fn sync_detail_pane_to_window(win: &ClipboardPopupWindow) {
     let scale = win.window().scale_factor().max(1.0);
     let phys_size = win.window().size();
-    let log_w = (phys_size.width as f32 / scale).max(760.0);
-    let log_h = (phys_size.height as f32 / scale).max(560.0);
-    let preview_max_w = ((log_w * (1.0 - win.get_split_ratio())).max(220.0) * scale)
-        .round() as u32;
-    let preview_max_h = ((log_h * 0.52).max(160.0) * scale).round() as u32;
+    let log_w = (phys_size.width as f32 / scale).max(940.0);
+    let log_h = (phys_size.height as f32 / scale).max(600.0);
+    // 左侧恒定 400px，右侧独立详情翼精确按实际可见预览槽物理像素解码
+    let preview_max_w = ((log_w - 432.0).max(260.0) * scale).round() as u32;
+    let preview_max_h = ((log_h - 190.0).max(220.0) * scale).round() as u32;
 
     enum DetailPlan {
         Empty {

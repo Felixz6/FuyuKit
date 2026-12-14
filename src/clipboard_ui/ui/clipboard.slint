@@ -562,7 +562,7 @@ export component ClipboardPopupWindow inherits Window {
                                 active: !root.narrow-mode;
                                 tooltip-text: root.narrow-mode ? "展开右侧详情" : "收起右侧详情";
                                 hover-tooltip(t, tx, ty) => { root.tooltip-text = t; root.tooltip-x = tx; root.tooltip-y = ty; }
-                                clicked => { root.toggle-detail-pane(root.narrow-mode ? 780 : 400); }
+                                clicked => { root.toggle-detail-pane(root.narrow-mode ? 940 : 400); }
                             }
                             WinIconButton {
                                 y: (parent.height - self.height) / 2;

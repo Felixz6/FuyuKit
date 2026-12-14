@@ -218,9 +218,9 @@ export component ClipDetailPane inherits Rectangle {
             focused-background: ThemeTokens.input-bg-focused;
             idle-border-color: ThemeTokens.border-subtle;
 
-            // 2A. 图片预览（双击快速用看图器打开 + 独立元信息胶囊 + 紧凑看图/另存为工具条，零水平溢出）
+            // 2A. 图片预览（双击快速用看图器打开 + 单行紧凑元信息与看图/另存为工具条，最大化完整图片展示区）
             if root.kind == "image" : VerticalLayout {
-                padding: 10px;
+                padding: 8px;
                 spacing: 6px;
 
                 Rectangle {
@@ -249,30 +249,32 @@ export component ClipDetailPane inherits Rectangle {
                     }
                 }
 
-                if root.image-meta-badge != "" : HorizontalLayout {
-                    height: 22px;
-                    alignment: start;
-                    CodeBadge {
+                HorizontalLayout {
+                    height: 28px;
+                    spacing: 6px;
+                    alignment: space-between;
+
+                    if root.image-meta-badge != "" : CodeBadge {
+                        y: (parent.height - self.height) / 2;
                         text: root.image-meta-badge;
                     }
-                }
 
-                HorizontalLayout {
-                    height: 26px;
-                    spacing: 6px;
-                    alignment: start;
+                    HorizontalLayout {
+                        spacing: 6px;
+                        alignment: end;
 
-                    ActionButton {
-                        btn-height: 26px;
-                        label: I18nStrings.open-viewer-btn;
-                        icon-source: LucideIcons.external-link;
-                        clicked => { root.open-viewer-clicked(); }
-                    }
-                    ActionButton {
-                        btn-height: 26px;
-                        label: I18nStrings.save-image-as-btn;
-                        icon-source: LucideIcons.download;
-                        clicked => { root.save-image-as-clicked(); }
+                        ActionButton {
+                            btn-height: 26px;
+                            label: I18nStrings.open-viewer-btn;
+                            icon-source: LucideIcons.external-link;
+                            clicked => { root.open-viewer-clicked(); }
+                        }
+                        ActionButton {
+                            btn-height: 26px;
+                            label: I18nStrings.save-image-as-btn;
+                            icon-source: LucideIcons.download;
+                            clicked => { root.save-image-as-clicked(); }
+                        }
                     }
                 }
             }
