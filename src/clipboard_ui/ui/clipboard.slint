@@ -220,9 +220,10 @@ export component ClipboardPopupWindow inherits Window {
 
     property <bool> is-typing-in-editor: root.detail-is-editing || root.creating-group || root.renaming-group-id != "";
     property <bool> narrow-mode: root.width <= 580px;
+    // 展开右侧详情翼时，左侧主列严格恒定 400px 纹丝不动（按钮原地不动、卡片零拉伸）
     property <length> split-left-w: root.narrow-mode
         ? root.width
-        : clamp(root.width * root.split-ratio, 260px, max(260px, root.width - 250px));
+        : min(400px, max(320px, root.width - 260px));
 
     // 全局键盘捕获（严格按输入态隔离：搜索/编辑/改名时绝不误删条目的铁律 + 支持 Alt+Shift+1..9 符号键映射）
     key-scope := FocusScope {
@@ -339,6 +340,14 @@ export component ClipboardPopupWindow inherits Window {
             border-radius: root.is-maximized ? 0px : 16px;
             clip: true;
 
+            // 左侧恒定 400px 主列（顶栏、搜索框、筛选栏、分组栏、虚拟列表、极简底栏全部锁在主列内，展开右侧详情翼时 0 像素位移）
+            left-master-column := Rectangle {
+                x: ThemeTokens.is-rtl && !root.narrow-mode ? root.width - root.split-left-w : 0px;
+                y: 0px;
+                width: root.split-left-w;
+                height: 100%;
+                background: transparent;
+
             VerticalLayout {
                 padding: 0px;
                 spacing: 0px;
@@ -452,8 +461,8 @@ export component ClipboardPopupWindow inherits Window {
                                 drop-shadow-color: ThemeTokens.scrim;
 
                                 HorizontalLayout {
-                                    padding-left: root.width >= 640px ? 9px : 8px;
-                                    padding-right: root.width >= 640px ? 10px : 8px;
+                                    padding-left: left-master-column.width >= 640px ? 9px : 8px;
+                                    padding-right: left-master-column.width >= 640px ? 10px : 8px;
                                     spacing: 4px;
                                     alignment: center;
 
@@ -465,7 +474,7 @@ export component ClipboardPopupWindow inherits Window {
                                             ? ThemeTokens.danger
                                             : ThemeTokens.text-secondary;
                                     }
-                                    if root.width >= 640px : Text {
+                                    if left-master-column.width >= 640px : Text {
                                         text: I18nStrings.clear-history-short;
                                         font-size: 12px;
                                         font-weight: 600;
@@ -874,7 +883,7 @@ export component ClipboardPopupWindow inherits Window {
                                 }
                             }
 
-                            if root.width >= 640px : Text {
+                            if left-master-column.width >= 640px : Text {
                                 text: I18nStrings.total-count-text;
                                 font-size: 12.5px;
                                 font-weight: 600;
@@ -1565,16 +1574,16 @@ export component ClipboardPopupWindow inherits Window {
                 }
 
                 // ═════════════════════════════════════════════════════════════════════
-                // 6. 主工作区：左侧虚拟列表 + 可拖拽分栏线 [超越] + 右侧详情区（支持阿拉伯语 RTL 镜像与窄屏单栏折叠）
+                // 6. 左侧主列虚拟列表（恒定随 left-master-column 宽度，展开右侧详情翼零拉伸）
                 // ═════════════════════════════════════════════════════════════════════
                 Rectangle {
                     vertical-stretch: 1;
                     background: transparent;
 
                     list-pane := ClipListPane {
-                        x: ThemeTokens.is-rtl && !root.narrow-mode ? root.width - root.split-left-w : 0px;
+                        x: 0px;
                         y: 0px;
-                        width: root.split-left-w;
+                        width: parent.width;
                         height: parent.height;
                         items: root.items;
                         list-density: root.list-density;
@@ -1598,93 +1607,6 @@ export component ClipboardPopupWindow inherits Window {
                             root.tooltip-x = tx;
                             root.tooltip-y = ty;
                         }
-                    }
-
-                    // 可拖拽分栏线（宽屏显示）
-                    if !root.narrow-mode : Rectangle {
-                        x: ThemeTokens.is-rtl ? root.width - root.split-left-w - 5px : root.split-left-w;
-                        y: 0px;
-                        width: 5px;
-                        height: parent.height;
-                        background: transparent;
-
-                        Rectangle {
-                            x: 2px;
-                            y: 0px;
-                            width: split-ta.has-hover || split-ta.pressed ? 2px : 1px;
-                            height: parent.height;
-                            background: split-ta.has-hover || split-ta.pressed
-                                ? ThemeTokens.accent
-                                : ThemeTokens.border-subtle;
-                        }
-
-                        split-ta := TouchArea {
-                            mouse-cursor: col-resize;
-                            moved => {
-                                if (self.pressed && root.width > 580px) {
-                                    let next-x = ThemeTokens.is-rtl
-                                        ? (root.width - (self.absolute-position.x + self.mouse-x))
-                                        : (self.absolute-position.x + self.mouse-x);
-                                    let ratio = clamp(next-x / root.width, 0.34, 0.72);
-                                    root.split-ratio = ratio;
-                                    root.split-ratio-changed(ratio);
-                                }
-                            }
-                        }
-                    }
-
-                    // 右侧详情预览区（窄屏自动折叠，与 @container (max-width: 580px) 一致）
-                    if !root.narrow-mode : detail-pane := ClipDetailPane {
-                        x: ThemeTokens.is-rtl ? 0px : root.split-left-w + 5px;
-                        y: 0px;
-                        width: max(200px, root.width - root.split-left-w - 5px);
-                        height: parent.height;
-                        has-selection: root.detail-has-selection;
-                        window-focused: root.window-focused;
-                        item-id: root.detail-item-id;
-                        kind: root.detail-kind;
-                        source-app-name: root.detail-source-app-name;
-                        source-app-icon: root.detail-source-app-icon;
-                        has-source-icon: root.detail-has-source-icon;
-                        has-rich-text: root.detail-has-rich-text;
-                        pinned: root.detail-pinned;
-                        current-group-label: root.detail-group-label;
-                        has-groups: root.groups.length > 0;
-                        detail-text <=> root.detail-text;
-                        edit-draft <=> root.detail-edit-draft;
-                        is-editing: root.detail-is-editing;
-                        split-line-count: root.detail-split-line-count;
-                        split-lines-label: root.detail-split-lines-label;
-                        preview-image: root.detail-preview-image;
-                        has-preview-image: root.detail-has-preview-image;
-                        image-meta-badge: root.detail-image-meta-badge;
-                        pin-image-btn-label: root.detail-pin-image-label;
-                        color-swatch: root.detail-color-swatch;
-                        color-hex: root.detail-color-hex;
-                        color-rgb: root.detail-color-rgb;
-                        color-hsl: root.detail-color-hsl;
-                        file-items: root.detail-file-items;
-                        files-count-label: root.detail-files-count-label;
-                        batch-selected-count: root.selected-count;
-                        batch-delete-label: root.batch-delete-label;
-
-                        request-interactive-focus => { root.request-interactive-focus(); }
-                        open-group-picker => { root.group-picker-mode = 1; }
-                        paste-clicked(plain) => { root.detail-paste(plain); }
-                        copy-only-clicked => { root.detail-copy-only(); }
-                        add-to-queue-clicked => { root.detail-add-to-queue(); }
-                        split-lines-queue-clicked => { root.detail-split-lines-queue(); }
-                        start-edit-clicked => { root.detail-start-edit(); }
-                        save-edit-clicked(t) => { root.detail-save-edit(t); }
-                        cancel-edit-clicked => { root.detail-cancel-edit(); }
-                        pin-image-clicked(ocr, tr) => { root.detail-pin-image(ocr, tr); }
-                        open-viewer-clicked => { root.detail-open-viewer(); }
-                        save-image-as-clicked => { root.detail-save-image-as(); }
-                        toggle-pin-clicked => { root.detail-toggle-pin(); }
-                        delete-clicked => { root.detail-delete(); }
-                        copy-color-format(v) => { root.detail-copy-color(v); }
-                        open-file-folder(p) => { root.detail-open-file-folder(p); }
-                        copy-all-file-paths => { root.detail-copy-file-paths(); }
                     }
                 }
 
@@ -1712,7 +1634,7 @@ export component ClipboardPopupWindow inherits Window {
                         background: ThemeTokens.border-subtle;
                     }
 
-                    if root.width >= 660px : HorizontalLayout {
+                    if left-master-column.width >= 660px : HorizontalLayout {
                         x: 0px;
                         y: 0px;
                         width: parent.width;
@@ -1764,7 +1686,7 @@ export component ClipboardPopupWindow inherits Window {
                         }
                     }
 
-                    if root.width < 660px : HorizontalLayout {
+                    if left-master-column.width < 660px : HorizontalLayout {
                         x: 0px;
                         y: 0px;
                         width: parent.width;
@@ -1813,6 +1735,70 @@ export component ClipboardPopupWindow inherits Window {
                         }
                     }
                 }
+            }
+            } // end left-master-column
+
+            // 通高独立玻璃分隔线（展开右侧详情翼时显示）
+            if !root.narrow-mode : Rectangle {
+                x: ThemeTokens.is-rtl ? root.width - root.split-left-w - 1px : root.split-left-w;
+                y: 0px;
+                width: 1px;
+                height: 100%;
+                background: ThemeTokens.border-subtle;
+            }
+
+            // 通高右侧独立详情翼（从窗口顶部延伸至底部，展开时原左侧 400px 窗口丝毫不变）
+            if !root.narrow-mode : detail-pane := ClipDetailPane {
+                x: ThemeTokens.is-rtl ? 0px : root.split-left-w + 1px;
+                y: 0px;
+                width: max(200px, root.width - root.split-left-w - 1px);
+                height: 100%;
+                has-selection: root.detail-has-selection;
+                window-focused: root.window-focused;
+                item-id: root.detail-item-id;
+                kind: root.detail-kind;
+                source-app-name: root.detail-source-app-name;
+                source-app-icon: root.detail-source-app-icon;
+                has-source-icon: root.detail-has-source-icon;
+                has-rich-text: root.detail-has-rich-text;
+                pinned: root.detail-pinned;
+                current-group-label: root.detail-group-label;
+                has-groups: root.groups.length > 0;
+                detail-text <=> root.detail-text;
+                edit-draft <=> root.detail-edit-draft;
+                is-editing: root.detail-is-editing;
+                split-line-count: root.detail-split-line-count;
+                split-lines-label: root.detail-split-lines-label;
+                preview-image: root.detail-preview-image;
+                has-preview-image: root.detail-has-preview-image;
+                image-meta-badge: root.detail-image-meta-badge;
+                pin-image-btn-label: root.detail-pin-image-label;
+                color-swatch: root.detail-color-swatch;
+                color-hex: root.detail-color-hex;
+                color-rgb: root.detail-color-rgb;
+                color-hsl: root.detail-color-hsl;
+                file-items: root.detail-file-items;
+                files-count-label: root.detail-files-count-label;
+                batch-selected-count: root.selected-count;
+                batch-delete-label: root.batch-delete-label;
+
+                request-interactive-focus => { root.request-interactive-focus(); }
+                open-group-picker => { root.group-picker-mode = 1; }
+                paste-clicked(plain) => { root.detail-paste(plain); }
+                copy-only-clicked => { root.detail-copy-only(); }
+                add-to-queue-clicked => { root.detail-add-to-queue(); }
+                split-lines-queue-clicked => { root.detail-split-lines-queue(); }
+                start-edit-clicked => { root.detail-start-edit(); }
+                save-edit-clicked(t) => { root.detail-save-edit(t); }
+                cancel-edit-clicked => { root.detail-cancel-edit(); }
+                pin-image-clicked(ocr, tr) => { root.detail-pin-image(ocr, tr); }
+                open-viewer-clicked => { root.detail-open-viewer(); }
+                save-image-as-clicked => { root.detail-save-image-as(); }
+                toggle-pin-clicked => { root.detail-toggle-pin(); }
+                delete-clicked => { root.detail-delete(); }
+                copy-color-format(v) => { root.detail-copy-color(v); }
+                open-file-folder(p) => { root.detail-open-file-folder(p); }
+                copy-all-file-paths => { root.detail-copy-file-paths(); }
             }
 
             // ═════════════════════════════════════════════════════════════════════════
