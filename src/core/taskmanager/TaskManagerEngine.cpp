@@ -1370,10 +1370,8 @@ bool TaskManagerEngine::openProcessLocation(uint32_t pid, std::string& outError)
         outError = "Unable to resolve process executable path";
         return false;
     }
-    const std::wstring args = L"/select,\"" + exePath + L"\"";
-    HINSTANCE res = ShellExecuteW(nullptr, L"open", L"explorer.exe", args.c_str(), nullptr, SW_SHOWNORMAL);
-    if (reinterpret_cast<INT_PTR>(res) <= 32) {
-        outError = "Failed to launch Explorer";
+    if (!WinUtils::openFolderAndSelectItem(exePath)) {
+        outError = "Failed to open process location";
         return false;
     }
     return true;

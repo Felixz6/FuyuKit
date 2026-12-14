@@ -152,8 +152,7 @@ private:
             if (!std::filesystem::exists(wpath, ec)) {
                 return json{{"ok", false}, {"error", "file not found"}};
             }
-            HINSTANCE res = ShellExecuteW(nullptr, L"open", wpath.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
-            return json{{"ok", reinterpret_cast<intptr_t>(res) > 32}};
+            return json{{"ok", tools3000::core::WinUtils::openFile(wpath)}};
         });
 
         bridge.registerHandler("downloader.showInFolder", [](const json& params) -> json {
@@ -162,14 +161,7 @@ private:
                 return json{{"ok", false}, {"error", "empty path"}};
             }
             const std::wstring wpath = tools3000::core::WinUtils::utf8ToWstring(pathUtf8);
-            std::error_code ec;
-            if (std::filesystem::is_directory(wpath, ec)) {
-                HINSTANCE res = ShellExecuteW(nullptr, L"open", wpath.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
-                return json{{"ok", reinterpret_cast<intptr_t>(res) > 32}};
-            }
-            const std::wstring args = L"/select,\"" + wpath + L"\"";
-            HINSTANCE res = ShellExecuteW(nullptr, L"open", L"explorer.exe", args.c_str(), nullptr, SW_SHOWNORMAL);
-            return json{{"ok", reinterpret_cast<intptr_t>(res) > 32}};
+            return json{{"ok", tools3000::core::WinUtils::openFolderAndSelectItem(wpath)}};
         });
 
         bridge.registerHandler("downloader.openExtensionStore", [](const json& params) -> json {
@@ -178,8 +170,7 @@ private:
                 return json{{"ok", false}, {"error", "invalid store url"}};
             }
             const std::wstring wurl = tools3000::core::WinUtils::utf8ToWstring(url);
-            HINSTANCE res = ShellExecuteW(nullptr, L"open", wurl.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
-            return json{{"ok", reinterpret_cast<intptr_t>(res) > 32}};
+            return json{{"ok", tools3000::core::WinUtils::openUrl(wurl)}};
         });
 
         bridge.registerHandler("downloader.openExtensionFolder", [](const json&) -> json {
@@ -195,8 +186,7 @@ private:
             if (!std::filesystem::is_directory(wfolder, ec)) {
                 return json{{"ok", false}, {"error", "extension folder does not exist"}};
             }
-            HINSTANCE res = ShellExecuteW(nullptr, L"open", wfolder.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
-            return json{{"ok", reinterpret_cast<intptr_t>(res) > 32}};
+            return json{{"ok", tools3000::core::WinUtils::openFolderAndSelectItem(wfolder)}};
         });
     }
 };
