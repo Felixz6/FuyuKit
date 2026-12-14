@@ -25,8 +25,8 @@ std::filesystem::path locateRustEngineDll() {
 
     std::vector<std::filesystem::path> candidates;
     if (!hostDir.empty()) {
-        candidates.push_back(hostDir / L"tools3000_downloader_rs.dll");
-        candidates.push_back(hostDir / L"plugins" / L"tools3000_downloader_rs.dll");
+        candidates.push_back(hostDir / L"FuyuKit_Downloader.dll");
+        candidates.push_back(hostDir / L"plugins" / L"FuyuKit_Downloader.dll");
     }
 
     HMODULE selfMod = nullptr;
@@ -39,9 +39,9 @@ std::filesystem::path locateRustEngineDll() {
         const DWORD len = GetModuleFileNameW(selfMod, modBuf, static_cast<DWORD>(std::size(modBuf)));
         if (len > 0 && len < std::size(modBuf)) {
             const std::filesystem::path modDir = std::filesystem::path(modBuf, modBuf + len).parent_path();
-            candidates.push_back(modDir / L"tools3000_downloader_rs.dll");
+            candidates.push_back(modDir / L"FuyuKit_Downloader.dll");
             if (modDir.has_parent_path()) {
-                candidates.push_back(modDir.parent_path() / L"tools3000_downloader_rs.dll");
+                candidates.push_back(modDir.parent_path() / L"FuyuKit_Downloader.dll");
             }
         }
     }
@@ -90,13 +90,13 @@ bool DownloaderBridge::initialize(EventHandler onEvent) {
 
     const auto dllPath = locateRustEngineDll();
     if (dllPath.empty()) {
-        LOG_ERROR("DownloaderBridge: tools3000_downloader_rs.dll not found");
+        LOG_ERROR("DownloaderBridge: FuyuKit_Downloader.dll not found");
         return false;
     }
 
     HMODULE mod = LoadLibraryW(dllPath.c_str());
     if (!mod) {
-        LOG_ERROR("DownloaderBridge: failed to load tools3000_downloader_rs.dll, error={}",
+        LOG_ERROR("DownloaderBridge: failed to load FuyuKit_Downloader.dll, error={}",
                   GetLastError());
         return false;
     }
@@ -107,7 +107,7 @@ bool DownloaderBridge::initialize(EventHandler onEvent) {
     auto freeFn = reinterpret_cast<FreeStringFn>(GetProcAddress(mod, "fuyu_downloader_free_string"));
 
     if (!initFn || !shutdownFn || !invokeFn || !freeFn) {
-        LOG_ERROR("DownloaderBridge: missing required exports in tools3000_downloader_rs.dll");
+        LOG_ERROR("DownloaderBridge: missing required exports in FuyuKit_Downloader.dll");
         FreeLibrary(mod);
         return false;
     }

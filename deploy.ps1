@@ -923,15 +923,15 @@ if (Test-Path $ExePath) {
 
     # 复制下载管理器 Rust 引擎动态库、浏览器 Native Messaging Host 与离线扩展目录
     $DownloaderDllCandidates = @(
-        (Join-Path $ScriptDir "src\downloader\rust_engine\target\$ViewerRustTarget\release\tools3000_downloader_rs.dll"),
-        (Join-Path $ScriptDir "src\downloader\rust_engine\target\release\tools3000_downloader_rs.dll")
+        (Join-Path $ScriptDir "src\downloader\rust_engine\target\$ViewerRustTarget\release\FuyuKit_Downloader.dll"),
+        (Join-Path $ScriptDir "src\downloader\rust_engine\target\release\FuyuKit_Downloader.dll")
     )
     $BuiltDownloaderDll = $DownloaderDllCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
     if ($BuiltDownloaderDll) {
-        $StagedDownloaderDll = Join-Path $StagingDir "tools3000_downloader_rs.dll"
+        $StagedDownloaderDll = Join-Path $StagingDir "FuyuKit_Downloader.dll"
         Copy-Item -LiteralPath $BuiltDownloaderDll -Destination $StagedDownloaderDll -Force
         Assert-PeMachineArchitecture -FilePath $StagedDownloaderDll -ExpectedArch $Arch
-        Write-Log "已复制并校验下载管理器 Rust 引擎动态库: tools3000_downloader_rs.dll"
+        Write-Log "已复制并校验下载管理器 Rust 引擎动态库: FuyuKit_Downloader.dll"
     }
     $NmHostCandidates = @(
         (Join-Path $ScriptDir "third_party\misterdownloadmanager\target\$ViewerRustTarget\release\misterdownloadmanager-nmhost.exe"),
