@@ -110,7 +110,7 @@ export component ClipListCard inherits Rectangle {
     property <bool> is-standard: root.list-density == "standard";
     property <bool> is-comfortable: !self.is-compact && !self.is-standard;
 
-    height: self.is-compact ? 34px : (self.is-standard ? 68px : (root.item.kind == "image" ? 156px : 112px));
+    height: self.is-compact ? 34px : (self.is-standard ? 68px : (root.item.kind == "image" ? 136px : 92px));
     background: transparent;
 
     card-box := Rectangle {
@@ -397,9 +397,18 @@ export component ClipListCard inherits Rectangle {
                         }
                     }
 
-                    if root.item.copy-count-label != "" : CodeBadge {
+                    if root.item.copy-count-label != "" && !card-box.show-inline-actions : CodeBadge {
                         y: (parent.height - self.height) / 2;
                         text: root.item.copy-count-label;
+                    }
+
+                    if root.item.meta-right != "" && !card-box.show-inline-actions : Text {
+                        text: root.item.meta-right;
+                        font-family: ThemeTokens.mono-font-family;
+                        font-size: 12px;
+                        font-weight: 500;
+                        color: ThemeTokens.text-muted;
+                        vertical-alignment: center;
                     }
 
                     if root.item.pinned && !card-box.show-inline-actions : VectorIcon {
@@ -507,29 +516,6 @@ export component ClipListCard inherits Rectangle {
                 }
             }
 
-            // ── Row 3: 底部元信息（尺寸/大小/字符数 + 相对时间） ──
-            HorizontalLayout {
-                height: 18px;
-                alignment: space-between;
-
-                Text {
-                    text: root.item.meta-left;
-                    font-size: 12px;
-                    font-weight: 500;
-                    color: ThemeTokens.text-secondary;
-                    vertical-alignment: center;
-                    overflow: elide;
-                }
-
-                Text {
-                    text: root.item.meta-right;
-                    font-family: ThemeTokens.mono-font-family;
-                    font-size: 12px;
-                    font-weight: 500;
-                    color: ThemeTokens.text-secondary;
-                    vertical-alignment: center;
-                }
-            }
         }
 
         // ═════════════════════════════════════════════════════════════════════
