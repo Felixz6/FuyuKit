@@ -329,14 +329,14 @@ export component ClipboardPopupWindow inherits Window {
             reject
         }
 
-        // 外壳容器（12px 圆角，最大化 0px）
+        // 外壳容器（Apple 液态玻璃画布 + 16px 圆角，最大化 0px）
         Rectangle {
             width: 100%;
             height: 100%;
-            background: ThemeTokens.bg-base;
+            background: ThemeTokens.glass-canvas;
             border-width: root.is-maximized ? 0px : 1px;
             border-color: ThemeTokens.border-outer;
-            border-radius: root.is-maximized ? 0px : 12px;
+            border-radius: root.is-maximized ? 0px : 16px;
             clip: true;
 
             VerticalLayout {
@@ -348,7 +348,7 @@ export component ClipboardPopupWindow inherits Window {
                 // ═════════════════════════════════════════════════════════════════════
                 Rectangle {
                     height: 62px;
-                    background: ThemeTokens.bg-elevated;
+                    background: ThemeTokens.glass-header-fill;
 
                     header-drag := WindowDragStrip {
                         width: 100%;
@@ -646,6 +646,14 @@ export component ClipboardPopupWindow inherits Window {
 
                             WinIconButton {
                                 y: (parent.height - self.height) / 2;
+                                icon-source: root.narrow-mode ? LucideIcons.panel-left-open : LucideIcons.panel-left-close;
+                                active: !root.narrow-mode;
+                                tooltip-text: root.narrow-mode ? "展开右侧详情" : "收起右侧详情";
+                                hover-tooltip(t, tx, ty) => { root.tooltip-text = t; root.tooltip-x = tx; root.tooltip-y = ty; }
+                                clicked => { root.toggle-detail-pane(root.narrow-mode ? 780 : 400); }
+                            }
+                            WinIconButton {
+                                y: (parent.height - self.height) / 2;
                                 icon-source: LucideIcons.locate-fixed;
                                 active: root.fixed-locked;
                                 tooltip-text: root.fixed-locked ? I18nStrings.tip-unfix-placement : I18nStrings.tip-fix-placement;
@@ -691,7 +699,7 @@ export component ClipboardPopupWindow inherits Window {
                 // ═════════════════════════════════════════════════════════════════════
                 Rectangle {
                     height: 42px;
-                    background: ThemeTokens.bg-elevated;
+                    background: ThemeTokens.glass-header-fill;
 
                     WindowDragStrip {
                         width: 100%;
@@ -871,9 +879,9 @@ export component ClipboardPopupWindow inherits Window {
                 // ═════════════════════════════════════════════════════════════════════
                 // 3. 分组栏（全部分组 + 自定义分组内联重命名/删除 + 新建分组，空白处支持拖窗）
                 // ═════════════════════════════════════════════════════════════════════
-                Rectangle {
+                if root.groups.length > 0 || root.creating-group : Rectangle {
                     height: 40px;
-                    background: ThemeTokens.bg-elevated;
+                    background: ThemeTokens.glass-header-fill;
 
                     WindowDragStrip {
                         width: 100%;
@@ -1552,7 +1560,7 @@ export component ClipboardPopupWindow inherits Window {
                 // ═════════════════════════════════════════════════════════════════════
                 Rectangle {
                     vertical-stretch: 1;
-                    background: ThemeTokens.bg-base;
+                    background: transparent;
 
                     list-pane := ClipListPane {
                         x: ThemeTokens.is-rtl && !root.narrow-mode ? root.width - root.split-left-w : 0px;
@@ -1676,7 +1684,7 @@ export component ClipboardPopupWindow inherits Window {
                 // ═════════════════════════════════════════════════════════════════════
                 Rectangle {
                     height: root.width < 660px ? 54px : 36px;
-                    background: ThemeTokens.bg-elevated;
+                    background: ThemeTokens.glass-header-fill;
 
                     WindowDragStrip {
                         width: 100%;

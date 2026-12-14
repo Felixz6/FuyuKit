@@ -110,7 +110,7 @@ export component ClipListCard inherits Rectangle {
     property <bool> is-standard: root.list-density == "standard";
     property <bool> is-comfortable: !self.is-compact && !self.is-standard;
 
-    height: self.is-compact ? 34px : (self.is-standard ? 68px : 116px);
+    height: self.is-compact ? 34px : (self.is-standard ? 68px : (root.item.kind == "image" ? 156px : 112px));
     background: transparent;
 
     card-box := Rectangle {
@@ -142,14 +142,14 @@ export component ClipListCard inherits Rectangle {
         border-radius: self.outer-radius;
         clip: true;
         opacity: root.item.dragging ? 0.72 : 1.0;
-        // 外层同心包边壳：选中/勾选态呈现顺滑弯曲包裹的圆角包边色，未选中时呈现 1px 中性细边
+        // 外层同心包边壳：选中/勾选态呈现顺滑弯曲包裹的圆角包边色，未选中时呈现 1px 晶体白光描边
         background: root.item.selected
             ? ThemeTokens.card-active-rim
             : root.item.checked
                 ? ThemeTokens.card-checked-rim
-                : (self.card-hovered ? ThemeTokens.border-strong : ThemeTokens.border-subtle);
+                : (self.card-hovered ? ThemeTokens.glass-specular : ThemeTokens.glass-rim);
 
-        // 内层同心圆角洁净白卡：与外层 R / R-1 同心嵌套，左侧让出 3~4px 形成零尖角、顺滑弯曲的圆角包边（RTL 自动镜像）
+        // 内层同心圆角液态玻璃卡：与外层 R / R-1 同心嵌套，左侧让出 3~4px 形成零尖角、顺滑弯曲的圆角包边（RTL 自动镜像）
         card-surface := Rectangle {
             x: ThemeTokens.is-rtl ? card-box.trail-inset : card-box.lead-inset;
             y: 1px;
@@ -162,7 +162,7 @@ export component ClipListCard inherits Rectangle {
                     ? ThemeTokens.card-checked-bg
                     : root.item.selected
                         ? ThemeTokens.card-active-bg
-                        : (card-box.card-hovered ? ThemeTokens.card-hover : ThemeTokens.card-bg);
+                        : (card-box.card-hovered ? ThemeTokens.glass-card-hover-fill : ThemeTokens.glass-card-fill);
         }
 
         // 卡片主交互热区（支持单击/双击/Ctrl+Shift 多选/6px 欧氏距离原生拖拽/右键菜单）
@@ -425,43 +425,27 @@ export component ClipListCard inherits Rectangle {
                 background: transparent;
                 clip: true;
 
-                if root.item.kind == "image" : HorizontalLayout {
-                    spacing: 10px;
-                    alignment: start;
+                if root.item.kind == "image" : Rectangle {
+                    width: 100%;
+                    height: 100%;
+                    border-radius: 8px;
+                    background: ThemeTokens.bg-surface;
+                    border-width: 1px;
+                    border-color: ThemeTokens.glass-rim;
+                    clip: true;
 
-                    Rectangle {
-                        width: 56px;
-                        height: 40px;
-                        y: (parent.height - self.height) / 2;
-                        border-radius: 6px;
-                        background: ThemeTokens.bg-surface;
-                        border-width: 1px;
-                        border-color: ThemeTokens.border-subtle;
-                        clip: true;
-
-                        if root.item.has-thumb : Image {
-                            width: 100%;
-                            height: 100%;
-                            source: root.item.thumb;
-                            image-fit: cover;
-                        }
-                        if !root.item.has-thumb : VectorIcon {
-                            x: (parent.width - self.width) / 2;
-                            y: (parent.height - self.height) / 2;
-                            icon-source: LucideIcons.image;
-                            icon-size: 18px;
-                            icon-color: ThemeTokens.text-muted;
-                        }
+                    if root.item.has-thumb : Image {
+                        width: 100%;
+                        height: 100%;
+                        source: root.item.thumb;
+                        image-fit: cover;
                     }
-
-                    Text {
-                        horizontal-stretch: 1;
-                        text: root.item.preview;
-                        font-size: 13px;
-                        font-weight: 500;
-                        color: ThemeTokens.text-primary;
-                        vertical-alignment: center;
-                        overflow: elide;
+                    if !root.item.has-thumb : VectorIcon {
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        icon-source: LucideIcons.image;
+                        icon-size: 22px;
+                        icon-color: ThemeTokens.text-muted;
                     }
                 }
 
