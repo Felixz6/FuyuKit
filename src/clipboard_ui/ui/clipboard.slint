@@ -344,10 +344,10 @@ export component ClipboardPopupWindow inherits Window {
                 spacing: 0px;
 
                 // ═════════════════════════════════════════════════════════════════════
-                // 1. 顶栏（专属顶部舒适拖窗带 + 标题 + 实时搜索框 + 右侧弹性拖窗区 + 清空与 4 窗口控制按钮）
+                // 1. 顶栏（双行通透液态玻璃：上行标题 + 统一玻璃窗口按钮；下行全宽搜索胶囊）
                 // ═════════════════════════════════════════════════════════════════════
                 Rectangle {
-                    height: 62px;
+                    height: 100px;
                     background: ThemeTokens.glass-header-fill;
 
                     header-drag := WindowDragStrip {
@@ -360,12 +360,12 @@ export component ClipboardPopupWindow inherits Window {
                         grab-hover-changed(h, p) => { root.grab-hover-changed(h, p); }
                     }
 
-                    // 顶部专属舒适拖窗热区带（14px 高，中央极简拖动手柄胶囊，随手一拽即移窗）
+                    // 顶部专属舒适拖窗热区带（12px 高，中央极简拖动手柄胶囊）
                     Rectangle {
                         x: 0px;
                         y: 0px;
                         width: 100%;
-                        height: 14px;
+                        height: 12px;
                         background: transparent;
 
                         top-drag-strip := WindowDragStrip {
@@ -380,7 +380,7 @@ export component ClipboardPopupWindow inherits Window {
 
                         if !root.bounds-locked && !root.is-maximized : Rectangle {
                             x: (parent.width - self.width) / 2;
-                            y: 6px;
+                            y: 5px;
                             width: top-drag-strip.has-hover || top-drag-strip.pressed ? 44px : 34px;
                             height: 3.5px;
                             border-radius: 2px;
@@ -392,15 +392,18 @@ export component ClipboardPopupWindow inherits Window {
                         }
                     }
 
+                    // Row 1: 标题 + 弹性拖窗区 + 清空与窗口控制按钮
                     HorizontalLayout {
+                        x: 0px;
                         y: 12px;
-                        height: parent.height - 13px;
+                        width: parent.width;
+                        height: 38px;
                         padding-left: 14px;
                         padding-right: 12px;
-                        spacing: 8px;
+                        spacing: 6px;
                         alignment: stretch;
 
-                        // 标题（图标 + 文案，严格不参与水平拉伸，紧贴左侧）
+                        // 标题（图标 + 文案，紧贴左侧）
                         HorizontalLayout {
                             horizontal-stretch: 0;
                             spacing: 7px;
@@ -413,151 +416,51 @@ export component ClipboardPopupWindow inherits Window {
                             }
                             Text {
                                 text: I18nStrings.popup-title;
-                                font-size: 14px;
+                                font-size: 14.5px;
                                 font-weight: 650;
                                 color: ThemeTokens.text-primary;
                                 vertical-alignment: center;
                             }
                         }
 
-                        // 搜索框胶囊（双层同心焦点环 + 合理最大宽度，留出右侧直观顺手拖窗留白）
-                        FocusRingFrame {
-                            horizontal-stretch: 1;
-                            max-width: 440px;
-                            height: 42px;
-                            y: (parent.height - self.height) / 2;
-                            focused: search-input.has-focus;
-                            inner-radius: 10px;
-                            ring-pad: 4px;
-
-                            HorizontalLayout {
-                                padding-left: 11px;
-                                padding-right: 8px;
-                                spacing: 7px;
-                                alignment: stretch;
-
-                                VectorIcon {
-                                    y: (parent.height - self.height) / 2;
-                                    icon-source: LucideIcons.search;
-                                    icon-size: 15px;
-                                    icon-color: search-input.has-focus ? ThemeTokens.accent : ThemeTokens.text-muted;
-                                }
-
-                                Rectangle {
-                                    horizontal-stretch: 1;
-                                    background: transparent;
-                                    clip: true;
-
-                                    if root.search-query == "" && !(search-input.has-focus && root.ime-composing) : Text {
-                                        width: 100%;
-                                        height: 100%;
-                                        text: I18nStrings.search-placeholder;
-                                        font-size: 13px;
-                                        font-weight: 500;
-                                        color: ThemeTokens.text-muted;
-                                        vertical-alignment: center;
-                                        overflow: elide;
-                                        horizontal-alignment: ThemeTokens.is-rtl ? right : left;
-                                    }
-
-                                    search-input := TextInput {
-                                        width: 100%;
-                                        height: 100%;
-                                        text <=> root.search-query;
-                                        font-size: 13px;
-                                        font-weight: 500;
-                                        color: ThemeTokens.text-primary;
-                                        selection-background-color: ThemeTokens.accent-pill-bg;
-                                        selection-foreground-color: ThemeTokens.text-primary;
-                                        vertical-alignment: center;
-                                        horizontal-alignment: ThemeTokens.is-rtl ? right : left;
-                                        single-line: true;
-                                        edited => { root.search-changed(self.text); }
-                                        accepted => { root.key-command("Enter", false, false, false); }
-                                    }
-
-                                    // 仅在无焦点悬浮态截获首击平稳切入可打字态；窗口已获焦后直接透传给 TextInput 原生定位光标与选区
-                                    TouchArea {
-                                        width: 100%;
-                                        height: 100%;
-                                        enabled: !root.window-focused;
-                                        mouse-cursor: text;
-                                        pointer-event(ev) => {
-                                            if (ev.kind == PointerEventKind.down && ev.button == PointerEventButton.left) {
-                                                root.request-interactive-focus();
-                                                search-input.focus();
-                                            }
-                                        }
-                                    }
-                                }
-
-                                if root.search-query != "" : Rectangle {
-                                    width: 22px;
-                                    height: 22px;
-                                    y: (parent.height - self.height) / 2;
-                                    border-radius: 6px;
-                                    background: clr-ta.has-hover ? ThemeTokens.pill-hover : transparent;
-                                    VectorIcon {
-                                        x: 4px;
-                                        y: 4px;
-                                        icon-source: LucideIcons.close;
-                                        icon-size: 14px;
-                                        icon-color: ThemeTokens.text-secondary;
-                                    }
-                                    clr-ta := TouchArea {
-                                        mouse-cursor: pointer;
-                                        changed has-hover => {
-                                            root.tooltip-text = self.has-hover ? I18nStrings.tip-clear-search : "";
-                                            root.tooltip-x = self.absolute-position.x + self.width / 2;
-                                            root.tooltip-y = self.absolute-position.y + self.height + 6px;
-                                        }
-                                        clicked => {
-                                            root.tooltip-text = "";
-                                            root.search-query = "";
-                                            root.search-changed("");
-                                            search-input.focus();
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // 搜索框右侧透明弹性拖窗缓冲带（无 TouchArea，事件直通底层 header-drag）
+                        // 中间弹性拖窗留白（事件直通底层 header-drag）
                         Rectangle {
-                            horizontal-stretch: 0.35;
-                            min-width: 12px;
+                            horizontal-stretch: 1;
                             background: transparent;
                         }
 
-                        // 列表清理操作（轻量淡底胶囊按钮，与右侧窗口控制区以 1px 竖线清晰分区）+ 窗口控制工具组
+                        // 列表清理操作（统一液态玻璃质感，与右侧窗口控制区以 1px 竖线清晰分区）+ 窗口控制工具组
                         HorizontalLayout {
                             horizontal-stretch: 0;
                             spacing: 4px;
                             alignment: center;
 
                             if !root.clear-history-confirm : Rectangle {
-                                height: 28px;
+                                height: 30px;
                                 y: (parent.height - self.height) / 2;
-                                border-radius: 8px;
+                                border-radius: 10px;
                                 opacity: root.has-clearable-items ? 1.0 : 0.42;
                                 background: root.has-clearable-items && clr-hist-ta.has-hover
                                     ? ThemeTokens.danger-soft-bg
-                                    : ThemeTokens.pill-bg;
+                                    : ThemeTokens.glass-pill-fill;
                                 border-width: 1px;
                                 border-color: root.has-clearable-items && clr-hist-ta.has-hover
-                                    ? ThemeTokens.danger
-                                    : ThemeTokens.border-subtle;
+                                    ? ThemeTokens.danger-border
+                                    : (clr-hist-ta.has-hover ? ThemeTokens.glass-specular : ThemeTokens.glass-rim);
+                                drop-shadow-blur: root.has-clearable-items ? (clr-hist-ta.has-hover ? 8px : 3px) : 0px;
+                                drop-shadow-offset-y: root.has-clearable-items ? 1px : 0px;
+                                drop-shadow-color: ThemeTokens.scrim;
 
                                 HorizontalLayout {
-                                    padding-left: root.width >= 640px ? 8px : 7px;
-                                    padding-right: root.width >= 640px ? 9px : 7px;
+                                    padding-left: root.width >= 640px ? 9px : 8px;
+                                    padding-right: root.width >= 640px ? 10px : 8px;
                                     spacing: 4px;
                                     alignment: center;
 
                                     VectorIcon {
                                         y: (parent.height - self.height) / 2;
                                         icon-source: LucideIcons.trash;
-                                        icon-size: 13px;
+                                        icon-size: 14px;
                                         icon-color: root.has-clearable-items && clr-hist-ta.has-hover
                                             ? ThemeTokens.danger
                                             : ThemeTokens.text-secondary;
@@ -565,7 +468,7 @@ export component ClipboardPopupWindow inherits Window {
                                     if root.width >= 640px : Text {
                                         text: I18nStrings.clear-history-short;
                                         font-size: 12px;
-                                        font-weight: 550;
+                                        font-weight: 600;
                                         color: root.has-clearable-items && clr-hist-ta.has-hover
                                             ? ThemeTokens.danger
                                             : ThemeTokens.text-primary;
@@ -592,14 +495,14 @@ export component ClipboardPopupWindow inherits Window {
                                 }
                             }
                             if root.clear-history-confirm : Rectangle {
-                                height: 28px;
+                                height: 30px;
                                 y: (parent.height - self.height) / 2;
-                                border-radius: 8px;
+                                border-radius: 10px;
                                 background: clr-hist-ok-ta.has-hover ? ThemeTokens.danger.darker(0.08) : ThemeTokens.danger;
 
                                 HorizontalLayout {
-                                    padding-left: 8px;
-                                    padding-right: 9px;
+                                    padding-left: 9px;
+                                    padding-right: 10px;
                                     spacing: 4px;
                                     alignment: center;
 
@@ -629,13 +532,13 @@ export component ClipboardPopupWindow inherits Window {
 
                             // 1px 垂直分隔线：将数据清理按钮与右侧窗口控制组清晰视觉隔离
                             Rectangle {
-                                width: 9px;
+                                width: 7px;
                                 height: 28px;
                                 y: (parent.height - self.height) / 2;
                                 background: transparent;
 
                                 Rectangle {
-                                    x: 4px;
+                                    x: 3px;
                                     y: 6px;
                                     width: 1px;
                                     height: 16px;
@@ -682,6 +585,109 @@ export component ClipboardPopupWindow inherits Window {
                                 tooltip-text: I18nStrings.tip-close-window;
                                 hover-tooltip(t, tx, ty) => { root.tooltip-text = t; root.tooltip-x = tx; root.tooltip-y = ty; }
                                 clicked => { root.close-window(); }
+                            }
+                        }
+                    }
+
+                    // Row 2: 全宽液态玻璃搜索框胶囊（彻底舒展不挤压，完整展示占位提示）
+                    FocusRingFrame {
+                        x: 10px;
+                        y: 52px;
+                        width: max(180px, parent.width - 20px);
+                        height: 42px;
+                        focused: search-input.has-focus;
+                        inner-radius: 12px;
+                        ring-pad: 4px;
+                        idle-border-color: ThemeTokens.glass-rim;
+
+                        HorizontalLayout {
+                            padding-left: 12px;
+                            padding-right: 8px;
+                            spacing: 8px;
+                            alignment: stretch;
+
+                            VectorIcon {
+                                y: (parent.height - self.height) / 2;
+                                icon-source: LucideIcons.search;
+                                icon-size: 15px;
+                                icon-color: search-input.has-focus ? ThemeTokens.accent : ThemeTokens.text-muted;
+                            }
+
+                            Rectangle {
+                                horizontal-stretch: 1;
+                                background: transparent;
+                                clip: true;
+
+                                if root.search-query == "" && !(search-input.has-focus && root.ime-composing) : Text {
+                                    width: 100%;
+                                    height: 100%;
+                                    text: I18nStrings.search-placeholder;
+                                    font-size: 13px;
+                                    font-weight: 500;
+                                    color: ThemeTokens.text-muted;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                    horizontal-alignment: ThemeTokens.is-rtl ? right : left;
+                                }
+
+                                search-input := TextInput {
+                                    width: 100%;
+                                    height: 100%;
+                                    text <=> root.search-query;
+                                    font-size: 13px;
+                                    font-weight: 500;
+                                    color: ThemeTokens.text-primary;
+                                    selection-background-color: ThemeTokens.accent-pill-bg;
+                                    selection-foreground-color: ThemeTokens.text-primary;
+                                    vertical-alignment: center;
+                                    horizontal-alignment: ThemeTokens.is-rtl ? right : left;
+                                    single-line: true;
+                                    edited => { root.search-changed(self.text); }
+                                    accepted => { root.key-command("Enter", false, false, false); }
+                                }
+
+                                // 仅在无焦点悬浮态截获首击平稳切入可打字态；窗口已获焦后直接透传给 TextInput 原生定位光标与选区
+                                TouchArea {
+                                    width: 100%;
+                                    height: 100%;
+                                    enabled: !root.window-focused;
+                                    mouse-cursor: text;
+                                    pointer-event(ev) => {
+                                        if (ev.kind == PointerEventKind.down && ev.button == PointerEventButton.left) {
+                                            root.request-interactive-focus();
+                                            search-input.focus();
+                                        }
+                                    }
+                                }
+                            }
+
+                            if root.search-query != "" : Rectangle {
+                                width: 22px;
+                                height: 22px;
+                                y: (parent.height - self.height) / 2;
+                                border-radius: 6px;
+                                background: clr-ta.has-hover ? ThemeTokens.pill-hover : transparent;
+                                VectorIcon {
+                                    x: 4px;
+                                    y: 4px;
+                                    icon-source: LucideIcons.close;
+                                    icon-size: 14px;
+                                    icon-color: ThemeTokens.text-secondary;
+                                }
+                                clr-ta := TouchArea {
+                                    mouse-cursor: pointer;
+                                    changed has-hover => {
+                                        root.tooltip-text = self.has-hover ? I18nStrings.tip-clear-search : "";
+                                        root.tooltip-x = self.absolute-position.x + self.width / 2;
+                                        root.tooltip-y = self.absolute-position.y + self.height + 6px;
+                                    }
+                                    clicked => {
+                                        root.tooltip-text = "";
+                                        root.search-query = "";
+                                        root.search-changed("");
+                                        search-input.focus();
+                                    }
+                                }
                             }
                         }
                     }
@@ -816,19 +822,22 @@ export component ClipboardPopupWindow inherits Window {
                                 clicked => { root.toggle-multi-select(); }
                             }
 
-                            // 列表密度三档快速切换胶囊按钮（舒适卡片 -> 标准双行 -> 紧凑单行，0ms 即时切换）
+                            // 列表密度三档快速切换液态玻璃胶囊按钮（舒适卡片 -> 标准双行 -> 紧凑单行，0ms 即时切换）
                             Rectangle {
                                 width: 28px;
                                 height: 28px;
                                 y: (parent.height - self.height) / 2;
                                 border-radius: 999px;
                                 background: root.list-density != "comfortable"
-                                    ? ThemeTokens.accent-pill-bg
-                                    : (density-ta.has-hover ? ThemeTokens.pill-hover : ThemeTokens.pill-bg);
+                                    ? ThemeTokens.accent-pill-fill
+                                    : (density-ta.has-hover ? ThemeTokens.glass-pill-hover-fill : ThemeTokens.glass-pill-fill);
                                 border-width: 1px;
                                 border-color: root.list-density != "comfortable"
-                                    ? ThemeTokens.accent-border
-                                    : ThemeTokens.border-subtle;
+                                    ? ThemeTokens.accent
+                                    : (density-ta.has-hover ? ThemeTokens.glass-specular : ThemeTokens.glass-rim);
+                                drop-shadow-blur: root.list-density != "comfortable" ? 10px : (density-ta.has-hover ? 8px : 3px);
+                                drop-shadow-offset-y: root.list-density != "comfortable" ? 2px : 1px;
+                                drop-shadow-color: root.list-density != "comfortable" ? ThemeTokens.accent-glow : ThemeTokens.scrim;
 
                                 VectorIcon {
                                     x: (parent.width - self.width) / 2;
@@ -840,7 +849,7 @@ export component ClipboardPopupWindow inherits Window {
                                             : LucideIcons.rows-2;
                                     icon-size: 14px;
                                     icon-color: root.list-density != "comfortable"
-                                        ? ThemeTokens.accent
+                                        ? ThemeTokens.text-on-accent
                                         : ThemeTokens.text-secondary;
                                 }
 
@@ -865,7 +874,7 @@ export component ClipboardPopupWindow inherits Window {
                                 }
                             }
 
-                            Text {
+                            if root.width >= 640px : Text {
                                 text: I18nStrings.total-count-text;
                                 font-size: 12.5px;
                                 font-weight: 600;
@@ -1680,10 +1689,10 @@ export component ClipboardPopupWindow inherits Window {
                 }
 
                 // ═════════════════════════════════════════════════════════════════════
-                // 7. 底栏快捷键提示 + 关机重启持久保留（>=660px 始终清爽单行对齐防落单，<660px 窄屏优雅折行；整条支持 4px 防抖拖窗 + 双击最大化）
+                // 7. 极简单行底栏（全宽支持 4px 防抖拖窗 + 双击最大化；窄屏自动收纳计数于右侧）
                 // ═════════════════════════════════════════════════════════════════════
                 Rectangle {
-                    height: root.width < 660px ? 54px : 36px;
+                    height: 34px;
                     background: ThemeTokens.glass-header-fill;
 
                     WindowDragStrip {
@@ -1755,15 +1764,19 @@ export component ClipboardPopupWindow inherits Window {
                         }
                     }
 
-                    if root.width < 660px : VerticalLayout {
+                    if root.width < 660px : HorizontalLayout {
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        height: parent.height;
                         padding-left: 12px;
                         padding-right: 12px;
-                        padding-top: 6px;
-                        padding-bottom: 5px;
-                        spacing: 3px;
+                        spacing: 8px;
+                        alignment: space-between;
 
                         Flickable {
-                            height: 22px;
+                            horizontal-stretch: 1;
+                            height: parent.height;
                             mouse-drag-pan-enabled: false;
                             content-width: max(self.width, hints-row-compact.preferred-width);
 
@@ -1781,25 +1794,22 @@ export component ClipboardPopupWindow inherits Window {
 
                             hints-row-compact := HorizontalLayout {
                                 height: parent.height;
-                                spacing: 4px;
+                                spacing: 5px;
                                 alignment: start;
 
                                 FooterHintPair { key-label: "Alt+1..9"; desc-label: I18nStrings.hint-quick-paste; }
                                 FooterHintPair { key-label: "Enter"; desc-label: I18nStrings.hint-paste; }
-                                FooterHintPair { key-label: "Shift+Enter"; desc-label: I18nStrings.hint-plain-text; }
-                                FooterHintPair { key-label: I18nStrings.hint-drag-key; desc-label: I18nStrings.hint-drag-paste; }
                                 FooterHintPair { key-label: "Esc"; desc-label: I18nStrings.hint-close; }
                             }
                         }
 
                         Text {
-                            height: 18px;
-                            text: I18nStrings.persisted-badge;
+                            horizontal-stretch: 0;
+                            text: I18nStrings.total-count-text;
                             font-size: 12px;
-                            font-weight: 500;
+                            font-weight: 600;
                             color: ThemeTokens.text-muted;
                             vertical-alignment: center;
-                            horizontal-alignment: ThemeTokens.is-rtl ? right : left;
                         }
                     }
                 }
