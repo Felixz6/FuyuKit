@@ -9677,7 +9677,7 @@ TEST(FileManagerLauncherTest, CommandParsingPresetsAndStrategyResolution) {
     // 3. Auto 模式探测到 Arke 设为默认时，彻底绕开原生 SHOpenFolderAndSelectItems COM 报错通道
     std::vector<DetectedFileManager> mockDetected = {
         {"explorer", "Windows Explorer", "C:\\Windows\\explorer.exe", "\"{dir}\"", "/select,\"{path}\"", true, false},
-        {"arke", "Arke", "C:\\Apps\\Arke\\Arke.exe", "\"{dir}\"", "\"{path}\"", true, true},
+        {"arke", "Arke", "C:\\Apps\\Arke\\Arke.exe", "\"{dir}\"", "\"{dir}\"", true, true},
         {"dopus", "Directory Opus", "C:\\Program Files\\DOpus\\dopusrt.exe", "/acmd Go \"{dir}\" NEWTAB=findexisting", "/acmd Go \"{path}\" NEWTAB=findexisting", true, false},
     };
     FileManagerConfig autoCfg{};
@@ -9689,7 +9689,8 @@ TEST(FileManagerLauncherTest, CommandParsingPresetsAndStrategyResolution) {
     EXPECT_EQ(arkePlan.resolvedId, "arke");
     EXPECT_EQ(arkePlan.watchProcessName, L"arke.exe");
     EXPECT_EQ(arkePlan.exePath, L"C:\\Apps\\Arke\\Arke.exe");
-    EXPECT_EQ(arkePlan.args, L"\"C:\\Work\\Project\\README.md\"");
+    EXPECT_NE(arkePlan.args.find(L"--api "), std::wstring::npos);
+    EXPECT_NE(arkePlan.args.find(L"README.md"), std::wstring::npos);
 
     // 4. Preset 模式指向 Directory Opus：精准生成 NEWTAB 参数并携带完整选中路径
     FileManagerConfig presetCfg{};

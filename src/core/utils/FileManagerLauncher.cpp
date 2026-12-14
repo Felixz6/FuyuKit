@@ -63,7 +63,7 @@ constexpr const wchar_t* kFilePilotExes[] = {L"fpilot.exe"};
 constexpr std::array<FileManagerPresetSpec, 14> kPresets = {{
     {"explorer", "Windows Explorer", kExplorerExes, std::size(kExplorerExes), "\"{dir}\"", "/select,\"{path}\""},
     {"rustyfiles", "RustyFiles", kRustyFilesExes, std::size(kRustyFilesExes), "\"{dir}\"", "/select,\"{path}\""},
-    {"arke", "Arke", kArkeExes, std::size(kArkeExes), "\"{dir}\"", "\"{path}\""},
+    {"arke", "Arke", kArkeExes, std::size(kArkeExes), "\"{dir}\"", "\"{dir}\""},
     {"files", "Files", kFilesExes, std::size(kFilesExes), "\"{dir}\"", "\"{path}\""},
     {"dopus", "Directory Opus", kDopusExes, std::size(kDopusExes), "/acmd Go \"{dir}\" NEWTAB=findexisting", "/acmd Go \"{path}\" NEWTAB=findexisting"},
     {"totalcmd", "Total Commander", kTotalCmdExes, std::size(kTotalCmdExes), "/O /T /L=\"{dir}\"", "/O /T /L=\"{path}\""},
@@ -1005,6 +1005,29 @@ FileManagerLaunchPlan FileManagerLauncher::resolveLaunchPlan(
         : cleanTarget;
     const std::wstring fileName = fsTarget.filename().wstring();
 
+    auto quoteWindowsArg = [](const std::wstring& raw) -> std::wstring {
+        std::wstring out;
+        out.reserve(raw.size() + 16);
+        out.push_back(L'"');
+        size_t backslashes = 0;
+        for (wchar_t ch : raw) {
+            if (ch == L'\\') {
+                ++backslashes;
+            } else if (ch == L'"') {
+                out.append(backslashes * 2 + 1, L'\\');
+                out.push_back(L'"');
+                backslashes = 0;
+            } else {
+                out.append(backslashes, L'\\');
+                backslashes = 0;
+                out.push_back(ch);
+            }
+        }
+        out.append(backslashes * 2, L'\\');
+        out.push_back(L'"');
+        return out;
+    };
+
     auto makeCustomOrPresetPlan = [&](const std::string& id,
                                       const std::wstring& exe,
                                       const std::wstring& openTmpl,
@@ -1013,7 +1036,17 @@ FileManagerLaunchPlan FileManagerLauncher::resolveLaunchPlan(
         p.useNativeShellSelect = false;
         p.revealInParent = shouldRevealInParent;
         p.exePath = exe;
-        p.args = expandCommandTemplate(shouldRevealInParent ? selectTmpl : openTmpl, cleanTarget, dirPath, fileName);
+        if (id == "arke" && shouldRevealInParent && !fileName.empty()) {
+            const nlohmann::json apiPayload = {
+                {"v", 1},
+                {"cmd", "open"},
+                {"path", WinUtils::wstringToUtf8(dirPath)},
+                {"select", nlohmann::json::array({WinUtils::wstringToUtf8(fileName)})},
+            };
+            p.args = L"--api " + quoteWindowsArg(WinUtils::utf8ToWstring(apiPayload.dump()));
+        } else {
+            p.args = expandCommandTemplate(shouldRevealInParent ? selectTmpl : openTmpl, cleanTarget, dirPath, fileName);
+        }
         p.watchProcessName = resolveWatchProcessNameForExe(exe, id);
         p.expectCabinetFolder = false;
         p.resolvedId = id;
