@@ -56,7 +56,7 @@ public:
             });
 
         if (!ok) {
-            LOG_WARN("Downloader Plugin initialized in degraded mode (tools3000_downloader_rs.dll unavailable)");
+            LOG_WARN("Downloader Plugin initialized in degraded mode (FuyuKit_Downloader.dll unavailable)");
         }
 
         registerIpcHandlers();

@@ -202,6 +202,7 @@ fn build_headers(task: &DownloadTaskRecord) -> HeaderMap {
 
 fn build_engine_options(task: &DownloadTaskRecord, settings: &DownloaderSettings) -> Options {
     let mut opts = Options::default();
+    opts.proxy = mdm_engine::Proxy::System;
     opts.max_connections = task.max_connections.clamp(1, 32);
     if let Some(ref ua) = task.user_agent {
         if !ua.trim().is_empty() {
@@ -1104,6 +1105,7 @@ impl DownloadManager {
             }
         }
         let mut opts = Options::default();
+        opts.proxy = mdm_engine::Proxy::System;
         if let Some(ref ua) = user_agent {
             if !ua.trim().is_empty() {
                 opts.user_agent = ua.clone();

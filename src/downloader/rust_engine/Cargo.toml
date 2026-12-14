@@ -1,12 +1,12 @@
 [package]
-name = "tools3000_downloader_rs"
+name = "fuyukit_downloader"
 version = "0.1.0"
 edition = "2024"
 description = "FuyuKit download manager kernel powered by Mister Download Manager (mdm-engine + mdm-ipc)"
 license = "GPL-3.0-or-later"
 
 [lib]
-name = "tools3000_downloader_rs"
+name = "FuyuKit_Downloader"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
