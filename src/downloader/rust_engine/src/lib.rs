@@ -136,12 +136,17 @@ pub extern "C" fn fuyu_downloader_invoke(
                 .and_then(|v| v.as_u64())
                 .map(|v| v as u32);
             let start_immediately = params.get("startImmediately").and_then(|v| v.as_bool());
+            let category_id = params
+                .get("categoryId")
+                .and_then(|v| v.as_str())
+                .map(str::to_owned);
             mgr.confirm_handoff(
                 handoff_id,
                 file_name,
                 save_dir,
                 max_connections,
                 start_immediately,
+                category_id,
             )
             .and_then(|rec| serde_json::to_value(rec).map_err(|e| e.to_string()))
         }
@@ -233,6 +238,14 @@ pub extern "C" fn fuyu_downloader_invoke(
             mgr.compute_checksum(id)
                 .and_then(|res| serde_json::to_value(res).map_err(|e| e.to_string()))
         }
+        "resolveCategory" => {
+            let file_name = params
+                .get("fileName")
+                .and_then(|v| v.as_str())
+                .unwrap_or_default();
+            serde_json::to_value(mgr.resolve_category_for_file(file_name))
+                .map_err(|e| e.to_string())
+        }
         other => Err(format!("unknown downloader method: {other}")),
     };
 
@@ -279,5 +292,34 @@ mod tests {
         assert!(parsed.settings.advanced_integration);
         assert_eq!(parsed.settings.capture_min_kb, 512);
         assert!(parsed.settings.site_excluded("https://sub.example.com/file.zip"));
+    }
+
+    #[test]
+    fn category_routing_and_directory_memory_work() {
+        let mut settings = DownloaderSettings {
+            default_save_dir: r"D:\Download".to_owned(),
+            ..DownloaderSettings::default()
+        };
+
+        let r_zip = manager::resolve_category_and_dir(&settings, "archive.ZIP", None);
+        assert_eq!(r_zip.category_id.as_deref(), Some("compressed"));
+        assert!(r_zip.save_dir.ends_with("Compressed"));
+
+        let r_split = manager::resolve_category_and_dir(&settings, "backup.part.r01", None);
+        assert_eq!(r_split.category_id.as_deref(), Some("compressed"));
+
+        let r_doc = manager::resolve_category_and_dir(&settings, "paper.pdf", None);
+        assert_eq!(r_doc.category_id.as_deref(), Some("documents"));
+
+        // Remembering a custom folder for documents updates future matches
+        manager::remember_save_dir_for_file(&mut settings, "paper.pdf", Some("documents"), r"E:\Papers");
+        let r_doc2 = manager::resolve_category_and_dir(&settings, "report.docx", None);
+        assert_eq!(r_doc2.save_dir, r"E:\Papers");
+
+        // Uncategorized extension directory memory
+        manager::remember_save_dir_for_file(&mut settings, "model.gguf", None, r"F:\Models");
+        let r_gguf = manager::resolve_category_and_dir(&settings, "qwen.gguf", None);
+        assert_eq!(r_gguf.category_id, None);
+        assert_eq!(r_gguf.save_dir, r"F:\Models");
     }
 }

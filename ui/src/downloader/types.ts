@@ -11,6 +11,20 @@ export type DownloadTaskStatus =
   | 'completed'
   | 'failed';
 
+export interface DownloadCategory {
+  id: string;
+  name: string;
+  extensions: string;
+  saveDir: string;
+  builtin?: boolean;
+}
+
+export interface CategoryResolution {
+  categoryId?: string;
+  categoryName?: string;
+  saveDir: string;
+}
+
 export interface DownloaderSettings {
   advanced_integration: boolean;
   browsers: [string, boolean][];
@@ -32,6 +46,10 @@ export interface DownloaderSettings {
   global_speed_limit_kbps: number;
   silent_browser_capture: boolean;
   clipboard_sniffing: boolean;
+  category_routing_enabled: boolean;
+  remember_last_dir_by_category: boolean;
+  categories: DownloadCategory[];
+  extension_dir_memory: Record<string, string>;
 }
 
 export interface SegmentSnapshot {
@@ -85,6 +103,8 @@ export interface DownloadTaskRecord {
   userAgent?: string;
   mime?: string;
   sourceBrowser?: string;
+  categoryId?: string;
+  categoryName?: string;
   segments?: SegmentSnapshot[];
   events?: TaskEventRecord[];
 }
@@ -111,6 +131,8 @@ export interface BrowserHandoffPayload {
   cookies?: string;
   userAgent?: string;
   maxConnections: number;
+  categoryId?: string;
+  categoryName?: string;
 }
 
 export interface SeenBrowserInfo {

@@ -9,9 +9,11 @@ import {
   ExternalLink,
   FolderOpen,
   Globe,
+  Plus,
   RefreshCw,
   RotateCcw,
   ShieldCheck,
+  Trash2,
   Wrench,
   AlertCircle,
 } from 'lucide-react';
@@ -29,6 +31,7 @@ import {
 import { bridgeRequest, useBridgeEvent } from '../hooks/useBridge';
 import type {
   BrowserIntegrationStatus,
+  DownloadCategory,
   DownloaderSettings,
   DownloaderStateSnapshot,
 } from '../downloader/types';
@@ -47,6 +50,47 @@ const DEFAULT_AUTO_TYPES_FALLBACK =
 
 const DEFAULT_EXCLUDED_SITES_FALLBACK =
   '*.update.microsoft.com download.windowsupdate.com *.download.windowsupdate.com siteseal.thawte.com ecom.cimetz.com *.voice2page.com';
+
+const DEFAULT_CATEGORIES_FALLBACK: DownloadCategory[] = [
+  {
+    id: 'compressed',
+    name: 'Compressed',
+    extensions:
+      'ZIP RAR R0* R1* ARJ GZ SIT SITX SEA ACE BZ2 7Z TAR XZ ZST LZ LZMA LZ4 TGZ TBZ2 TXZ CAB ISO IMG VHD VHDX VMDK QCOW2 WIM ESD',
+    saveDir: '',
+    builtin: true,
+  },
+  {
+    id: 'documents',
+    name: 'Documents',
+    extensions: 'DOC PDF PPT PPS DOCX PPTX XLS XLSX ODT ODS ODP CSV MD EPUB MOBI AZW3 DJVU',
+    saveDir: '',
+    builtin: true,
+  },
+  {
+    id: 'music',
+    name: 'Music',
+    extensions: 'MP3 WAV WMA MPA RAM RA AAC AIF M4A TSA FLAC OPUS AIFF M4B',
+    saveDir: '',
+    builtin: true,
+  },
+  {
+    id: 'programs',
+    name: 'Programs',
+    extensions:
+      'EXE MSI MSIX MSIXBUNDLE APPX APPXBUNDLE APK APKS XAPK AAB IPA APPIMAGE DEB RPM FLATPAK SNAP DMG PKG RUN JAR',
+    saveDir: '',
+    builtin: true,
+  },
+  {
+    id: 'video',
+    name: 'Video',
+    extensions:
+      'AVI MPG MPE MPEG ASF WMV MOV QT RM MP4 FLV M4V WEBM OGV OGG MKV TS TSV M2TS MTS',
+    saveDir: '',
+    builtin: true,
+  },
+];
 
 export const DownloaderPage: FC = () => {
   const { t } = useTranslation();
@@ -534,6 +578,211 @@ export const DownloaderPage: FC = () => {
               }}
             />
           </SettingRow>
+        </Card>
+      </SettingGroup>
+
+      {/* 分类下载与目录记忆 (对齐 MDM / IDM) */}
+      <SettingGroup title={t('downloader.categoriesSectionTitle', 'Category Download & Folder Memory')}>
+        <Card>
+          <SettingRow
+            label={t('downloader.enableCategoryRouting', 'Auto-Route Save Folder by File Extension')}
+            description={t(
+              'downloader.enableCategoryRoutingDesc',
+              'Automatically pick each category folder (Compressed, Documents, Programs, Video, Music, etc.) based on file extension.',
+            )}
+          >
+            <Toggle
+              id="downloader-category-routing"
+              checked={settings.category_routing_enabled !== false}
+              onChange={(checked) => void patchSettings({ category_routing_enabled: checked })}
+            />
+          </SettingRow>
+
+          <SettingRow
+            label={t('downloader.rememberDirByCategory', 'Remember Last Used Folder per Category / Extension')}
+            description={t(
+              'downloader.rememberDirByCategoryDesc',
+              'When you pick a custom save folder in New Download or Browser Capture, automatically remember it for the same category or file extension next time.',
+            )}
+          >
+            <Toggle
+              id="downloader-remember-category-dir"
+              checked={settings.remember_last_dir_by_category !== false}
+              onChange={(checked) => void patchSettings({ remember_last_dir_by_category: checked })}
+            />
+          </SettingRow>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '12px' }}>
+            {(settings.categories ?? DEFAULT_CATEGORIES_FALLBACK).map((cat, idx) => {
+              const displayName = cat.builtin
+                ? t(`downloader.category_${cat.id}` as any, cat.name)
+                : cat.name;
+              const fallbackPlaceholder = `${settings.default_save_dir}\\${cat.name}`;
+              return (
+                <div
+                  key={cat.id}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '8px',
+                    padding: '12px 14px',
+                    borderRadius: '12px',
+                    border: '1px solid var(--card-border)',
+                    background: 'var(--well-bg)',
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '10px',
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    {cat.builtin ? (
+                      <span style={{ fontSize: '0.9rem', fontWeight: 650 }}>{displayName}</span>
+                    ) : (
+                      <input
+                        type="text"
+                        value={cat.name}
+                        onChange={(e) => {
+                          const next = [...(settings.categories ?? DEFAULT_CATEGORIES_FALLBACK)];
+                          next[idx] = { ...cat, name: e.target.value };
+                          setSettings({ ...settings, categories: next });
+                        }}
+                        onBlur={() => void patchSettings({ categories: settings.categories })}
+                        placeholder={t('downloader.customCategoryName', 'Category Name')}
+                        style={{
+                          width: '180px',
+                          padding: '5px 9px',
+                          borderRadius: '8px',
+                          border: '1px solid var(--input-border)',
+                          background: 'var(--input-bg)',
+                          color: 'var(--text-primary)',
+                          fontSize: '0.86rem',
+                          fontWeight: 600,
+                        }}
+                      />
+                    )}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flex: 1, justifyContent: 'flex-end', minWidth: '240px' }}>
+                      <input
+                        type="text"
+                        value={cat.saveDir}
+                        placeholder={fallbackPlaceholder}
+                        onChange={(e) => {
+                          const next = [...(settings.categories ?? DEFAULT_CATEGORIES_FALLBACK)];
+                          next[idx] = { ...cat, saveDir: e.target.value };
+                          setSettings({ ...settings, categories: next });
+                        }}
+                        onBlur={() => void patchSettings({ categories: settings.categories })}
+                        style={{
+                          flex: 1,
+                          minWidth: '160px',
+                          maxWidth: '300px',
+                          padding: '5px 9px',
+                          borderRadius: '8px',
+                          border: '1px solid var(--input-border)',
+                          background: 'var(--input-bg)',
+                          color: 'var(--text-primary)',
+                          fontFamily: 'var(--font-mono)',
+                          fontSize: '0.84rem',
+                          fontWeight: 500,
+                        }}
+                      />
+                      <Button
+                        variant="secondary"
+                        onClick={() => {
+                          void bridgeRequest<{ success?: boolean; path?: string }>(
+                            'system.browseFileLocksmithTarget',
+                            { folder: true },
+                            { silent: true },
+                          ).then((res) => {
+                            if (res?.success && res.path) {
+                              const next = [...(settings.categories ?? DEFAULT_CATEGORIES_FALLBACK)];
+                              next[idx] = { ...cat, saveDir: res.path };
+                              void patchSettings({ categories: next });
+                            }
+                          });
+                        }}
+                      >
+                        <FolderOpen size={13} />
+                        <span>{t('downloader.browseFolder', 'Browse')}</span>
+                      </Button>
+                      {!cat.builtin && (
+                        <Button
+                          variant="secondary"
+                          onClick={() => {
+                            const next = (settings.categories ?? DEFAULT_CATEGORIES_FALLBACK).filter(
+                              (c) => c.id !== cat.id,
+                            );
+                            void patchSettings({ categories: next });
+                          }}
+                        >
+                          <Trash2 size={13} />
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                  <input
+                    type="text"
+                    value={cat.extensions}
+                    onChange={(e) => {
+                      const next = [...(settings.categories ?? DEFAULT_CATEGORIES_FALLBACK)];
+                      next[idx] = { ...cat, extensions: e.target.value };
+                      setSettings({ ...settings, categories: next });
+                    }}
+                    onBlur={() => void patchSettings({ categories: settings.categories })}
+                    placeholder="ZIP RAR 7Z ..."
+                    style={{
+                      width: '100%',
+                      padding: '6px 9px',
+                      borderRadius: '8px',
+                      border: '1px solid var(--input-border)',
+                      background: 'var(--input-bg)',
+                      color: 'var(--text-primary)',
+                      fontFamily: 'var(--font-mono)',
+                      fontSize: '0.83rem',
+                      fontWeight: 500,
+                    }}
+                  />
+                </div>
+              );
+            })}
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '4px' }}>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  const list = [...(settings.categories ?? DEFAULT_CATEGORIES_FALLBACK)];
+                  const id = `custom_${Date.now()}`;
+                  list.push({
+                    id,
+                    name: t('downloader.newCategoryDefaultName', 'Custom'),
+                    extensions: '',
+                    saveDir: '',
+                    builtin: false,
+                  });
+                  void patchSettings({ categories: list });
+                }}
+              >
+                <Plus size={14} />
+                <span>{t('downloader.addCategory', 'Add Category')}</span>
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() =>
+                  void patchSettings({
+                    categories: DEFAULT_CATEGORIES_FALLBACK,
+                    extension_dir_memory: {},
+                  })
+                }
+              >
+                <RotateCcw size={13} />
+                <span>{t('downloader.resetDefaultCategories', 'Reset Default Categories')}</span>
+              </Button>
+            </div>
+          </div>
         </Card>
       </SettingGroup>
 

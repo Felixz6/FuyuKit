@@ -32,6 +32,7 @@ import {
   formatEta,
   formatSpeed,
   type BrowserHandoffPayload,
+  type CategoryResolution,
   type ChecksumResult,
   type DownloaderStateSnapshot,
   type DownloadTaskRecord,
@@ -47,11 +48,13 @@ export const DownloaderApp: FC = () => {
   const [filter, setFilter] = useState<FilterTab>('all');
   const [isMaximized, setIsMaximized] = useState(false);
 
-  // Add download modal + live probe
+  // Add download modal + live probe + category routing
   const [showAddModal, setShowAddModal] = useState(false);
   const [addUrl, setAddUrl] = useState('');
   const [addFileName, setAddFileName] = useState('');
   const [addSaveDir, setAddSaveDir] = useState('');
+  const [addCategoryId, setAddCategoryId] = useState('');
+  const [addDirTouched, setAddDirTouched] = useState(false);
   const [addConnections, setAddConnections] = useState(8);
   const [addError, setAddError] = useState<string | null>(null);
   const [probing, setProbing] = useState(false);
@@ -61,6 +64,7 @@ export const DownloaderApp: FC = () => {
   const [handoff, setHandoff] = useState<BrowserHandoffPayload | null>(null);
   const [handoffFileName, setHandoffFileName] = useState('');
   const [handoffSaveDir, setHandoffSaveDir] = useState('');
+  const [handoffCategoryId, setHandoffCategoryId] = useState('');
   const [handoffConnections, setHandoffConnections] = useState(8);
   const [handoffProbing, setHandoffProbing] = useState(false);
 
@@ -138,6 +142,7 @@ export const DownloaderApp: FC = () => {
         setHandoff(payload);
         setHandoffFileName(payload.fileName || '');
         setHandoffSaveDir(payload.saveDir || state?.settings.default_save_dir || '');
+        setHandoffCategoryId(payload.categoryId || '');
         setHandoffConnections(payload.maxConnections || 8);
       }
     }
@@ -159,10 +164,54 @@ export const DownloaderApp: FC = () => {
     return tasks;
   }, [state, filter]);
 
+  const resolveCategoryLabel = useCallback(
+    (categoryId?: string, categoryName?: string) => {
+      if (!categoryId) return categoryName || '';
+      const builtinIds = ['compressed', 'documents', 'music', 'programs', 'video'];
+      if (builtinIds.includes(categoryId)) {
+        return t(`downloader.category_${categoryId}` as any, categoryName || categoryId);
+      }
+      return categoryName || categoryId;
+    },
+    [t],
+  );
+
+  const resolveCategorySaveDirLocal = useCallback(
+    (catId: string): string => {
+      const defaultDir = state?.settings.default_save_dir || '';
+      if (!catId) return defaultDir;
+      const cat = state?.settings.categories?.find((c) => c.id === catId);
+      if (!cat) return defaultDir;
+      if (cat.saveDir && cat.saveDir.trim()) return cat.saveDir.trim();
+      return defaultDir ? `${defaultDir}\\${cat.name}` : cat.name;
+    },
+    [state],
+  );
+
+  const syncAddCategoryByName = useCallback(
+    async (candidateName: string) => {
+      if (addDirTouched || !candidateName.trim()) return;
+      const res = await bridgeRequest<{ ok?: boolean; data?: CategoryResolution }>(
+        'downloader.resolveCategory',
+        { fileName: candidateName.trim() },
+        { silent: true },
+      );
+      if (res?.ok && res.data) {
+        setAddCategoryId(res.data.categoryId || '');
+        if (res.data.saveDir) {
+          setAddSaveDir(res.data.saveDir);
+        }
+      }
+    },
+    [addDirTouched],
+  );
+
   const handleOpenAddModal = () => {
     setAddUrl('');
     setAddFileName('');
     setAddSaveDir(state?.settings.default_save_dir || '');
+    setAddCategoryId('');
+    setAddDirTouched(false);
     setAddConnections(state?.settings.max_connections || 8);
     setAddError(null);
     setProbeResult(null);
@@ -188,6 +237,9 @@ export const DownloaderApp: FC = () => {
         setProbeResult(res.data);
         if (!addFileName.trim() && res.data.fileName) {
           setAddFileName(res.data.fileName);
+        }
+        if (res.data.fileName) {
+          void syncAddCategoryByName(res.data.fileName);
         }
       } else {
         setProbeResult(null);
@@ -320,6 +372,8 @@ export const DownloaderApp: FC = () => {
         saveDir: addSaveDir.trim() || undefined,
         maxConnections: addConnections,
         startImmediately: true,
+        categoryId: addCategoryId || undefined,
+        rememberDir: addDirTouched,
       },
       { silent: true },
     );
@@ -341,6 +395,7 @@ export const DownloaderApp: FC = () => {
         saveDir: handoffSaveDir.trim() || handoff.saveDir,
         maxConnections: handoffConnections,
         startImmediately,
+        categoryId: handoffCategoryId || undefined,
       },
       { silent: true },
     );
@@ -525,6 +580,11 @@ export const DownloaderApp: FC = () => {
                               {task.sourceBrowser}
                             </span>
                           )}
+                          {task.categoryId && (
+                            <span className="dl-badge">
+                              {resolveCategoryLabel(task.categoryId, task.categoryName)}
+                            </span>
+                          )}
                           {task.status === 'completed' && (
                             <span className="dl-badge is-ok">
                               <CheckCircle2 size={12} />
@@ -639,8 +699,19 @@ export const DownloaderApp: FC = () => {
                   placeholder="https://example.com/archive.zip"
                   value={addUrl}
                   onChange={(e) => {
-                    setAddUrl(e.target.value);
+                    const nextUrl = e.target.value;
+                    setAddUrl(nextUrl);
                     setProbeResult(null);
+                    if (!addFileName.trim()) {
+                      try {
+                        const seg = new URL(nextUrl.trim()).pathname.split('/').pop() || '';
+                        if (seg.includes('.')) {
+                          void syncAddCategoryByName(decodeURIComponent(seg));
+                        }
+                      } catch {
+                        // ignore partial URL while typing
+                      }
+                    }
                   }}
                 />
                 <button
@@ -676,16 +747,45 @@ export const DownloaderApp: FC = () => {
               <input
                 type="text"
                 value={addFileName}
-                onChange={(e) => setAddFileName(e.target.value)}
+                onChange={(e) => {
+                  setAddFileName(e.target.value);
+                  if (e.target.value.includes('.')) {
+                    void syncAddCategoryByName(e.target.value);
+                  }
+                }}
               />
             </label>
+            {(state?.settings.categories?.length ?? 0) > 0 && (
+              <label className="dl-field">
+                <span>{t('downloader.categoryLabel', 'Category')}</span>
+                <select
+                  value={addCategoryId}
+                  onChange={(e) => {
+                    const cid = e.target.value;
+                    setAddCategoryId(cid);
+                    setAddSaveDir(resolveCategorySaveDirLocal(cid));
+                    setAddDirTouched(false);
+                  }}
+                >
+                  <option value="">{t('downloader.categoryGeneral', 'General (Default Folder)')}</option>
+                  {state?.settings.categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {resolveCategoryLabel(c.id, c.name)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label className="dl-field">
               <span>{t('downloader.saveDirLabel', 'Save Folder')}</span>
               <div className="dl-field-row">
                 <input
                   type="text"
                   value={addSaveDir}
-                  onChange={(e) => setAddSaveDir(e.target.value)}
+                  onChange={(e) => {
+                    setAddSaveDir(e.target.value);
+                    setAddDirTouched(true);
+                  }}
                 />
                 <button
                   type="button"
@@ -698,6 +798,7 @@ export const DownloaderApp: FC = () => {
                     ).then((res) => {
                       if (res?.success && res.path) {
                         setAddSaveDir(res.path);
+                        setAddDirTouched(true);
                       }
                     });
                   }}
@@ -773,6 +874,26 @@ export const DownloaderApp: FC = () => {
                 onChange={(e) => setHandoffFileName(e.target.value)}
               />
             </label>
+            {(state?.settings.categories?.length ?? 0) > 0 && (
+              <label className="dl-field">
+                <span>{t('downloader.categoryLabel', 'Category')}</span>
+                <select
+                  value={handoffCategoryId}
+                  onChange={(e) => {
+                    const cid = e.target.value;
+                    setHandoffCategoryId(cid);
+                    setHandoffSaveDir(resolveCategorySaveDirLocal(cid));
+                  }}
+                >
+                  <option value="">{t('downloader.categoryGeneral', 'General (Default Folder)')}</option>
+                  {state?.settings.categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {resolveCategoryLabel(c.id, c.name)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label className="dl-field">
               <span>{t('downloader.saveDirLabel', 'Save Folder')}</span>
               <div className="dl-field-row">

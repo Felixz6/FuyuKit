@@ -1,8 +1,9 @@
 use crate::browser;
 use crate::model::{
-    AddDownloadRequest, BrowserHandoffPayload, BrowserIntegrationStatus, ChecksumResult,
-    DownloadTaskRecord, DownloaderSettings, DownloaderStateSnapshot, PersistedStore, ProbeResult,
-    SegmentSnapshot, TaskEventRecord, TaskStatus,
+    AddDownloadRequest, BrowserHandoffPayload, BrowserIntegrationStatus, CategoryResolution,
+    ChecksumResult, DownloadCategory, DownloadTaskRecord, DownloaderSettings,
+    DownloaderStateSnapshot, PersistedStore, ProbeResult, SegmentSnapshot, TaskEventRecord,
+    TaskStatus, default_categories,
 };
 use mdm_engine::download::State as EngineState;
 use mdm_engine::verify::{Algo as VerifyAlgo, digest as verify_digest};
@@ -91,6 +92,9 @@ fn load_store() -> PersistedStore {
     if store.next_id == 0 {
         store.next_id = store.tasks.iter().map(|t| t.id).max().unwrap_or(0) + 1;
     }
+    if store.settings.categories.is_empty() {
+        store.settings.categories = default_categories();
+    }
     // Any task that was downloading when the previous process exited becomes paused so it can resume cleanly.
     for task in &mut store.tasks {
         if matches!(
@@ -177,6 +181,149 @@ fn sanitize_file_name(name: &str) -> String {
         "download.bin".to_owned()
     } else {
         trimmed.to_owned()
+    }
+}
+
+pub fn extract_file_extension(file_name: &str) -> Option<String> {
+    let base = file_name.trim().trim_end_matches('.');
+    let (_, ext) = base.rsplit_once('.')?;
+    let ext = ext.trim();
+    if ext.is_empty() || ext.len() > 24 || ext.contains([' ', '/', '\\']) {
+        return None;
+    }
+    Some(ext.to_ascii_lowercase())
+}
+
+fn extension_matches_token(ext_lower: &str, token: &str) -> bool {
+    let tok = token.trim().trim_start_matches('.').to_ascii_lowercase();
+    if tok.is_empty() {
+        return false;
+    }
+    if let Some(prefix) = tok.strip_suffix('*') {
+        !prefix.is_empty() && ext_lower.starts_with(prefix)
+    } else {
+        ext_lower == tok
+    }
+}
+
+fn category_matches_ext(cat: &DownloadCategory, ext_lower: &str) -> bool {
+    cat.extensions
+        .split(|c: char| c.is_whitespace() || c == ',' || c == ';')
+        .any(|tok| extension_matches_token(ext_lower, tok))
+}
+
+fn effective_category_dir(settings: &DownloaderSettings, cat: &DownloadCategory) -> String {
+    let trimmed = cat.save_dir.trim();
+    if !trimmed.is_empty() {
+        return trimmed.to_owned();
+    }
+    let folder_name = sanitize_file_name(&cat.name);
+    Path::new(&settings.default_save_dir)
+        .join(folder_name)
+        .to_string_lossy()
+        .into_owned()
+}
+
+pub fn resolve_category_and_dir(
+    settings: &DownloaderSettings,
+    file_name: &str,
+    explicit_category_id: Option<&str>,
+) -> CategoryResolution {
+    // 1. Explicit category override (e.g. user selected category in dropdown)
+    if let Some(cid) = explicit_category_id.filter(|s| !s.trim().is_empty()) {
+        if let Some(cat) = settings.categories.iter().find(|c| c.id == cid) {
+            return CategoryResolution {
+                category_id: Some(cat.id.clone()),
+                category_name: Some(cat.name.clone()),
+                save_dir: effective_category_dir(settings, cat),
+            };
+        }
+    }
+
+    let ext = extract_file_extension(file_name);
+
+    // 2. Automatic category routing by extension (custom categories first, then built-in)
+    if settings.category_routing_enabled {
+        if let Some(ref ext_lower) = ext {
+            if let Some(cat) = settings
+                .categories
+                .iter()
+                .filter(|c| !c.builtin)
+                .chain(settings.categories.iter().filter(|c| c.builtin))
+                .find(|c| category_matches_ext(c, ext_lower))
+            {
+                return CategoryResolution {
+                    category_id: Some(cat.id.clone()),
+                    category_name: Some(cat.name.clone()),
+                    save_dir: effective_category_dir(settings, cat),
+                };
+            }
+        }
+    }
+
+    // 3. Fallback: remembered directory for uncategorized extension
+    if settings.remember_last_dir_by_category {
+        if let Some(ref ext_lower) = ext {
+            if let Some(mem_dir) = settings.extension_dir_memory.get(ext_lower) {
+                if !mem_dir.trim().is_empty() {
+                    return CategoryResolution {
+                        category_id: None,
+                        category_name: None,
+                        save_dir: mem_dir.clone(),
+                    };
+                }
+            }
+        }
+    }
+
+    CategoryResolution {
+        category_id: None,
+        category_name: None,
+        save_dir: settings.default_save_dir.clone(),
+    }
+}
+
+pub fn remember_save_dir_for_file(
+    settings: &mut DownloaderSettings,
+    file_name: &str,
+    category_id: Option<&str>,
+    chosen_dir: &str,
+) {
+    if !settings.remember_last_dir_by_category {
+        return;
+    }
+    let dir_trimmed = chosen_dir.trim();
+    if dir_trimmed.is_empty() {
+        return;
+    }
+    if let Some(cid) = category_id.filter(|s| !s.trim().is_empty()) {
+        if let Some(cat) = settings.categories.iter_mut().find(|c| c.id == cid) {
+            cat.save_dir = dir_trimmed.to_owned();
+            return;
+        }
+    }
+    if let Some(ext_lower) = extract_file_extension(file_name) {
+        if settings.category_routing_enabled {
+            if let Some(cat) = settings
+                .categories
+                .iter_mut()
+                .find(|c| !c.builtin && category_matches_ext(c, &ext_lower))
+            {
+                cat.save_dir = dir_trimmed.to_owned();
+                return;
+            }
+            if let Some(cat) = settings
+                .categories
+                .iter_mut()
+                .find(|c| c.builtin && category_matches_ext(c, &ext_lower))
+            {
+                cat.save_dir = dir_trimmed.to_owned();
+                return;
+            }
+        }
+        settings
+            .extension_dir_memory
+            .insert(ext_lower, dir_trimmed.to_owned());
     }
 }
 
@@ -404,18 +551,23 @@ impl DownloadManager {
         }
 
         if let Some(url) = cmd.url {
-            let (save_dir, max_connections, silent) = {
+            let file_name = infer_file_name(&url, cmd.name.as_deref());
+            let (save_dir, category_id, category_name, max_connections, silent) = {
                 let guard = self.inner.lock().unwrap();
+                let resolved = resolve_category_and_dir(&guard.store.settings, &file_name, None);
+                let final_dir = cmd
+                    .dir
+                    .filter(|d| !d.trim().is_empty())
+                    .unwrap_or(resolved.save_dir);
                 (
-                    cmd.dir
-                        .filter(|d| !d.trim().is_empty())
-                        .unwrap_or_else(|| guard.store.settings.default_save_dir.clone()),
+                    final_dir,
+                    resolved.category_id,
+                    resolved.category_name,
                     guard.store.settings.max_connections,
                     cmd.silent || guard.store.settings.silent_browser_capture,
                 )
             };
 
-            let file_name = infer_file_name(&url, cmd.name.as_deref());
             let merged_cookies = if cmd.cookies.is_some() {
                 cmd.cookies
             } else if !cmd.cookie_jar.is_empty() {
@@ -446,6 +598,8 @@ impl DownloadManager {
                     speed_limit_kbps: None,
                     start_immediately: Some(!cmd.later),
                     source_browser: Some("Browser".to_owned()),
+                    category_id,
+                    remember_dir: Some(false),
                 }) {
                     self.emit(
                         "downloader:autoStarted",
@@ -471,6 +625,8 @@ impl DownloadManager {
                     cookies: merged_cookies,
                     user_agent: cmd.user_agent,
                     max_connections,
+                    category_id,
+                    category_name,
                 };
                 {
                     let mut guard = self.inner.lock().unwrap();
@@ -783,11 +939,28 @@ impl DownloadManager {
             let id = guard.store.next_id.max(1);
             guard.store.next_id = id + 1;
 
-            let save_dir = req
-                .save_dir
-                .filter(|s| !s.trim().is_empty())
-                .unwrap_or_else(|| guard.store.settings.default_save_dir.clone());
             let file_name = infer_file_name(parsed.as_str(), req.file_name.as_deref());
+            let resolved = resolve_category_and_dir(
+                &guard.store.settings,
+                &file_name,
+                req.category_id.as_deref(),
+            );
+            let explicit_save_dir = req.save_dir.filter(|s| !s.trim().is_empty());
+            let should_remember = req.remember_dir.unwrap_or(true);
+            let save_dir = match explicit_save_dir {
+                Some(ref dir) => {
+                    if should_remember {
+                        remember_save_dir_for_file(
+                            &mut guard.store.settings,
+                            &file_name,
+                            resolved.category_id.as_deref(),
+                            dir,
+                        );
+                    }
+                    dir.clone()
+                }
+                None => resolved.save_dir.clone(),
+            };
             let save_path = Path::new(&save_dir)
                 .join(&file_name)
                 .to_string_lossy()
@@ -827,6 +1000,8 @@ impl DownloadManager {
                 cookies: req.cookies,
                 mime: req.mime,
                 source_browser: req.source_browser,
+                category_id: resolved.category_id,
+                category_name: resolved.category_name,
                 segments: Vec::new(),
                 events: Vec::new(),
             };
@@ -865,6 +1040,7 @@ impl DownloadManager {
         save_dir: Option<String>,
         max_connections: Option<u32>,
         start_immediately: Option<bool>,
+        category_id: Option<String>,
     ) -> Result<DownloadTaskRecord, String> {
         let payload = {
             let mut guard = self.inner.lock().unwrap();
@@ -873,6 +1049,10 @@ impl DownloadManager {
                 .remove(&handoff_id)
                 .ok_or_else(|| format!("handoff {handoff_id} not found or already handled"))?
         };
+        let user_changed_dir = save_dir
+            .as_deref()
+            .map(str::trim)
+            .is_some_and(|d| !d.is_empty() && !d.eq_ignore_ascii_case(payload.save_dir.trim()));
         self.add_download(AddDownloadRequest {
             url: payload.url,
             final_url: payload.final_url,
@@ -888,7 +1068,14 @@ impl DownloadManager {
             speed_limit_kbps: None,
             start_immediately,
             source_browser: Some("Browser".to_owned()),
+            category_id: category_id.or(payload.category_id),
+            remember_dir: Some(user_changed_dir),
         })
+    }
+
+    pub fn resolve_category_for_file(&self, file_name: &str) -> CategoryResolution {
+        let guard = self.inner.lock().unwrap();
+        resolve_category_and_dir(&guard.store.settings, file_name, None)
     }
 
     pub fn dismiss_handoff(&self, handoff_id: u64) {
