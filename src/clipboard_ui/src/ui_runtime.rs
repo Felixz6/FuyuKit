@@ -490,8 +490,21 @@ impl Model for ClipboardListModel {
                     let app_name = guard.app_display_name(&item.source_app);
                     let app_icon_img = guard.get_app_icon(&item.source_app).map(rgba_to_slint_image);
                     let thumb_img = if item.kind == "image" && !item.image_file.is_empty() {
-                        let tw = (520.0 * inner.dpi_scale.max(1.0)).round() as u32;
-                        let th = (520.0 * inner.dpi_scale.max(1.0)).round() as u32;
+                        // 按 image-fit: cover 精确计算 1:1 物理像素目标尺寸，消除 Slint 二次缩放模糊
+                        let dpi = inner.dpi_scale.max(1.0) as f64;
+                        let slot_w = 352.0 * dpi;
+                        let slot_h = 132.0 * dpi;
+                        let (tw, th) = if item.image_width > 0 && item.image_height > 0 {
+                            let sw = item.image_width as f64;
+                            let sh = item.image_height as f64;
+                            let cover_scale = (slot_w / sw).max(slot_h / sh).min(1.0);
+                            (
+                                (sw * cover_scale).round().clamp(64.0, 1600.0) as u32,
+                                (sh * cover_scale).round().clamp(64.0, 1600.0) as u32,
+                            )
+                        } else {
+                            (slot_w.round() as u32, (slot_w * 1.5).round() as u32)
+                        };
                         guard
                             .request_thumb(
                                 row,
