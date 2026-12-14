@@ -1,6 +1,70 @@
 use mdm_ipc::capture::{DEFAULT_AUTO_TYPES, DEFAULT_EXCLUDED_SITES};
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::path::PathBuf;
+
+/// Category rule matching file extensions to a dedicated save directory (aligned with MDM / IDM).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DownloadCategory {
+    pub id: String,
+    pub name: String,
+    pub extensions: String,
+    #[serde(default)]
+    pub save_dir: String,
+    #[serde(default)]
+    pub builtin: bool,
+}
+
+pub fn default_categories() -> Vec<DownloadCategory> {
+    vec![
+        DownloadCategory {
+            id: "compressed".to_owned(),
+            name: "Compressed".to_owned(),
+            extensions: "ZIP RAR R0* R1* ARJ GZ SIT SITX SEA ACE BZ2 7Z TAR XZ ZST LZ LZMA LZ4 TGZ TBZ2 TXZ CAB ISO IMG VHD VHDX VMDK QCOW2 WIM ESD".to_owned(),
+            save_dir: String::new(),
+            builtin: true,
+        },
+        DownloadCategory {
+            id: "documents".to_owned(),
+            name: "Documents".to_owned(),
+            extensions: "DOC PDF PPT PPS DOCX PPTX XLS XLSX ODT ODS ODP CSV MD EPUB MOBI AZW3 DJVU".to_owned(),
+            save_dir: String::new(),
+            builtin: true,
+        },
+        DownloadCategory {
+            id: "music".to_owned(),
+            name: "Music".to_owned(),
+            extensions: "MP3 WAV WMA MPA RAM RA AAC AIF M4A TSA FLAC OPUS AIFF M4B".to_owned(),
+            save_dir: String::new(),
+            builtin: true,
+        },
+        DownloadCategory {
+            id: "programs".to_owned(),
+            name: "Programs".to_owned(),
+            extensions: "EXE MSI MSIX MSIXBUNDLE APPX APPXBUNDLE APK APKS XAPK AAB IPA APPIMAGE DEB RPM FLATPAK SNAP DMG PKG RUN JAR".to_owned(),
+            save_dir: String::new(),
+            builtin: true,
+        },
+        DownloadCategory {
+            id: "video".to_owned(),
+            name: "Video".to_owned(),
+            extensions: "AVI MPG MPE MPEG ASF WMV MOV QT RM MP4 FLV M4V WEBM OGV OGG MKV TS TSV M2TS MTS".to_owned(),
+            save_dir: String::new(),
+            builtin: true,
+        },
+    ]
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CategoryResolution {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub category_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub category_name: Option<String>,
+    pub save_dir: String,
+}
 
 /// Persisted settings stored inside `%APPDATA%\misterdownloadmanager\downloads.json`
 /// under the `settings` key so `misterdownloadmanager-nmhost.exe` reads our rules
@@ -31,6 +95,12 @@ pub struct DownloaderSettings {
     pub global_speed_limit_kbps: u64,
     pub silent_browser_capture: bool,
     pub clipboard_sniffing: bool,
+
+    // ── Category-based routing & save-directory memory ──
+    pub category_routing_enabled: bool,
+    pub remember_last_dir_by_category: bool,
+    pub categories: Vec<DownloadCategory>,
+    pub extension_dir_memory: HashMap<String, String>,
 }
 
 impl Default for DownloaderSettings {
@@ -62,6 +132,10 @@ impl Default for DownloaderSettings {
             global_speed_limit_kbps: 0,
             silent_browser_capture: false,
             clipboard_sniffing: true,
+            category_routing_enabled: true,
+            remember_last_dir_by_category: true,
+            categories: default_categories(),
+            extension_dir_memory: HashMap::new(),
         }
     }
 }
@@ -153,6 +227,10 @@ pub struct DownloadTaskRecord {
     pub mime: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub source_browser: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub category_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub category_name: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub segments: Vec<SegmentSnapshot>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -199,6 +277,10 @@ pub struct AddDownloadRequest {
     pub start_immediately: Option<bool>,
     #[serde(default)]
     pub source_browser: Option<String>,
+    #[serde(default)]
+    pub category_id: Option<String>,
+    #[serde(default)]
+    pub remember_dir: Option<bool>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -223,6 +305,10 @@ pub struct BrowserHandoffPayload {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub user_agent: Option<String>,
     pub max_connections: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub category_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub category_name: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

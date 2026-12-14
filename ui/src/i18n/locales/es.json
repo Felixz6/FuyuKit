@@ -5265,6 +5265,22 @@
     "eventLogTitle": "Event Log",
     "copyUrl": "Copy URL",
     "copied": "Copied",
-    "overallProgress": "Overall Progress"
+    "overallProgress": "Overall Progress",
+    "categoriesSectionTitle": "Category Download & Folder Memory",
+    "enableCategoryRouting": "Auto-Route Save Folder by File Extension",
+    "enableCategoryRoutingDesc": "Automatically pick each category folder (Compressed, Documents, Programs, Video, Music, etc.) based on file extension.",
+    "rememberDirByCategory": "Remember Last Used Folder per Category / Extension",
+    "rememberDirByCategoryDesc": "When you pick a custom save folder in New Download or Browser Capture, automatically remember it for the same category or file extension next time.",
+    "category_compressed": "Compressed",
+    "category_documents": "Documents",
+    "category_music": "Music",
+    "category_programs": "Programs",
+    "category_video": "Video",
+    "customCategoryName": "Category Name",
+    "newCategoryDefaultName": "Custom",
+    "addCategory": "Add Category",
+    "resetDefaultCategories": "Reset Default Categories",
+    "categoryLabel": "Category",
+    "categoryGeneral": "General (Default Folder)"
   }
 }

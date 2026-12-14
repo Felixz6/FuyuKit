@@ -5265,6 +5265,22 @@
     "eventLogTitle": "下载事件日志",
     "copyUrl": "复制链接",
     "copied": "已复制",
-    "overallProgress": "总进度"
+    "overallProgress": "总进度",
+    "categoriesSectionTitle": "分类下载与目录记忆",
+    "enableCategoryRouting": "按文件后缀自动分类保存目录",
+    "enableCategoryRoutingDesc": "根据文件后缀自动匹配到对应分类目录（压缩包、文档、程序、视频、音乐等），与 MDM / IDM 保持一致。",
+    "rememberDirByCategory": "记忆各分类 / 后缀上次选择的保存目录",
+    "rememberDirByCategoryDesc": "在新建下载或浏览器接管弹窗修改保存目录后，自动记忆该分类或后缀的目录，下次同类文件直接沿用。",
+    "category_compressed": "压缩包",
+    "category_documents": "文档",
+    "category_music": "音乐",
+    "category_programs": "程序",
+    "category_video": "视频",
+    "customCategoryName": "分类名称",
+    "newCategoryDefaultName": "自定义分类",
+    "addCategory": "新增自定义分类",
+    "resetDefaultCategories": "恢复默认分类",
+    "categoryLabel": "文件分类",
+    "categoryGeneral": "通用（默认目录）"
   }
 }

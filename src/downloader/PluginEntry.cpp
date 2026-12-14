@@ -142,6 +142,10 @@ private:
             return DownloaderBridge::instance().invoke("computeChecksum", params);
         });
 
+        bridge.registerHandler("downloader.resolveCategory", [](const json& params) -> json {
+            return DownloaderBridge::instance().invoke("resolveCategory", params);
+        });
+
         bridge.registerHandler("downloader.openFile", [](const json& params) -> json {
             const std::string pathUtf8 = params.value("path", "");
             if (pathUtf8.empty()) {
