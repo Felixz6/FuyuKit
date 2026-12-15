@@ -167,7 +167,7 @@ bool RemoteMasterEngine::initialize() {
             nullptr,
             &RemoteMasterEngine::winEventProc,
             0, 0,
-            WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS
+            WINEVENT_OUTOFCONTEXT
         );
         if (hook) {
             HWINEVENTHOOK redundantHook = nullptr;
@@ -766,6 +766,21 @@ bool RemoteMasterEngine::checkWindowIsRemote(HWND hwnd, std::string* outProcessN
             processImage = pathBuf;
         }
         CloseHandle(hProcess);
+    }
+
+    // WSL2/WSLg 图形子系统底层运行在 C:\Program Files\WSL\msrdc.exe，并非真实远程桌面客户端；
+    // 必须显式排除，防止 WSLg 窗口或隐藏 RAIL 窗口误触发远控热键挂起与输入法强切英文。
+    if (!processImage.empty()) {
+        const std::wstring imgLower = toLowerWide(processImage);
+        if (imgLower.find(L"\\wsl\\msrdc.exe") != std::wstring::npos ||
+            imgLower.find(L"\\wslg\\msrdc.exe") != std::wstring::npos) {
+            std::lock_guard lock(m_mutex);
+            m_cachedForegroundHwnd = hwnd;
+            m_cachedIsRemote = false;
+            m_cachedIsRawInput = false;
+            m_cachedProcessName.clear();
+            return false;
+        }
     }
 
     wchar_t classBuf[256] = {0};
