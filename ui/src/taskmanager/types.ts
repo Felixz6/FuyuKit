@@ -53,14 +53,25 @@ export interface TaskProcessEntry {
 export interface TaskDiskPerfEntry {
   index: number;
   name: string;
+  model?: string;
+  mediaType?: string;
+  driveLetters?: string;
+  capacityBytes?: number;
   readBytesPerSec: number;
   writeBytesPerSec: number;
   activeTimePct: number;
+  avgResponseMs?: number;
+  isSystemDisk?: boolean;
+  hasPageFile?: boolean;
 }
 
 export interface TaskNetAdapterPerfEntry {
   name: string;
   description: string;
+  connectionType?: string;
+  ipv4?: string;
+  ipv6?: string;
+  dnsSuffix?: string;
   linkSpeedMbps: number;
   recvBytesPerSec: number;
   sendBytesPerSec: number;
@@ -71,10 +82,15 @@ export interface TaskPerformanceSnapshot {
     name: string;
     usagePct: number;
     perCoreUsagePct: number[];
+    sockets?: number;
     physicalCores: number;
     logicalCores: number;
     baseMhz: number;
     currentMhz: number;
+    virtualizationEnabled?: boolean;
+    l1CacheBytes?: number;
+    l2CacheBytes?: number;
+    l3CacheBytes?: number;
     processCount: number;
     threadCount: number;
     handleCount: number;
@@ -90,11 +106,17 @@ export interface TaskPerformanceSnapshot {
     cachedBytes: number;
     pagedPoolBytes: number;
     nonPagedPoolBytes: number;
+    speedMTs?: number;
+    slotsUsed?: number;
+    slotsTotal?: number;
+    formFactor?: string;
+    hardwareReservedBytes?: number;
   };
   disk: {
     readBytesPerSec: number;
     writeBytesPerSec: number;
     activeTimePct: number;
+    avgResponseMs?: number;
     disks: TaskDiskPerfEntry[];
   };
   network: {
@@ -116,6 +138,10 @@ export interface TaskPerformanceSnapshot {
     powerAvailable?: boolean;
     fanPct?: number;
     fanAvailable?: boolean;
+    driverVersion?: string;
+    driverDate?: string;
+    directXVersion?: string;
+    pciLocation?: string;
   };
 }
 

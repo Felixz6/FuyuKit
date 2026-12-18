@@ -53,14 +53,25 @@ struct TaskProcessEntry {
 struct TaskDiskPerfEntry {
     uint32_t index = 0;
     std::string name;
+    std::string model;
+    std::string mediaType;
+    std::string driveLetters;
+    uint64_t capacityBytes = 0;
     uint64_t readBytesPerSec = 0;
     uint64_t writeBytesPerSec = 0;
     double activeTimePct = 0.0;
+    double avgResponseMs = 0.0;
+    bool isSystemDisk = false;
+    bool hasPageFile = false;
 };
 
 struct TaskNetAdapterPerfEntry {
     std::string name;
     std::string description;
+    std::string connectionType;
+    std::string ipv4;
+    std::string ipv6;
+    std::string dnsSuffix;
     uint64_t linkSpeedMbps = 0;
     uint64_t recvBytesPerSec = 0;
     uint64_t sendBytesPerSec = 0;
@@ -71,10 +82,15 @@ struct TaskPerformanceSnapshot {
     std::string cpuName;
     double cpuUsagePct = 0.0;
     std::vector<double> perCoreUsagePct;
+    uint32_t sockets = 1;
     uint32_t physicalCores = 0;
     uint32_t logicalCores = 0;
     uint32_t baseMhz = 0;
     uint32_t currentMhz = 0;
+    bool virtualizationEnabled = false;
+    uint64_t l1CacheBytes = 0;
+    uint64_t l2CacheBytes = 0;
+    uint64_t l3CacheBytes = 0;
     uint32_t processCount = 0;
     uint32_t threadCount = 0;
     uint32_t handleCount = 0;
@@ -90,11 +106,17 @@ struct TaskPerformanceSnapshot {
     uint64_t memCachedBytes = 0;
     uint64_t memPagedPoolBytes = 0;
     uint64_t memNonPagedPoolBytes = 0;
+    uint32_t memSpeedMTs = 0;
+    uint32_t memSlotsUsed = 0;
+    uint32_t memSlotsTotal = 0;
+    std::string memFormFactor;
+    uint64_t memHardwareReservedBytes = 0;
 
     // Disk
     uint64_t diskReadBytesPerSec = 0;
     uint64_t diskWriteBytesPerSec = 0;
     double diskActiveTimePct = 0.0;
+    double diskAvgResponseMs = 0.0;
     std::vector<TaskDiskPerfEntry> disks;
 
     // Network
@@ -116,6 +138,10 @@ struct TaskPerformanceSnapshot {
     bool gpuPowerAvailable = false;
     uint32_t gpuFanPct = 0;
     bool gpuFanAvailable = false;
+    std::string gpuDriverVersion;
+    std::string gpuDriverDate;
+    std::string gpuDirectXVersion;
+    std::string gpuPciLocation;
 };
 
 struct TaskConnectionEntry {
@@ -245,6 +271,17 @@ private:
         int64_t readTime = 0;
         int64_t writeTime = 0;
         int64_t queryTime = 0;
+        uint32_t readCount = 0;
+        uint32_t writeCount = 0;
+    };
+
+    struct CachedDiskStaticInfo {
+        std::string model;
+        std::string mediaType;
+        std::string driveLetters;
+        uint64_t capacityBytes = 0;
+        bool isSystemDisk = false;
+        bool hasPageFile = false;
     };
 
     struct PrevNetSample {
@@ -265,9 +302,25 @@ private:
     bool m_staticInfoInitialized = false;
     std::string m_cpuName;
     std::wstring m_windowsDirLower;
+    uint32_t m_sockets = 1;
     uint32_t m_physicalCores = 1;
     uint32_t m_logicalCores = 1;
     uint32_t m_baseMhz = 0;
+    bool m_virtualizationEnabled = false;
+    uint64_t m_l1CacheBytes = 0;
+    uint64_t m_l2CacheBytes = 0;
+    uint64_t m_l3CacheBytes = 0;
+    uint32_t m_memSpeedMTs = 0;
+    uint32_t m_memSlotsUsed = 0;
+    uint32_t m_memSlotsTotal = 0;
+    std::string m_memFormFactor;
+    uint64_t m_physicallyInstalledMemBytes = 0;
+    std::unordered_map<uint32_t, CachedDiskStaticInfo> m_diskStaticCache;
+    std::string m_gpuDriverVersion;
+    std::string m_gpuDriverDate;
+    std::string m_gpuDirectXVersion;
+    std::string m_gpuPciLocation;
+    bool m_gpuStaticQueried = false;
 
     uint64_t m_prevSnapshotTickMs = 0;
     std::unordered_map<uint32_t, PrevProcSample> m_prevProcSamples;

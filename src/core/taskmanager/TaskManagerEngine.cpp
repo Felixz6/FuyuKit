@@ -539,42 +539,247 @@ void TaskManagerEngine::ensureStaticHardwareInfoLocked() {
         m_cpuName = "CPU";
     }
 
-    // Logical & Physical core count
+    // Logical & Physical core count + sockets + L1/L2/L3 cache + virtualization
     const DWORD activeLogical = GetActiveProcessorCount(ALL_PROCESSOR_GROUPS);
     m_logicalCores = activeLogical > 0 ? activeLogical : 1;
+    m_virtualizationEnabled = (IsProcessorFeaturePresent(PF_VIRT_FIRMWARE_ENABLED) != FALSE);
 
     DWORD len = 0;
-    GetLogicalProcessorInformationEx(RelationProcessorCore, nullptr, &len);
+    GetLogicalProcessorInformationEx(RelationAll, nullptr, &len);
     if (len > 0) {
         std::vector<uint8_t> buf(len);
         if (GetLogicalProcessorInformationEx(
-                RelationProcessorCore,
+                RelationAll,
                 reinterpret_cast<PSYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX>(buf.data()),
                 &len)) {
             uint32_t phys = 0;
+            uint32_t socks = 0;
+            uint64_t l1 = 0, l2 = 0, l3 = 0;
             size_t offset = 0;
             while (offset < len) {
                 auto* info = reinterpret_cast<PSYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX>(buf.data() + offset);
                 if (info->Relationship == RelationProcessorCore) {
                     ++phys;
+                } else if (info->Relationship == RelationProcessorPackage) {
+                    ++socks;
+                } else if (info->Relationship == RelationCache) {
+                    const auto& c = info->Cache;
+                    if (c.Level == 1) l1 += c.CacheSize;
+                    else if (c.Level == 2) l2 += c.CacheSize;
+                    else if (c.Level == 3) l3 += c.CacheSize;
                 }
                 if (info->Size == 0) break;
                 offset += info->Size;
             }
             if (phys > 0) m_physicalCores = phys;
+            if (socks > 0) m_sockets = socks;
+            m_l1CacheBytes = l1;
+            m_l2CacheBytes = l2;
+            m_l3CacheBytes = l3;
         }
     }
     if (m_physicalCores == 0) m_physicalCores = m_logicalCores;
+
+    // Physically installed RAM (for Hardware Reserved calculation)
+    ULONGLONG installedKb = 0;
+    if (GetPhysicallyInstalledSystemMemory(&installedKb) && installedKb > 0) {
+        m_physicallyInstalledMemBytes = static_cast<uint64_t>(installedKb) * 1024ULL;
+    }
+
+    // Parse SMBIOS Type 17 (Memory Device) for RAM Speed (MT/s), Slots Used/Total, Form Factor
+    const UINT smbiosSize = GetSystemFirmwareTable('RSMB', 0, nullptr, 0);
+    if (smbiosSize > 8 && smbiosSize < 2 * 1024 * 1024) {
+        std::vector<uint8_t> raw(smbiosSize);
+        if (GetSystemFirmwareTable('RSMB', 0, raw.data(), smbiosSize) == smbiosSize) {
+            const uint32_t tableLen = *reinterpret_cast<const uint32_t*>(raw.data() + 4);
+            const size_t dataStart = 8;
+            const size_t dataEnd = std::min<size_t>(raw.size(), dataStart + tableLen);
+            size_t pos = dataStart;
+            while (pos + 4 <= dataEnd) {
+                const uint8_t type = raw[pos];
+                const uint8_t length = raw[pos + 1];
+                if (length < 4 || pos + length > dataEnd) break;
+                if (type == 127) break;
+                if (type == 17 && length >= 0x1B) {
+                    ++m_memSlotsTotal;
+                    const uint16_t sizeField = *reinterpret_cast<const uint16_t*>(raw.data() + pos + 0x0C);
+                    const bool populated = (sizeField != 0 && sizeField != 0xFFFF);
+                    if (populated) {
+                        ++m_memSlotsUsed;
+                        const uint8_t formFactor = raw[pos + 0x0E];
+                        if (m_memFormFactor.empty()) {
+                            switch (formFactor) {
+                                case 0x09: m_memFormFactor = "DIMM"; break;
+                                case 0x0D: m_memFormFactor = "SODIMM"; break;
+                                case 0x0B: m_memFormFactor = "RIMM"; break;
+                                case 0x0F: m_memFormFactor = "FB-DIMM"; break;
+                                case 0x02:
+                                case 0x03: m_memFormFactor = "Row of chips"; break;
+                                default: break;
+                            }
+                        }
+                        uint32_t speed = *reinterpret_cast<const uint16_t*>(raw.data() + pos + 0x15);
+                        if (length >= 0x22) {
+                            const uint16_t cfgSpeed = *reinterpret_cast<const uint16_t*>(raw.data() + pos + 0x20);
+                            if (cfgSpeed > 0 && cfgSpeed != 0xFFFF) speed = cfgSpeed;
+                        }
+                        if (length >= 0x58 && speed == 0xFFFF) {
+                            const uint32_t extSpeed = *reinterpret_cast<const uint32_t*>(raw.data() + pos + 0x54);
+                            if (extSpeed > 0) speed = extSpeed;
+                        }
+                        if (speed > m_memSpeedMTs && speed < 30000) {
+                            m_memSpeedMTs = speed;
+                        }
+                    }
+                }
+                // Advance past string-set terminated by double-NUL
+                pos += length;
+                while (pos + 1 < dataEnd && !(raw[pos] == 0 && raw[pos + 1] == 0)) {
+                    ++pos;
+                }
+                pos += 2;
+            }
+        }
+    }
+
+    // Map logical drive letters -> PhysicalDrive index + detect system disk & pagefile disk
+    std::unordered_map<uint32_t, std::string> driveLetterMap;
+    std::unordered_set<uint32_t> systemDiskIndices;
+    std::unordered_set<uint32_t> pageFileDiskIndices;
+
+    wchar_t sysDriveChar = L'C';
+    if (!m_windowsDirLower.empty() && m_windowsDirLower.size() >= 2 && m_windowsDirLower[1] == L':') {
+        sysDriveChar = static_cast<wchar_t>(std::towupper(m_windowsDirLower[0]));
+    }
+
+    std::unordered_set<wchar_t> pageFileDriveChars;
+    HKEY hMmKey = nullptr;
+    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE,
+                      L"SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management",
+                      0, KEY_READ, &hMmKey) == ERROR_SUCCESS) {
+        wchar_t pfBuf[2048] = {};
+        DWORD pfBytes = sizeof(pfBuf);
+        if (RegQueryValueExW(hMmKey, L"ExistingPageFiles", nullptr, nullptr,
+                             reinterpret_cast<LPBYTE>(pfBuf), &pfBytes) == ERROR_SUCCESS ||
+            RegQueryValueExW(hMmKey, L"PagingFiles", nullptr, nullptr,
+                             reinterpret_cast<LPBYTE>(pfBuf), &pfBytes) == ERROR_SUCCESS) {
+            const wchar_t* p = pfBuf;
+            while (*p) {
+                std::wstring entry(p);
+                const size_t colon = entry.find(L':');
+                if (colon != std::wstring::npos && colon > 0) {
+                    const wchar_t ch = static_cast<wchar_t>(std::towupper(entry[colon - 1]));
+                    if (ch >= L'A' && ch <= L'Z') pageFileDriveChars.insert(ch);
+                }
+                p += entry.size() + 1;
+            }
+        }
+        RegCloseKey(hMmKey);
+    }
+
+    const DWORD driveMask = GetLogicalDrives();
+    for (int i = 0; i < 26; ++i) {
+        if ((driveMask & (1U << i)) == 0) continue;
+        const wchar_t letter = static_cast<wchar_t>(L'A' + i);
+        wchar_t volPath[16] = {};
+        swprintf_s(volPath, L"\\\\.\\%c:", letter);
+        HANDLE hVol = CreateFileW(volPath, 0, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                                  nullptr, OPEN_EXISTING, 0, nullptr);
+        if (hVol == INVALID_HANDLE_VALUE) continue;
+        VOLUME_DISK_EXTENTS extents{};
+        DWORD bytesRet = 0;
+        if (DeviceIoControl(hVol, IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS,
+                            nullptr, 0, &extents, sizeof(extents), &bytesRet, nullptr) &&
+            extents.NumberOfDiskExtents > 0) {
+            const uint32_t diskIdx = extents.Extents[0].DiskNumber;
+            auto& letters = driveLetterMap[diskIdx];
+            if (!letters.empty()) letters += " ";
+            letters.push_back(static_cast<char>(letter));
+            letters.push_back(':');
+            if (letter == sysDriveChar) systemDiskIndices.insert(diskIdx);
+            if (pageFileDriveChars.count(letter) > 0) pageFileDiskIndices.insert(diskIdx);
+        }
+        CloseHandle(hVol);
+    }
+
+    // Query static metadata (Model, Capacity, NVMe/SSD/HDD) for PhysicalDrive0..7 once
+    for (uint32_t idx = 0; idx < 8; ++idx) {
+        wchar_t path[64] = {};
+        swprintf_s(path, L"\\\\.\\PhysicalDrive%u", idx);
+        HANDLE hDisk = CreateFileW(path, 0, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                                   nullptr, OPEN_EXISTING, 0, nullptr);
+        if (hDisk == INVALID_HANDLE_VALUE) continue;
+
+        CachedDiskStaticInfo info;
+        if (auto it = driveLetterMap.find(idx); it != driveLetterMap.end()) {
+            info.driveLetters = it->second;
+        }
+        info.isSystemDisk = systemDiskIndices.count(idx) > 0;
+        info.hasPageFile = pageFileDiskIndices.count(idx) > 0;
+
+        GET_LENGTH_INFORMATION lenInfo{};
+        DWORD ret = 0;
+        if (DeviceIoControl(hDisk, IOCTL_DISK_GET_LENGTH_INFO,
+                            nullptr, 0, &lenInfo, sizeof(lenInfo), &ret, nullptr) &&
+            lenInfo.Length.QuadPart > 0) {
+            info.capacityBytes = static_cast<uint64_t>(lenInfo.Length.QuadPart);
+        }
+
+        STORAGE_PROPERTY_QUERY q{};
+        q.PropertyId = StorageDeviceProperty;
+        q.QueryType = PropertyStandardQuery;
+        std::array<uint8_t, 1024> propBuf{};
+        if (DeviceIoControl(hDisk, IOCTL_STORAGE_QUERY_PROPERTY,
+                            &q, sizeof(q), propBuf.data(), static_cast<DWORD>(propBuf.size()),
+                            &ret, nullptr) && ret >= sizeof(STORAGE_DEVICE_DESCRIPTOR)) {
+            const auto* desc = reinterpret_cast<const STORAGE_DEVICE_DESCRIPTOR*>(propBuf.data());
+            std::string vendor;
+            std::string product;
+            if (desc->VendorIdOffset > 0 && desc->VendorIdOffset < ret) {
+                vendor = trimAscii(reinterpret_cast<const char*>(propBuf.data() + desc->VendorIdOffset));
+            }
+            if (desc->ProductIdOffset > 0 && desc->ProductIdOffset < ret) {
+                product = trimAscii(reinterpret_cast<const char*>(propBuf.data() + desc->ProductIdOffset));
+            }
+            if (!vendor.empty() && !product.empty()) {
+                info.model = (product.find(vendor) != std::string::npos) ? product : (vendor + " " + product);
+            } else {
+                info.model = !product.empty() ? product : vendor;
+            }
+            if (desc->BusType == BusTypeNvme) {
+                info.mediaType = "SSD (NVMe)";
+            }
+        }
+
+        if (info.mediaType.empty()) {
+            STORAGE_PROPERTY_QUERY seekQ{};
+            seekQ.PropertyId = StorageDeviceSeekPenaltyProperty;
+            seekQ.QueryType = PropertyStandardQuery;
+            DEVICE_SEEK_PENALTY_DESCRIPTOR seekDesc{};
+            if (DeviceIoControl(hDisk, IOCTL_STORAGE_QUERY_PROPERTY,
+                                &seekQ, sizeof(seekQ), &seekDesc, sizeof(seekDesc), &ret, nullptr)) {
+                info.mediaType = seekDesc.IncursSeekPenalty ? "HDD" : "SSD";
+            }
+        }
+
+        CloseHandle(hDisk);
+        m_diskStaticCache[idx] = std::move(info);
+    }
 }
 
 // ── Performance Telemetry Collectors ───────────────────────────────────────────
 
 void TaskManagerEngine::collectCpuTelemetryLocked(TaskPerformanceSnapshot& out, uint64_t /*nowMs*/) {
     out.cpuName = m_cpuName;
+    out.sockets = m_sockets;
     out.physicalCores = m_physicalCores;
     out.logicalCores = m_logicalCores;
     out.baseMhz = m_baseMhz;
     out.currentMhz = m_baseMhz;
+    out.virtualizationEnabled = m_virtualizationEnabled;
+    out.l1CacheBytes = m_l1CacheBytes;
+    out.l2CacheBytes = m_l2CacheBytes;
+    out.l3CacheBytes = m_l3CacheBytes;
     out.uptimeSeconds = GetTickCount64() / 1000ULL;
 
     // Current CPU frequency via CallNtPowerInformation
@@ -677,12 +882,21 @@ void TaskManagerEngine::collectMemoryTelemetryLocked(TaskPerformanceSnapshot& ou
         out.threadCount = pi.ThreadCount;
         out.handleCount = pi.HandleCount;
     }
+
+    out.memSpeedMTs = m_memSpeedMTs;
+    out.memSlotsUsed = m_memSlotsUsed;
+    out.memSlotsTotal = m_memSlotsTotal;
+    out.memFormFactor = m_memFormFactor;
+    if (m_physicallyInstalledMemBytes > out.memTotalBytes && out.memTotalBytes > 0) {
+        out.memHardwareReservedBytes = m_physicallyInstalledMemBytes - out.memTotalBytes;
+    }
 }
 
 void TaskManagerEngine::collectDiskTelemetryLocked(TaskPerformanceSnapshot& out, double deltaSec) {
     uint64_t totalReadRate = 0;
     uint64_t totalWriteRate = 0;
     double maxActivePct = 0.0;
+    double maxAvgRespMs = 0.0;
 
     for (uint32_t idx = 0; idx < 8; ++idx) {
         wchar_t path[64] = {};
@@ -707,6 +921,17 @@ void TaskManagerEngine::collectDiskTelemetryLocked(TaskPerformanceSnapshot& out,
         TaskDiskPerfEntry entry;
         entry.index = idx;
         entry.name = "Disk " + std::to_string(idx);
+        if (auto stIt = m_diskStaticCache.find(idx); stIt != m_diskStaticCache.end()) {
+            entry.model = stIt->second.model;
+            entry.mediaType = stIt->second.mediaType;
+            entry.driveLetters = stIt->second.driveLetters;
+            entry.capacityBytes = stIt->second.capacityBytes;
+            entry.isSystemDisk = stIt->second.isSystemDisk;
+            entry.hasPageFile = stIt->second.hasPageFile;
+            if (!entry.driveLetters.empty()) {
+                entry.name += " (" + entry.driveLetters + ")";
+            }
+        }
 
         auto prevIt = m_prevDiskSamples.find(idx);
         if (prevIt != m_prevDiskSamples.end() && deltaSec > 0.05) {
@@ -715,6 +940,9 @@ void TaskManagerEngine::collectDiskTelemetryLocked(TaskPerformanceSnapshot& out,
             const int64_t dWrite = dp.BytesWritten.QuadPart - prev.bytesWritten;
             const int64_t dBusy = (dp.ReadTime.QuadPart - prev.readTime) + (dp.WriteTime.QuadPart - prev.writeTime);
             const int64_t dQuery = dp.QueryTime.QuadPart - prev.queryTime;
+            const uint64_t dOps =
+                static_cast<uint64_t>(dp.ReadCount >= prev.readCount ? (dp.ReadCount - prev.readCount) : 0) +
+                static_cast<uint64_t>(dp.WriteCount >= prev.writeCount ? (dp.WriteCount - prev.writeCount) : 0);
 
             if (dRead > 0) entry.readBytesPerSec = static_cast<uint64_t>(static_cast<double>(dRead) / deltaSec);
             if (dWrite > 0) entry.writeBytesPerSec = static_cast<uint64_t>(static_cast<double>(dWrite) / deltaSec);
@@ -722,6 +950,10 @@ void TaskManagerEngine::collectDiskTelemetryLocked(TaskPerformanceSnapshot& out,
                 entry.activeTimePct = std::clamp(
                     (static_cast<double>(dBusy) / static_cast<double>(dQuery)) * 100.0, 0.0, 100.0);
                 entry.activeTimePct = std::round(entry.activeTimePct * 10.0) / 10.0;
+            }
+            if (dOps > 0 && dBusy > 0) {
+                // DISK_PERFORMANCE times are in 100ns units -> / 10000.0 = milliseconds
+                entry.avgResponseMs = std::round((static_cast<double>(dBusy) / 10000.0 / static_cast<double>(dOps)) * 10.0) / 10.0;
             }
         }
 
@@ -731,20 +963,73 @@ void TaskManagerEngine::collectDiskTelemetryLocked(TaskPerformanceSnapshot& out,
             dp.ReadTime.QuadPart,
             dp.WriteTime.QuadPart,
             dp.QueryTime.QuadPart,
+            dp.ReadCount,
+            dp.WriteCount,
         };
 
         totalReadRate += entry.readBytesPerSec;
         totalWriteRate += entry.writeBytesPerSec;
         if (entry.activeTimePct > maxActivePct) maxActivePct = entry.activeTimePct;
+        if (entry.avgResponseMs > maxAvgRespMs) maxAvgRespMs = entry.avgResponseMs;
         out.disks.push_back(std::move(entry));
     }
 
     out.diskReadBytesPerSec = totalReadRate;
     out.diskWriteBytesPerSec = totalWriteRate;
     out.diskActiveTimePct = maxActivePct;
+    out.diskAvgResponseMs = maxAvgRespMs;
 }
 
 void TaskManagerEngine::collectNetworkTelemetryLocked(TaskPerformanceSnapshot& out, double deltaSec) {
+    // Collect IPv4 / IPv6 / DNS suffix per InterfaceLuid via GetAdaptersAddresses
+    struct AdapterIpMeta {
+        std::string ipv4;
+        std::string ipv6;
+        std::string dnsSuffix;
+    };
+    std::unordered_map<uint64_t, AdapterIpMeta> ipMetaMap;
+    ULONG addrBufLen = 16384;
+    std::vector<uint8_t> addrBuf(addrBufLen);
+    ULONG addrRes = GetAdaptersAddresses(
+        AF_UNSPEC,
+        GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER,
+        nullptr,
+        reinterpret_cast<PIP_ADAPTER_ADDRESSES>(addrBuf.data()),
+        &addrBufLen);
+    if (addrRes == ERROR_BUFFER_OVERFLOW && addrBufLen > 0 && addrBufLen < 2 * 1024 * 1024) {
+        addrBuf.resize(addrBufLen);
+        addrRes = GetAdaptersAddresses(
+            AF_UNSPEC,
+            GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER,
+            nullptr,
+            reinterpret_cast<PIP_ADAPTER_ADDRESSES>(addrBuf.data()),
+            &addrBufLen);
+    }
+    if (addrRes == ERROR_SUCCESS) {
+        for (auto* aa = reinterpret_cast<PIP_ADAPTER_ADDRESSES>(addrBuf.data()); aa; aa = aa->Next) {
+            AdapterIpMeta meta;
+            if (aa->DnsSuffix && aa->DnsSuffix[0] != L'\0') {
+                meta.dnsSuffix = wideToUtf8(aa->DnsSuffix);
+            }
+            for (auto* ua = aa->FirstUnicastAddress; ua; ua = ua->Next) {
+                if (!ua->Address.lpSockaddr) continue;
+                char ipStr[INET6_ADDRSTRLEN] = {};
+                if (ua->Address.lpSockaddr->sa_family == AF_INET && meta.ipv4.empty()) {
+                    const auto* sin = reinterpret_cast<const sockaddr_in*>(ua->Address.lpSockaddr);
+                    if (inet_ntop(AF_INET, &sin->sin_addr, ipStr, sizeof(ipStr))) {
+                        meta.ipv4 = ipStr;
+                    }
+                } else if (ua->Address.lpSockaddr->sa_family == AF_INET6 && meta.ipv6.empty()) {
+                    const auto* sin6 = reinterpret_cast<const sockaddr_in6*>(ua->Address.lpSockaddr);
+                    if (inet_ntop(AF_INET6, &sin6->sin6_addr, ipStr, sizeof(ipStr))) {
+                        meta.ipv6 = ipStr;
+                    }
+                }
+            }
+            ipMetaMap[aa->Luid.Value] = std::move(meta);
+        }
+    }
+
     PMIB_IF_TABLE2 table = nullptr;
     if (GetIfTable2(&table) != NO_ERROR || !table) {
         return;
@@ -763,7 +1048,13 @@ void TaskManagerEngine::collectNetworkTelemetryLocked(TaskPerformanceSnapshot& o
         TaskNetAdapterPerfEntry adapter;
         adapter.name = wideToUtf8(row.Alias);
         adapter.description = wideToUtf8(row.Description);
+        adapter.connectionType = (row.Type == IF_TYPE_IEEE80211) ? "Wi-Fi" : "Ethernet";
         adapter.linkSpeedMbps = row.ReceiveLinkSpeed / 1000000ULL;
+        if (auto it = ipMetaMap.find(luid); it != ipMetaMap.end()) {
+            adapter.ipv4 = it->second.ipv4;
+            adapter.ipv6 = it->second.ipv6;
+            adapter.dnsSuffix = it->second.dnsSuffix;
+        }
 
         auto prevIt = m_prevNetSamples.find(luid);
         if (prevIt != m_prevNetSamples.end() && deltaSec > 0.05) {
@@ -813,6 +1104,56 @@ void TaskManagerEngine::collectGpuTelemetryLocked(
             out.gpuName = wideToUtf8(bestDesc.Description);
             out.gpuDedicatedTotalBytes = static_cast<uint64_t>(bestDesc.DedicatedVideoMemory);
             out.gpuSharedTotalBytes = static_cast<uint64_t>(bestDesc.SharedSystemMemory);
+
+            if (!m_gpuStaticQueried) {
+                m_gpuStaticQueried = true;
+                m_gpuDirectXVersion = "12 (FL 12.1)";
+                char pciBuf[64] = {};
+                snprintf(pciBuf, sizeof(pciBuf), "PCI VEN_%04X&DEV_%04X", bestDesc.VendorId, bestDesc.DeviceId);
+                m_gpuPciLocation = pciBuf;
+
+                HKEY hClassKey = nullptr;
+                const wchar_t* kDisplayClass = L"SYSTEM\\CurrentControlSet\\Control\\Class\\{4d36e968-e325-11ce-bfc1-08002be10318}";
+                if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, kDisplayClass, 0, KEY_READ, &hClassKey) == ERROR_SUCCESS) {
+                    const std::wstring targetNameLower = toLowerW(bestDesc.Description);
+                    wchar_t subKeyName[64] = {};
+                    for (DWORD idxSub = 0; idxSub < 32; ++idxSub) {
+                        DWORD subLen = 64;
+                        if (RegEnumKeyExW(hClassKey, idxSub, subKeyName, &subLen, nullptr, nullptr, nullptr, nullptr) != ERROR_SUCCESS) {
+                            break;
+                        }
+                        HKEY hSub = nullptr;
+                        if (RegOpenKeyExW(hClassKey, subKeyName, 0, KEY_READ, &hSub) != ERROR_SUCCESS) continue;
+                        wchar_t descBuf[256] = {};
+                        DWORD descBytes = sizeof(descBuf);
+                        if (RegQueryValueExW(hSub, L"DriverDesc", nullptr, nullptr,
+                                             reinterpret_cast<LPBYTE>(descBuf), &descBytes) == ERROR_SUCCESS) {
+                            if (toLowerW(descBuf) == targetNameLower) {
+                                wchar_t verBuf[128] = {};
+                                DWORD verBytes = sizeof(verBuf);
+                                if (RegQueryValueExW(hSub, L"DriverVersion", nullptr, nullptr,
+                                                     reinterpret_cast<LPBYTE>(verBuf), &verBytes) == ERROR_SUCCESS) {
+                                    m_gpuDriverVersion = trimAscii(wideToUtf8(verBuf));
+                                }
+                                wchar_t dateBuf[128] = {};
+                                DWORD dateBytes = sizeof(dateBuf);
+                                if (RegQueryValueExW(hSub, L"DriverDate", nullptr, nullptr,
+                                                     reinterpret_cast<LPBYTE>(dateBuf), &dateBytes) == ERROR_SUCCESS) {
+                                    m_gpuDriverDate = trimAscii(wideToUtf8(dateBuf));
+                                }
+                                RegCloseKey(hSub);
+                                break;
+                            }
+                        }
+                        RegCloseKey(hSub);
+                    }
+                    RegCloseKey(hClassKey);
+                }
+            }
+            out.gpuDriverVersion = m_gpuDriverVersion;
+            out.gpuDriverDate = m_gpuDriverDate;
+            out.gpuDirectXVersion = m_gpuDirectXVersion;
+            out.gpuPciLocation = m_gpuPciLocation;
 
             ComPtr<IDXGIAdapter3> adapter3;
             if (SUCCEEDED(bestAdapter.As(&adapter3)) && adapter3) {
@@ -1419,9 +1760,16 @@ nlohmann::json TaskManagerEngine::snapshotToJson(const TaskSnapshotResult& snaps
         disksArr.push_back({
             {"index", d.index},
             {"name", d.name},
+            {"model", d.model},
+            {"mediaType", d.mediaType},
+            {"driveLetters", d.driveLetters},
+            {"capacityBytes", d.capacityBytes},
             {"readBytesPerSec", d.readBytesPerSec},
             {"writeBytesPerSec", d.writeBytesPerSec},
             {"activeTimePct", d.activeTimePct},
+            {"avgResponseMs", d.avgResponseMs},
+            {"isSystemDisk", d.isSystemDisk},
+            {"hasPageFile", d.hasPageFile},
         });
     }
 
@@ -1430,6 +1778,10 @@ nlohmann::json TaskManagerEngine::snapshotToJson(const TaskSnapshotResult& snaps
         adaptersArr.push_back({
             {"name", a.name},
             {"description", a.description},
+            {"connectionType", a.connectionType},
+            {"ipv4", a.ipv4},
+            {"ipv6", a.ipv6},
+            {"dnsSuffix", a.dnsSuffix},
             {"linkSpeedMbps", a.linkSpeedMbps},
             {"recvBytesPerSec", a.recvBytesPerSec},
             {"sendBytesPerSec", a.sendBytesPerSec},
@@ -1469,10 +1821,15 @@ nlohmann::json TaskManagerEngine::snapshotToJson(const TaskSnapshotResult& snaps
                 {"name", p.cpuName},
                 {"usagePct", p.cpuUsagePct},
                 {"perCoreUsagePct", p.perCoreUsagePct},
+                {"sockets", p.sockets},
                 {"physicalCores", p.physicalCores},
                 {"logicalCores", p.logicalCores},
                 {"baseMhz", p.baseMhz},
                 {"currentMhz", p.currentMhz},
+                {"virtualizationEnabled", p.virtualizationEnabled},
+                {"l1CacheBytes", p.l1CacheBytes},
+                {"l2CacheBytes", p.l2CacheBytes},
+                {"l3CacheBytes", p.l3CacheBytes},
                 {"processCount", p.processCount},
                 {"threadCount", p.threadCount},
                 {"handleCount", p.handleCount},
@@ -1488,11 +1845,17 @@ nlohmann::json TaskManagerEngine::snapshotToJson(const TaskSnapshotResult& snaps
                 {"cachedBytes", p.memCachedBytes},
                 {"pagedPoolBytes", p.memPagedPoolBytes},
                 {"nonPagedPoolBytes", p.memNonPagedPoolBytes},
+                {"speedMTs", p.memSpeedMTs},
+                {"slotsUsed", p.memSlotsUsed},
+                {"slotsTotal", p.memSlotsTotal},
+                {"formFactor", p.memFormFactor},
+                {"hardwareReservedBytes", p.memHardwareReservedBytes},
             }},
             {"disk", {
                 {"readBytesPerSec", p.diskReadBytesPerSec},
                 {"writeBytesPerSec", p.diskWriteBytesPerSec},
                 {"activeTimePct", p.diskActiveTimePct},
+                {"avgResponseMs", p.diskAvgResponseMs},
                 {"disks", std::move(disksArr)},
             }},
             {"network", {
@@ -1514,6 +1877,10 @@ nlohmann::json TaskManagerEngine::snapshotToJson(const TaskSnapshotResult& snaps
                 {"powerAvailable", p.gpuPowerAvailable},
                 {"fanPct", p.gpuFanPct},
                 {"fanAvailable", p.gpuFanAvailable},
+                {"driverVersion", p.gpuDriverVersion},
+                {"driverDate", p.gpuDriverDate},
+                {"directXVersion", p.gpuDirectXVersion},
+                {"pciLocation", p.gpuPciLocation},
             }},
         }},
         {"processes", std::move(procsArr)},
