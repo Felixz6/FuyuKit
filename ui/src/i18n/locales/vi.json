@@ -5177,7 +5177,11 @@
     "driverVersion": "Driver version",
     "driverDate": "Driver date",
     "directXVersion": "DirectX version",
-    "physicalLocation": "Physical location"
+    "physicalLocation": "Physical location",
+    "diskCapacity": "Capacity",
+    "diskType": "Type",
+    "yes": "Yes",
+    "no": "No"
   },
   "downloader": {
     "heroTitle": "Multi-Segment Download Manager",
