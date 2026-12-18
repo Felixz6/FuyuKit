@@ -5177,7 +5177,11 @@
     "driverVersion": "驱动程序版本",
     "driverDate": "驱动程序日期",
     "directXVersion": "DirectX 版本",
-    "physicalLocation": "物理位置"
+    "physicalLocation": "物理位置",
+    "diskCapacity": "容量",
+    "diskType": "类型",
+    "yes": "是",
+    "no": "否"
   },
   "downloader": {
     "heroTitle": "多线程下载管理器",

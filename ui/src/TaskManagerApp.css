@@ -827,7 +827,7 @@
 /* 原生任务管理器风格：去套娃卡片，采用极细分割线 + 无框直排大字号指标与右侧规格列 */
 .tm-perf-bottom {
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(210px, 1fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(240px, 1fr);
   gap: 20px;
   padding-top: 12px;
   border-top: 1px solid var(--hairline);
@@ -835,62 +835,107 @@
   flex-shrink: 0;
 }
 
+.tm-perf-bottom--wide-spec {
+  grid-template-columns: minmax(0, 0.95fr) minmax(280px, 1.25fr);
+}
+
 .tm-perf-bottom .tm-metrics-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 20px;
+  gap: 12px 18px;
+  min-width: 0;
 }
 
 .tm-perf-bottom .tm-metrics-grid--cols-3 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 14px;
 }
 
-.tm-perf-bottom .tm-metric-tile,
-.tm-gpu-metrics-strip .tm-metric-tile {
+.tm-perf-bottom .tm-metric-tile {
   padding: 0;
   border: none;
   border-radius: 0;
   background: transparent;
-}
-
-.tm-gpu-metrics-strip {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-  gap: 16px 24px;
-  padding-top: 12px;
-  border-top: 1px solid var(--hairline);
-  flex-shrink: 0;
+  min-width: 0;
 }
 
 .tm-spec-list {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
+  min-width: 0;
   padding: 0 0 0 18px;
   border-inline-start: 1px solid var(--hairline);
 }
 
 .tm-spec-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: baseline;
-  justify-content: space-between;
   gap: 12px;
   font-size: 0.84rem;
   font-weight: 550;
+  min-width: 0;
 }
 
 .tm-spec-key {
   color: var(--text-muted);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  flex-shrink: 0;
 }
 
 .tm-spec-val {
   font-family: var(--font-mono);
   color: var(--text-primary);
   font-weight: 600;
+  text-align: right;
+  min-width: 0;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tm-spec-disk-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.tm-spec-disk-item:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.tm-spec-disk-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.tm-spec-disk-name {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tm-spec-disk-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.83rem;
+  font-weight: 550;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
 }
 
 .tm-metric-val--lg {
