@@ -1363,8 +1363,12 @@ export const TaskManagerApp: FC = () => {
                         </div>
                       </div>
                       <div className="tm-metric-tile">
-                        <div className="tm-metric-label">{t('taskManager.processesThreads')}</div>
-                        <div className="tm-metric-val">{perf.cpu.processCount} / {perf.cpu.threadCount}</div>
+                        <div className="tm-metric-label">{t('taskManager.processes', 'Processes')}</div>
+                        <div className="tm-metric-val tm-metric-val--lg">{perf.cpu.processCount.toLocaleString()}</div>
+                      </div>
+                      <div className="tm-metric-tile">
+                        <div className="tm-metric-label">{t('taskManager.threads', 'Threads')}</div>
+                        <div className="tm-metric-val">{perf.cpu.threadCount.toLocaleString()}</div>
                       </div>
                       <div className="tm-metric-tile">
                         <div className="tm-metric-label">{t('taskManager.handles')}</div>
@@ -1386,7 +1390,7 @@ export const TaskManagerApp: FC = () => {
                       </div>
                       <div className="tm-spec-row">
                         <span className="tm-spec-key">{t('taskManager.cores')}</span>
-                        <span className="tm-spec-val">{perf.cpu.physicalCores} / {perf.cpu.logicalCores}</span>
+                        <span className="tm-spec-val">{perf.cpu.physicalCores}C / {perf.cpu.logicalCores}T</span>
                       </div>
                       <div className="tm-spec-row">
                         <span className="tm-spec-key">{t('taskManager.virtualization', 'Virtualization')}</span>

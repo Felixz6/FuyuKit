@@ -848,7 +848,7 @@
 
 .tm-perf-bottom .tm-metrics-grid--cols-3 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px 14px;
+  gap: 16px 14px;
 }
 
 .tm-perf-bottom .tm-metric-tile {

@@ -5181,7 +5181,9 @@
     "diskCapacity": "容量",
     "diskType": "類型",
     "yes": "是",
-    "no": "否"
+    "no": "否",
+    "processes": "處理程序",
+    "threads": "執行緒"
   },
   "downloader": {
     "heroTitle": "多线程下载管理器",
