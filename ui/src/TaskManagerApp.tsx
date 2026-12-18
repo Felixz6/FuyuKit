@@ -1373,9 +1373,43 @@ export const TaskManagerApp: FC = () => {
                     </div>
                     <div className="tm-spec-list">
                       <div className="tm-spec-row">
-                        <span className="tm-spec-key">{t('taskManager.cores')}</span>
-                        <span className="tm-spec-val">{perf.cpu.physicalCores}C / {perf.cpu.logicalCores}T</span>
+                        <span className="tm-spec-key">{t('taskManager.baseSpeed', 'Base speed')}</span>
+                        <span className="tm-spec-val">{(perf.cpu.baseMhz / 1000).toFixed(2)} GHz</span>
                       </div>
+                      <div className="tm-spec-row">
+                        <span className="tm-spec-key">{t('taskManager.sockets', 'Sockets')}</span>
+                        <span className="tm-spec-val">{perf.cpu.sockets ?? 1}</span>
+                      </div>
+                      <div className="tm-spec-row">
+                        <span className="tm-spec-key">{t('taskManager.cores')}</span>
+                        <span className="tm-spec-val">{perf.cpu.physicalCores} / {perf.cpu.logicalCores}</span>
+                      </div>
+                      <div className="tm-spec-row">
+                        <span className="tm-spec-key">{t('taskManager.virtualization', 'Virtualization')}</span>
+                        <span className="tm-spec-val">
+                          {perf.cpu.virtualizationEnabled
+                            ? t('taskManager.enabled', 'Enabled')
+                            : t('taskManager.disabled', 'Disabled')}
+                        </span>
+                      </div>
+                      {(perf.cpu.l1CacheBytes ?? 0) > 0 && (
+                        <div className="tm-spec-row">
+                          <span className="tm-spec-key">{t('taskManager.l1Cache', 'L1 cache')}</span>
+                          <span className="tm-spec-val">{formatBytes(perf.cpu.l1CacheBytes ?? 0)}</span>
+                        </div>
+                      )}
+                      {(perf.cpu.l2CacheBytes ?? 0) > 0 && (
+                        <div className="tm-spec-row">
+                          <span className="tm-spec-key">{t('taskManager.l2Cache', 'L2 cache')}</span>
+                          <span className="tm-spec-val">{formatBytes(perf.cpu.l2CacheBytes ?? 0)}</span>
+                        </div>
+                      )}
+                      {(perf.cpu.l3CacheBytes ?? 0) > 0 && (
+                        <div className="tm-spec-row">
+                          <span className="tm-spec-key">{t('taskManager.l3Cache', 'L3 cache')}</span>
+                          <span className="tm-spec-val">{formatBytes(perf.cpu.l3CacheBytes ?? 0)}</span>
+                        </div>
+                      )}
                       <div className="tm-spec-row">
                         <span className="tm-spec-key">{t('taskManager.uptime')}</span>
                         <span className="tm-spec-val">{formatUptime(perf.cpu.uptimeSeconds)}</span>
@@ -1453,6 +1487,32 @@ export const TaskManagerApp: FC = () => {
                       </div>
                     </div>
                     <div className="tm-spec-list">
+                      {(perf.memory.speedMTs ?? 0) > 0 && (
+                        <div className="tm-spec-row">
+                          <span className="tm-spec-key">{t('taskManager.memSpeed', 'Speed')}</span>
+                          <span className="tm-spec-val">{perf.memory.speedMTs} MT/s</span>
+                        </div>
+                      )}
+                      {(perf.memory.slotsTotal ?? 0) > 0 && (
+                        <div className="tm-spec-row">
+                          <span className="tm-spec-key">{t('taskManager.memSlotsUsed', 'Slots used')}</span>
+                          <span className="tm-spec-val">
+                            {perf.memory.slotsUsed ?? 0} / {perf.memory.slotsTotal}
+                          </span>
+                        </div>
+                      )}
+                      {perf.memory.formFactor && (
+                        <div className="tm-spec-row">
+                          <span className="tm-spec-key">{t('taskManager.memFormFactor', 'Form factor')}</span>
+                          <span className="tm-spec-val">{perf.memory.formFactor}</span>
+                        </div>
+                      )}
+                      {(perf.memory.hardwareReservedBytes ?? 0) > 0 && (
+                        <div className="tm-spec-row">
+                          <span className="tm-spec-key">{t('taskManager.memHardwareReserved', 'Hardware reserved')}</span>
+                          <span className="tm-spec-val">{formatBytes(perf.memory.hardwareReservedBytes ?? 0)}</span>
+                        </div>
+                      )}
                       <div className="tm-spec-row">
                         <span className="tm-spec-key">{t('taskManager.memPagedPool')}</span>
                         <span className="tm-spec-val">{formatBytes(perf.memory.pagedPoolBytes)}</span>
@@ -1460,10 +1520,6 @@ export const TaskManagerApp: FC = () => {
                       <div className="tm-spec-row">
                         <span className="tm-spec-key">{t('taskManager.memNonPagedPool')}</span>
                         <span className="tm-spec-val">{formatBytes(perf.memory.nonPagedPoolBytes)}</span>
-                      </div>
-                      <div className="tm-spec-row">
-                        <span className="tm-spec-key">{t('taskManager.utilization')}</span>
-                        <span className="tm-spec-val">{perf.memory.usagePct.toFixed(1)}%</span>
                       </div>
                     </div>
                   </div>
@@ -1507,25 +1563,37 @@ export const TaskManagerApp: FC = () => {
                   </div>
 
                   <div className="tm-perf-bottom">
-                    <div className="tm-metrics-grid tm-metrics-grid--cols-3">
+                    <div className="tm-metrics-grid">
                       <div className="tm-metric-tile">
                         <div className="tm-metric-label">{t('taskManager.activeTime')}</div>
                         <div className="tm-metric-val tm-metric-val--lg">{perf.disk.activeTimePct.toFixed(1)}%</div>
                       </div>
                       <div className="tm-metric-tile">
+                        <div className="tm-metric-label">{t('taskManager.avgResponseTime', 'Average response time')}</div>
+                        <div className="tm-metric-val tm-metric-val--lg">
+                          {(perf.disk.avgResponseMs ?? 0).toFixed(1)} ms
+                        </div>
+                      </div>
+                      <div className="tm-metric-tile">
                         <div className="tm-metric-label">{t('taskManager.readSpeed')}</div>
-                        <div className="tm-metric-val tm-metric-val--lg">{formatRate(perf.disk.readBytesPerSec)}</div>
+                        <div className="tm-metric-val">{formatRate(perf.disk.readBytesPerSec)}</div>
                       </div>
                       <div className="tm-metric-tile">
                         <div className="tm-metric-label">{t('taskManager.writeSpeed')}</div>
-                        <div className="tm-metric-val tm-metric-val--lg">{formatRate(perf.disk.writeBytesPerSec)}</div>
+                        <div className="tm-metric-val">{formatRate(perf.disk.writeBytesPerSec)}</div>
                       </div>
                     </div>
                     <div className="tm-spec-list">
                       {perf.disk.disks.map((d) => (
-                        <div key={d.index} className="tm-spec-row">
-                          <span className="tm-spec-key">{d.name}</span>
+                        <div key={d.index} className="tm-spec-row" title={d.model || d.name}>
+                          <span className="tm-spec-key">
+                            {d.name}
+                            {d.mediaType ? ` · ${d.mediaType}` : ''}
+                            {d.isSystemDisk ? ` · ${t('taskManager.systemDisk', 'System')}` : ''}
+                            {d.hasPageFile ? ` · ${t('taskManager.pageFile', 'Page file')}` : ''}
+                          </span>
                           <span className="tm-spec-val">
+                            {(d.capacityBytes ?? 0) > 0 ? `${formatBytes(d.capacityBytes ?? 0)} · ` : ''}
                             {formatRate(d.readBytesPerSec)} / {formatRate(d.writeBytesPerSec)} ({d.activeTimePct.toFixed(0)}%)
                           </span>
                         </div>
@@ -1585,14 +1653,46 @@ export const TaskManagerApp: FC = () => {
                       </div>
                     </div>
                     <div className="tm-spec-list">
-                      {perf.network.adapters.map((a) => (
-                        <div key={a.name} className="tm-spec-row">
-                          <span className="tm-spec-key" title={a.description}>{a.name}</span>
-                          <span className="tm-spec-val">
-                            {a.linkSpeedMbps > 0 ? `${a.linkSpeedMbps} Mbps` : '--'}
-                          </span>
-                        </div>
-                      ))}
+                      {perf.network.adapters[0] && (
+                        <>
+                          <div className="tm-spec-row">
+                            <span className="tm-spec-key">{t('taskManager.adapterName', 'Adapter name')}</span>
+                            <span className="tm-spec-val">{perf.network.adapters[0].name}</span>
+                          </div>
+                          {perf.network.adapters[0].connectionType && (
+                            <div className="tm-spec-row">
+                              <span className="tm-spec-key">{t('taskManager.connectionType', 'Connection type')}</span>
+                              <span className="tm-spec-val">{perf.network.adapters[0].connectionType}</span>
+                            </div>
+                          )}
+                          <div className="tm-spec-row">
+                            <span className="tm-spec-key">{t('taskManager.linkSpeed', 'Link speed')}</span>
+                            <span className="tm-spec-val">
+                              {perf.network.adapters[0].linkSpeedMbps > 0
+                                ? `${perf.network.adapters[0].linkSpeedMbps} Mbps`
+                                : '--'}
+                            </span>
+                          </div>
+                          {perf.network.adapters[0].ipv4 && (
+                            <div className="tm-spec-row">
+                              <span className="tm-spec-key">IPv4</span>
+                              <span className="tm-spec-val">{perf.network.adapters[0].ipv4}</span>
+                            </div>
+                          )}
+                          {perf.network.adapters[0].ipv6 && (
+                            <div className="tm-spec-row">
+                              <span className="tm-spec-key">IPv6</span>
+                              <span className="tm-spec-val">{perf.network.adapters[0].ipv6}</span>
+                            </div>
+                          )}
+                          {perf.network.adapters[0].dnsSuffix && (
+                            <div className="tm-spec-row">
+                              <span className="tm-spec-key">{t('taskManager.dnsName', 'DNS name')}</span>
+                              <span className="tm-spec-val">{perf.network.adapters[0].dnsSuffix}</span>
+                            </div>
+                          )}
+                        </>
+                      )}
                     </div>
                   </div>
                 </>
@@ -1687,6 +1787,33 @@ export const TaskManagerApp: FC = () => {
                       <div className="tm-metric-tile">
                         <div className="tm-metric-label">{t('taskManager.gpuFan')}</div>
                         <div className="tm-metric-val tm-metric-val--lg">{perf.gpu.fanPct}%</div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="tm-spec-list">
+                    {perf.gpu.driverVersion && (
+                      <div className="tm-spec-row">
+                        <span className="tm-spec-key">{t('taskManager.driverVersion', 'Driver version')}</span>
+                        <span className="tm-spec-val">{perf.gpu.driverVersion}</span>
+                      </div>
+                    )}
+                    {perf.gpu.driverDate && (
+                      <div className="tm-spec-row">
+                        <span className="tm-spec-key">{t('taskManager.driverDate', 'Driver date')}</span>
+                        <span className="tm-spec-val">{perf.gpu.driverDate}</span>
+                      </div>
+                    )}
+                    {perf.gpu.directXVersion && (
+                      <div className="tm-spec-row">
+                        <span className="tm-spec-key">{t('taskManager.directXVersion', 'DirectX version')}</span>
+                        <span className="tm-spec-val">{perf.gpu.directXVersion}</span>
+                      </div>
+                    )}
+                    {perf.gpu.pciLocation && (
+                      <div className="tm-spec-row">
+                        <span className="tm-spec-key">{t('taskManager.physicalLocation', 'Physical location')}</span>
+                        <span className="tm-spec-val">{perf.gpu.pciLocation}</span>
                       </div>
                     )}
                   </div>
