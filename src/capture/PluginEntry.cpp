@@ -3442,11 +3442,13 @@ public:
             mb.markMethodAsync(asyncMethod);
         }
 
+        PinWindow::initializeSessionPersistence();
         return true;
     }
 
     void shutdown() override {
         LOG_INFO("CapturePlugin: 卸载截图/录屏引擎");
+        PinWindow::shutdownSessionPersistence();
         // 先关闭所有外部入口并等待在途回调归零，再停止内部线程和窗口。
         PinWindow::beginModuleShutdown();
         auto& bridge = tools3000::core::MessageBridge::instance();

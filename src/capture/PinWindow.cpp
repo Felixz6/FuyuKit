@@ -248,7 +248,7 @@ void PinWindow::enterHiddenDormantState() {
     m_uploadedBitmapWidth = 0;
     m_uploadedBitmapHeight = 0;
     tools3000::core::gpu::trimD2DRenderTargetResources(m_renderTarget.Get());
-    m_renderTarget.Reset();
+    resetRenderTargets();
     (void)compressCpuImagesToCold();
 }
 
@@ -314,6 +314,7 @@ std::shared_ptr<PinWindow> PinWindow::create(const cv::Mat& image, int x, int y,
     pin->m_origWidth = image.cols;
     pin->m_origHeight = image.rows;
     pin->m_sourceImage = image.clone();  // 保存原图，供右键"复制到剪贴板"
+    pin->m_usePerPixelAlpha = imageHasRealTransparency(image);
     if (!cleanBaseImage.empty() &&
         cleanBaseImage.cols == image.cols &&
         cleanBaseImage.rows == image.rows) {
@@ -412,7 +413,7 @@ void PinWindow::releaseGraphicsResources() noexcept {
     m_uploadedBitmapWidth = 0;
     m_uploadedBitmapHeight = 0;
     tools3000::core::gpu::trimD2DRenderTargetResources(m_renderTarget.Get());
-    m_renderTarget.Reset();
+    resetRenderTargets();
     m_uiLeadTextFormat.Reset();
     m_uiCenterTextFormat.Reset();
     m_dwriteFactory.Reset();
@@ -768,13 +769,12 @@ void PinWindow::refreshAllVisualsAndGroupBar() {
             const SIZE foldSz = pin->computeFoldCapsuleSize(dpiScale);
             SetWindowPos(pin->m_hwnd, nullptr, curRc.left, curRc.top, foldSz.cx, foldSz.cy,
                          SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
-            if (pin->m_renderTarget) {
-                pin->m_renderTarget->Resize(D2D1::SizeU(
-                    static_cast<UINT>(foldSz.cx), static_cast<UINT>(foldSz.cy)));
+            pin->resizeRenderTarget(static_cast<UINT>(foldSz.cx), static_cast<UINT>(foldSz.cy));
+            if (!pin->m_usePerPixelAlpha) {
+                tools3000::core::WinUtils::applyUniversalRoundedCorners(
+                    pin->m_hwnd, foldSz.cx, foldSz.cy,
+                    static_cast<int>(std::round(8.0f * dpiScale)));
             }
-            tools3000::core::WinUtils::applyUniversalRoundedCorners(
-                pin->m_hwnd, foldSz.cx, foldSz.cy,
-                static_cast<int>(std::round(8.0f * dpiScale)));
         }
         if (IsWindowVisible(pin->m_hwnd)) {
             pin->render();
@@ -900,6 +900,7 @@ void PinWindow::broadcastGroupStateChanged() {
         {"catalog", std::move(catalogJson)},
         {"groups", std::move(groupsJson)}
     });
+    PinSessionStore::instance().scheduleSave();
 }
 
 void PinWindow::refreshGroupBar() {
@@ -1258,23 +1259,13 @@ void PinWindow::focusWindow() {
     }
 }
 
-void PinWindow::applyLayeredOpacity() {
-    if (!m_hwnd) return;
-    if (m_zoomStageActive) {
-        SetLayeredWindowAttributes(m_hwnd, 0, 0, LWA_ALPHA);
-        return;
-    }
-    BYTE alpha = static_cast<BYTE>(std::clamp(m_opacity * 255.0f, 10.0f, 255.0f));
-    SetLayeredWindowAttributes(m_hwnd, 0, alpha, LWA_ALPHA);
-}
-
 void PinWindow::applySharpWindowCorners() {
     if (!m_hwnd || !IsWindow(m_hwnd)) return;
     SetWindowRgn(m_hwnd, nullptr, TRUE);
-    // DWMWA_NCRENDERING_POLICY = 2, DWMNCRP_ENABLED = 2 (enables soft outer DWM drop shadow against same-color backgrounds)
+    // DWMWA_NCRENDERING_POLICY = 2: 透明 Per-Pixel Alpha 贴图禁用系统矩形 DWM 阴影 (1)，不透明贴图启用 (2)
     constexpr DWORD kDwmNcRenderingPolicy = 2;
-    const DWORD ncrpEnabled = 2;
-    DwmSetWindowAttribute(m_hwnd, kDwmNcRenderingPolicy, &ncrpEnabled, sizeof(ncrpEnabled));
+    const DWORD ncrp = m_usePerPixelAlpha ? 1u : 2u;
+    DwmSetWindowAttribute(m_hwnd, kDwmNcRenderingPolicy, &ncrp, sizeof(ncrp));
     // DWMWA_WINDOW_CORNER_PREFERENCE = 33, DWMWCP_DONOTROUND = 1
     constexpr DWORD kDwmWindowCornerPreference = 33;
     const DWORD pref = 1;
@@ -1283,6 +1274,10 @@ void PinWindow::applySharpWindowCorners() {
 
 void PinWindow::updateWindowCornerRegion() {
     if (!m_hwnd || !IsWindow(m_hwnd)) return;
+    if (m_usePerPixelAlpha) {
+        SetWindowRgn(m_hwnd, nullptr, TRUE);
+        return;
+    }
     RECT rc{};
     GetClientRect(m_hwnd, &rc);
     const int curW = (std::max)(1, static_cast<int>(rc.right - rc.left));
@@ -1898,7 +1893,7 @@ void PinWindow::finishZoomAnimationAtScale(double finalScale, bool updateHudBadg
         const UINT32 rtH = (std::min)(static_cast<UINT32>((std::max)(1, finalH)), maxRt);
         const D2D1_SIZE_U curPx = m_renderTarget->GetPixelSize();
         if (curPx.width != rtW || curPx.height != rtH) {
-            m_renderTarget->Resize(D2D1::SizeU(rtW, rtH));
+            resizeRenderTarget(rtW, rtH);
         }
     }
     if (updateHudBadge) {
@@ -2014,7 +2009,7 @@ void PinWindow::applyScaleAtAnchor(
         const UINT32 rtH = (std::min)(static_cast<UINT32>((std::max)(1, newH)), maxRt);
         const D2D1_SIZE_U curPx = m_renderTarget->GetPixelSize();
         if (curPx.width != rtW || curPx.height != rtH) {
-            m_renderTarget->Resize(D2D1::SizeU(rtW, rtH));
+            resizeRenderTarget(rtW, rtH);
         }
     }
     if (finalFrame && m_uploadedBitmapWidth > 0 && m_origWidth > 0) {
@@ -2116,9 +2111,7 @@ void PinWindow::setScale(float scale) {
         SetWindowPos(m_hwnd, nullptr, 0, 0, w, h, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
         updateWindowCornerRegion();
 
-        if (m_renderTarget) {
-            m_renderTarget->Resize(D2D1::SizeU(w, h));
-        }
+        resizeRenderTarget(w, h);
         if (m_uploadedBitmapWidth > 0 && m_origWidth > 0) {
             const uint64_t origPixels = static_cast<uint64_t>(m_origWidth) * static_cast<uint64_t>(m_origHeight);
             const bool needsHigherRes =
@@ -2394,11 +2387,11 @@ void PinWindow::toggleFold() {
         const int foldW = foldSz.cx;
         const int foldH = foldSz.cy;
         SetWindowPos(m_hwnd, nullptr, m_unfoldedRect.left, m_unfoldedRect.top, foldW, foldH, SWP_NOZORDER | SWP_NOACTIVATE);
-        if (m_renderTarget) {
-            m_renderTarget->Resize(D2D1::SizeU(static_cast<UINT>(foldW), static_cast<UINT>(foldH)));
+        resizeRenderTarget(static_cast<UINT>(foldW), static_cast<UINT>(foldH));
+        if (!m_usePerPixelAlpha) {
+            tools3000::core::WinUtils::applyUniversalRoundedCorners(
+                m_hwnd, foldW, foldH, static_cast<int>(std::round(8.0f * dpiScale)));
         }
-        tools3000::core::WinUtils::applyUniversalRoundedCorners(
-            m_hwnd, foldW, foldH, static_cast<int>(std::round(8.0f * dpiScale)));
         render();
     } else {
         m_folded = false;
@@ -2417,9 +2410,7 @@ void PinWindow::toggleFold() {
         m_unfoldedRect = RECT{posX, posY, posX + w, posY + h};
         SetWindowPos(m_hwnd, nullptr, posX, posY, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
         updateWindowCornerRegion();
-        if (m_renderTarget) {
-            m_renderTarget->Resize(D2D1::SizeU(w, h));
-        }
+        resizeRenderTarget(w, h);
         if (m_uploadedBitmapWidth > 0 && m_origWidth > 0) {
             const uint64_t origPixels = static_cast<uint64_t>(m_origWidth) * static_cast<uint64_t>(m_origHeight);
             const bool needsHigherRes =
@@ -2856,7 +2847,9 @@ bool PinWindow::initWindow(HINSTANCE hInstance, int x, int y, int w, int h) {
 
     SetWindowLongPtrW(m_hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
     SetPropW(m_hwnd, L"NonRudeHWND", reinterpret_cast<HANDLE>(TRUE));
-    SetLayeredWindowAttributes(m_hwnd, 0, 255, LWA_ALPHA);
+    if (!m_usePerPixelAlpha) {
+        SetLayeredWindowAttributes(m_hwnd, 0, 255, LWA_ALPHA);
+    }
     m_dpiScale = tools3000::core::dpi::scaleForWindow(m_hwnd);
     applySharpWindowCorners();
     syncImeState(true);

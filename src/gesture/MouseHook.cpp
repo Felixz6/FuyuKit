@@ -93,6 +93,7 @@ void MouseHook::resetTriggerState() noexcept {
     m_activeTriggerDown.store(MouseEventType::Move, std::memory_order_release);
     m_isTracking.store(false, std::memory_order_release);
     m_hardwareButtonMask.store(0, std::memory_order_release);
+    m_recentBypassedGameHwnd.store(0, std::memory_order_release);
     m_cachedForegroundWindow = nullptr;
     m_cachedModifiers = 0;
     m_cachedEdgeZone = ScreenEdgeZone::None;
@@ -257,6 +258,15 @@ bool MouseHook::handleRawMouseEvent(int nCode, WPARAM wParam, const MSLLHOOKSTRU
     if (isPotentialGestureTrigger &&
         !m_triggerButtonDown.load(std::memory_order_relaxed) &&
         !m_isTracking.load(std::memory_order_relaxed)) {
+        const HWND recentGame = reinterpret_cast<HWND>(m_recentBypassedGameHwnd.load(std::memory_order_acquire));
+        if (recentGame && IsWindow(recentGame)) {
+            HWND ptHwnd = WindowFromPoint(data.pt);
+            HWND ptRoot = ptHwnd ? GetAncestor(ptHwnd, GA_ROOT) : nullptr;
+            if (!ptRoot) ptRoot = ptHwnd;
+            if (ptRoot == recentGame) {
+                return false;
+            }
+        }
         const auto ptClass = classifyGestureHookPoint(data.pt);
         if (shouldBypassHookForTargetWindow(
                 ptClass.isExemptOverlay,
