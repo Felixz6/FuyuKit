@@ -5181,7 +5181,9 @@
     "diskCapacity": "Capacity",
     "diskType": "Type",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "processes": "Processes",
+    "threads": "Threads"
   },
   "downloader": {
     "heroTitle": "Multi-Segment Download Manager",

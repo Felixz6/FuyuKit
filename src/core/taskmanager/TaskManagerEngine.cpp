@@ -147,6 +147,7 @@ struct T3kPdhFmtCounterValueItemW {
 using PdhOpenQueryWFn = LONG(WINAPI*)(LPCWSTR, DWORD_PTR, void**);
 using PdhAddEnglishCounterWFn = LONG(WINAPI*)(void*, LPCWSTR, DWORD_PTR, void**);
 using PdhCollectQueryDataFn = LONG(WINAPI*)(void*);
+using PdhGetFormattedCounterValueFn = LONG(WINAPI*)(void*, DWORD, DWORD*, T3kPdhFmtCounterValue*);
 using PdhGetFormattedCounterArrayWFn = LONG(WINAPI*)(void*, DWORD, DWORD*, DWORD*, T3kPdhFmtCounterValueItemW*);
 using PdhCloseQueryFn = LONG(WINAPI*)(void*);
 
@@ -349,6 +350,7 @@ TaskManagerEngine::~TaskManagerEngine() {
         }
         m_pdhQuery = nullptr;
         m_pdhGpuCounter = nullptr;
+        m_pdhCpuPerfCounter = nullptr;
     }
     if (m_pdhModule) {
         FreeLibrary(m_pdhModule);
@@ -706,8 +708,12 @@ void TaskManagerEngine::ensureStaticHardwareInfoLocked() {
     for (uint32_t idx = 0; idx < 8; ++idx) {
         wchar_t path[64] = {};
         swprintf_s(path, L"\\\\.\\PhysicalDrive%u", idx);
-        HANDLE hDisk = CreateFileW(path, 0, FILE_SHARE_READ | FILE_SHARE_WRITE,
+        HANDLE hDisk = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
                                    nullptr, OPEN_EXISTING, 0, nullptr);
+        if (hDisk == INVALID_HANDLE_VALUE) {
+            hDisk = CreateFileW(path, 0, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                                nullptr, OPEN_EXISTING, 0, nullptr);
+        }
         if (hDisk == INVALID_HANDLE_VALUE) continue;
 
         CachedDiskStaticInfo info;
@@ -1172,7 +1178,7 @@ void TaskManagerEngine::collectGpuTelemetryLocked(
         }
     }
 
-    // 2. Dynamic PDH GPU Engine utilization (graceful fallback if unavailable)
+    // 2. Dynamic PDH GPU Engine utilization & CPU real-time frequency (% Processor Performance)
     if (!m_pdhGpuInitAttempted) {
         m_pdhGpuInitAttempted = true;
         m_pdhModule = LoadLibraryW(L"pdh.dll");
@@ -1182,7 +1188,13 @@ void TaskManagerEngine::collectGpuTelemetryLocked(
             auto collectFn = reinterpret_cast<PdhCollectQueryDataFn>(GetProcAddress(m_pdhModule, "PdhCollectQueryData"));
             if (openFn && addEnFn && collectFn) {
                 if (openFn(nullptr, 0, &m_pdhQuery) == 0 && m_pdhQuery) {
-                    if (addEnFn(m_pdhQuery, L"\\GPU Engine(*)\\Utilization Percentage", 0, &m_pdhGpuCounter) == 0 && m_pdhGpuCounter) {
+                    const bool gpuOk =
+                        addEnFn(m_pdhQuery, L"\\GPU Engine(*)\\Utilization Percentage", 0, &m_pdhGpuCounter) == 0 &&
+                        m_pdhGpuCounter != nullptr;
+                    const bool cpuPerfOk =
+                        addEnFn(m_pdhQuery, L"\\Processor Information(_Total)\\% Processor Performance", 0, &m_pdhCpuPerfCounter) == 0 &&
+                        m_pdhCpuPerfCounter != nullptr;
+                    if (gpuOk || cpuPerfOk) {
                         collectFn(m_pdhQuery);
                         m_pdhGpuPrimed = true;
                     }
@@ -1191,13 +1203,26 @@ void TaskManagerEngine::collectGpuTelemetryLocked(
         }
     }
 
-    if (m_pdhModule && m_pdhQuery && m_pdhGpuCounter && m_pdhGpuPrimed) {
+    if (m_pdhModule && m_pdhQuery && m_pdhGpuPrimed) {
         auto collectFn = reinterpret_cast<PdhCollectQueryDataFn>(GetProcAddress(m_pdhModule, "PdhCollectQueryData"));
+        auto getValFn = reinterpret_cast<PdhGetFormattedCounterValueFn>(GetProcAddress(m_pdhModule, "PdhGetFormattedCounterValue"));
         auto getArrFn = reinterpret_cast<PdhGetFormattedCounterArrayWFn>(GetProcAddress(m_pdhModule, "PdhGetFormattedCounterArrayW"));
-        if (collectFn && getArrFn && collectFn(m_pdhQuery) == 0) {
+        if (collectFn && collectFn(m_pdhQuery) == 0) {
+            if (m_pdhCpuPerfCounter && getValFn && out.baseMhz > 0) {
+                T3kPdhFmtCounterValue cpuPerfVal{};
+                if (getValFn(m_pdhCpuPerfCounter, kPdhFmtDouble, nullptr, &cpuPerfVal) == 0 &&
+                    cpuPerfVal.CStatus == 0 &&
+                    cpuPerfVal.doubleValue > 5.0 &&
+                    cpuPerfVal.doubleValue < 300.0) {
+                    out.currentMhz = static_cast<uint32_t>(
+                        std::lround(static_cast<double>(out.baseMhz) * (cpuPerfVal.doubleValue / 100.0)));
+                }
+            }
             DWORD bufSize = 0;
             DWORD itemCount = 0;
-            const LONG st1 = getArrFn(m_pdhGpuCounter, kPdhFmtDouble, &bufSize, &itemCount, nullptr);
+            const LONG st1 = (m_pdhGpuCounter && getArrFn)
+                ? getArrFn(m_pdhGpuCounter, kPdhFmtDouble, &bufSize, &itemCount, nullptr)
+                : -1;
             if (st1 == kPdhMoreData && bufSize > 0) {
                 std::vector<uint8_t> raw(bufSize);
                 auto* items = reinterpret_cast<T3kPdhFmtCounterValueItemW*>(raw.data());

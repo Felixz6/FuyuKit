@@ -329,10 +329,11 @@ private:
     std::unordered_map<uint32_t, PrevDiskSample> m_prevDiskSamples;
     std::unordered_map<uint64_t, PrevNetSample> m_prevNetSamples;
 
-    // 动态加载的 PDH GPU 计数器句柄（不透明指针，零头文件污染）
+    // 动态加载的 PDH GPU / CPU 实时频率计数器句柄（不透明指针，零头文件污染）
     HMODULE m_pdhModule = nullptr;
     void* m_pdhQuery = nullptr;
     void* m_pdhGpuCounter = nullptr;
+    void* m_pdhCpuPerfCounter = nullptr;
     bool m_pdhGpuInitAttempted = false;
     bool m_pdhGpuPrimed = false;
 
