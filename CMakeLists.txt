@@ -482,8 +482,10 @@ set(CAPTURE_OTHER_SOURCES
     src/capture/CaptureRendererMarkup.cpp
     src/capture/CaptureRendererToolbar.cpp
     src/capture/PinGroupBarOverlay.cpp
+    src/capture/PinSessionStore.cpp
     src/capture/PinWindow.cpp
     src/capture/PinWindowInput.cpp
+    src/capture/PinWindowLayeredAlpha.cpp
     src/capture/PinWindowOcr.cpp
     src/capture/PinWindowRender.cpp
     src/capture/PinWindowTextReplace.cpp

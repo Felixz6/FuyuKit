@@ -82,28 +82,38 @@ LRESULT CaptureInput::handleMouseMessage(HWND hwnd, UINT msg, WPARAM wParam, LPA
             updateHoverCursor(pt);
             return TRUE;
         }
-        case WM_MBUTTONDOWN: {
-            if (this && m_state && m_state->isLongImageMode()) {
+        case WM_MBUTTONDOWN:
+        case WM_XBUTTONDOWN: {
+            const bool isMiddle = (msg == WM_MBUTTONDOWN);
+            const WPARAM btnVk = isMiddle
+                ? VK_MBUTTON
+                : (GET_XBUTTON_WPARAM(wParam) == XBUTTON1 ? VK_XBUTTON1 : VK_XBUTTON2);
+            if (isMiddle && this && m_state && m_state->isLongImageMode()) {
                 POINT pt{GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
                 m_state->longCanvas.middleButtonPanning = true;
                 m_state->longCanvas.panLastCursor = pt;
                 updateHoverCursor(pt);
                 return 0;
             }
-            // 普通截图模式下若任意核心动作绑定了鼠标中键，消费按下事件并在 WM_MBUTTONUP 执行，防止系统自动滚动干扰
+            // 普通截图模式下若任意核心动作绑定了当前鼠标键（中键或侧键 X1/X2），消费按下事件并在抬起时执行
             if (this && m_state && m_state->mode == OverlayMode::Screenshot) {
                 const auto actionShortcuts = loadCaptureActionShortcutsFromConfig();
-                if (actionShortcuts.pin.isMouseButton() ||
-                    actionShortcuts.ocr.isMouseButton() ||
-                    actionShortcuts.translate.isMouseButton() ||
-                    actionShortcuts.scrollCapture.isMouseButton()) {
-                    return 0;
+                if (actionShortcuts.pin.vk == btnVk ||
+                    actionShortcuts.ocr.vk == btnVk ||
+                    actionShortcuts.translate.vk == btnVk ||
+                    actionShortcuts.scrollCapture.vk == btnVk) {
+                    return isMiddle ? 0 : TRUE;
                 }
             }
             break;
         }
-        case WM_MBUTTONUP: {
-            if (this && m_state && m_state->longCanvas.middleButtonPanning) {
+        case WM_MBUTTONUP:
+        case WM_XBUTTONUP: {
+            const bool isMiddle = (msg == WM_MBUTTONUP);
+            const WPARAM btnVk = isMiddle
+                ? VK_MBUTTON
+                : (GET_XBUTTON_WPARAM(wParam) == XBUTTON1 ? VK_XBUTTON1 : VK_XBUTTON2);
+            if (isMiddle && this && m_state && m_state->longCanvas.middleButtonPanning) {
                 m_state->longCanvas.middleButtonPanning = false;
                 POINT pt{GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
                 updateHoverCursor(pt);
@@ -123,13 +133,13 @@ LRESULT CaptureInput::handleMouseMessage(HWND hwnd, UINT msg, WPARAM wParam, LPA
                     auto curState = m_state->state.load();
                     const bool hasSel = (curState == OverlayState::Selected || curState == OverlayState::Marking);
 
-                    // 在未锁定选区的预选态（Selecting）中键点击自动识别窗口时，先锁选该窗口再执行绑定的中键动作
+                    // 在未锁定选区的预选态（Selecting）按绑定鼠标键点击自动识别窗口时，先锁选该窗口再执行动作
                     CaptureKeyContext midCtx{};
                     midCtx.mode = OverlayMode::Screenshot;
                     midCtx.overlayState = hasSel ? curState : OverlayState::Selected;
                     midCtx.isLongImageMode = m_state->isLongImageMode();
                     const auto decision = CaptureShortcutPolicy::resolveKeyDown(
-                        midCtx, VK_MBUTTON, ctrl, shift, alt, actionShortcuts, win);
+                        midCtx, btnVk, ctrl, shift, alt, actionShortcuts, win);
 
                     auto dispatchMidAction = [&]() -> bool {
                         ToolbarButton btn{};
@@ -167,7 +177,7 @@ LRESULT CaptureInput::handleMouseMessage(HWND hwnd, UINT msg, WPARAM wParam, LPA
                     };
 
                     if (dispatchMidAction()) {
-                        return 0;
+                        return isMiddle ? 0 : TRUE;
                     }
                 }
             }
@@ -1391,15 +1401,22 @@ LRESULT CaptureInput::handleMouseMessage(HWND hwnd, UINT msg, WPARAM wParam, LPA
         case WM_MOUSEMOVE: {
             if (!this) break;
 
-            // 高回报率鼠标 (1000Hz~4000Hz) 队列合并：非自由画笔涂鸦态下直接吸收消息队列中积压的陈旧过期 WM_MOUSEMOVE，
-            // 确保每帧 D2D 合成始终直达物理光标最新坐标，彻底消除长时运行或 4K 多屏下的拖尾粘滞。
+            // 高回报率鼠标 (1000Hz~4000Hz) 严格保序队列合并：
+            // 必须使用 WM_MOUSEFIRST..WM_MOUSELAST 窥探队首，遇到 WM_LBUTTONUP 等点击事件立即停止合并，
+            // 杜绝越过抬起消息造成工具栏按钮点击失效或需要多点几下。
             if (!(m_state->isMarking && m_state->currentTool == MarkupTool::Pen)) {
-                MSG coalesced{};
+                MSG peeked{};
                 int drained = 0;
                 while (drained < 32 &&
-                       PeekMessageW(&coalesced, hwnd, WM_MOUSEMOVE, WM_MOUSEMOVE, PM_REMOVE)) {
-                    wParam = coalesced.wParam;
-                    lParam = coalesced.lParam;
+                       PeekMessageW(&peeked, hwnd, WM_MOUSEFIRST, WM_MOUSELAST, PM_NOREMOVE)) {
+                    if (peeked.message != WM_MOUSEMOVE) {
+                        break;
+                    }
+                    if (!PeekMessageW(&peeked, hwnd, WM_MOUSEMOVE, WM_MOUSEMOVE, PM_REMOVE)) {
+                        break;
+                    }
+                    wParam = peeked.wParam;
+                    lParam = peeked.lParam;
                     ++drained;
                 }
             }

@@ -20,6 +20,7 @@
 #include "core/utils/SystemResourceProfile.h"
 #include "core/utils/TraceId.h"
 #include "core/utils/UiThreadJoin.h"
+#include "core/utils/WinCallbackGuard.h"
 #include "core/utils/WinUtils.h"
 #include "core/utils/ThemeUtils.h"
 #include "core/config/ConfigManager.h"
@@ -3226,97 +3227,113 @@ bool GestureTrailOverlay::presentToastLocked(const std::string& resultText, bool
 // ─────────────────────────────────────────────────────────────────────────────
 
 LRESULT CALLBACK GestureTrailOverlay::overlayWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
-    auto* self = reinterpret_cast<GestureTrailOverlay*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA));
+    return tools3000::core::invokeWndProcNoThrow(
+        "GestureTrailOverlay::overlayWndProc", hwnd, msg, wParam, lParam,
+        [&]() -> LRESULT {
+            auto* self = reinterpret_cast<GestureTrailOverlay*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA));
 
-    switch (msg) {
-        case WM_ERASEBKGND:
-            return 1;
+            switch (msg) {
+                case WM_ERASEBKGND:
+                    return 1;
 
-        case WM_PAINT: {
-            PAINTSTRUCT ps{};
-            BeginPaint(hwnd, &ps);
-            EndPaint(hwnd, &ps);
-            return 0;
-        }
-
-        case WM_GETOBJECT:
-            return tools3000::core::accessibility::respondToOverlayUiaGetObject(
-                hwnd, wParam, lParam,
-                {L"Tools3000.GestureTrail", L"Mouse gesture trail",
-                 tools3000::core::accessibility::OverlayUiaRole::Pane, false});
-
-        case WM_GESTURE_ACCESSIBILITY_RESULT:
-            if (self) {
-                std::string result;
-                {
-                    std::lock_guard lock(self->m_trailMutex);
-                    result = self->m_resultText;
+                case WM_PAINT: {
+                    PAINTSTRUCT ps{};
+                    BeginPaint(hwnd, &ps);
+                    EndPaint(hwnd, &ps);
+                    return 0;
                 }
-                if (!result.empty()) {
-                    tools3000::core::accessibility::announceOverlay(
-                        hwnd, tools3000::core::WinUtils::utf8ToWstring(result));
+
+                case WM_GETOBJECT:
+                    return tools3000::core::accessibility::respondToOverlayUiaGetObject(
+                        hwnd, wParam, lParam,
+                        {L"Tools3000.GestureTrail", L"Mouse gesture trail",
+                         tools3000::core::accessibility::OverlayUiaRole::Pane, false});
+
+                case WM_GESTURE_ACCESSIBILITY_RESULT:
+                    if (self) {
+                        std::string result;
+                        {
+                            std::lock_guard lock(self->m_trailMutex);
+                            result = self->m_resultText;
+                        }
+                        if (!result.empty()) {
+                            tools3000::core::accessibility::announceOverlay(
+                                hwnd, tools3000::core::WinUtils::utf8ToWstring(result));
+                        }
+                    }
+                    return 0;
+
+                case WM_DISPLAYCHANGE:
+                case WM_DPICHANGED: {
+                    if (self) {
+                        self->m_pacer.invalidateCache();
+                        self->handleDisplayChange();
+                    }
+                    return 0;
                 }
+
+                case WM_SETTINGCHANGE: {
+                    if (self) {
+                        self->m_pacer.invalidateCache();
+                        self->reloadThemeColors();
+                    }
+                    return 0;
+                }
+
+                case WM_NCHITTEST:
+                    return HTTRANSPARENT;
+
+                case WM_NCDESTROY:
+                    tools3000::core::accessibility::disconnectOverlayUiaProvider(hwnd);
+                    return DefWindowProcW(hwnd, msg, wParam, lParam);
+
+                default:
+                    return DefWindowProcW(hwnd, msg, wParam, lParam);
             }
-            return 0;
-
-        case WM_DISPLAYCHANGE:
-        case WM_DPICHANGED: {
-            if (self) {
-                self->m_pacer.invalidateCache();
-                self->handleDisplayChange();
-            }
-            return 0;
-        }
-
-        case WM_SETTINGCHANGE: {
-            if (self) {
-                self->m_pacer.invalidateCache();
-                self->reloadThemeColors();
-            }
-            return 0;
-        }
-
-        case WM_NCHITTEST:
-            return HTTRANSPARENT;
-
-        case WM_NCDESTROY:
-            tools3000::core::accessibility::disconnectOverlayUiaProvider(hwnd);
-            return DefWindowProcW(hwnd, msg, wParam, lParam);
-
-        default:
-            return DefWindowProcW(hwnd, msg, wParam, lParam);
-    }
+        });
 }
 
 void GestureTrailOverlay::handleDisplayChange() {
-    std::lock_guard lock(m_renderMutex);
     const int newVx = GetSystemMetrics(SM_XVIRTUALSCREEN);
     const int newVy = GetSystemMetrics(SM_YVIRTUALSCREEN);
-    const int newVw = computeFullscreenAvoidanceSpan(GetSystemMetrics(SM_CXVIRTUALSCREEN));
-    const int newVh = computeFullscreenAvoidanceSpan(GetSystemMetrics(SM_CYVIRTUALSCREEN));
-
-    if (m_virtualX == newVx && m_virtualY == newVy &&
-        m_virtualW == newVw && m_virtualH == newVh &&
-        (m_trailSwapChain || m_frontCtx.surface)) {
+    const int rawVw = GetSystemMetrics(SM_CXVIRTUALSCREEN);
+    const int rawVh = GetSystemMetrics(SM_CYVIRTUALSCREEN);
+    // 防御 Win11 息屏/合盖/睡眠瞬间返回的 0x0 虚拟桌面拓扑，避免触发非法窗口尺寸与死锁
+    if (rawVw <= 0 || rawVh <= 0) {
         return;
     }
+    const int newVw = computeFullscreenAvoidanceSpan(rawVw);
+    const int newVh = computeFullscreenAvoidanceSpan(rawVh);
 
-    m_virtualX = newVx;
-    m_virtualY = newVy;
-    m_virtualW = newVw;
-    m_virtualH = newVh;
-    m_originX = newVx;
-    m_originY = newVy;
-    m_width = newVw;
-    m_height = newVh;
+    HWND targetHwnd = nullptr;
+    {
+        std::lock_guard lock(m_renderMutex);
+        if (m_virtualX == newVx && m_virtualY == newVy &&
+            m_virtualW == newVw && m_virtualH == newVh &&
+            (m_trailSwapChain || m_frontCtx.surface)) {
+            return;
+        }
 
-    if (m_hwnd && IsWindow(m_hwnd)) {
-        SetWindowPos(m_hwnd, nullptr, m_originX, m_originY, m_width, m_height,
-                     SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+        m_virtualX = newVx;
+        m_virtualY = newVy;
+        m_virtualW = newVw;
+        m_virtualH = newVh;
+        m_originX = newVx;
+        m_originY = newVy;
+        m_width = newVw;
+        m_height = newVh;
+        targetHwnd = m_hwnd;
+
+        if (m_compositorReady && m_dcompDevice && (m_trailSwapChain || m_frontCtx.surface)) {
+            releaseCompositorSurfacesLocked();
+            m_dcompDevice->Commit();
+        }
     }
-    if (m_compositorReady && m_dcompDevice && (m_trailSwapChain || m_frontCtx.surface)) {
-        releaseCompositorSurfacesLocked();
-        m_dcompDevice->Commit();
+
+    // 锁外调用 SetWindowPos，彻底杜绝同步触发 WM_DPICHANGED 重入非递归 m_renderMutex 引发 0xC000041D 闪退
+    if (targetHwnd && IsWindow(targetHwnd)) {
+        SetWindowPos(targetHwnd, nullptr, newVx, newVy, newVw, newVh,
+                     SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
     }
     LOG_INFO("Display topology change adapted: virtual screen ({},{}) {}x{}", newVx, newVy, newVw, newVh);
 }

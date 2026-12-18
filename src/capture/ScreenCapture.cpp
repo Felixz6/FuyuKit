@@ -819,6 +819,9 @@ std::unique_ptr<cv::Mat> ScreenCapture::captureScreenBitBlt(const CaptureRegion&
         return nullptr;
     }
 
+    // 微软 CreateDIBSection 规范：CPU 读取 pixels 前必须调用 GdiFlush() 同步 GDI 写入
+    GdiFlush();
+
     // DIBSection 已经是顶向 BGR。由于位图内存随 HBITMAP 销毁，返回前仅需
     // 一次紧凑 clone；相比旧路径省去 32 位临时图和 BGRA→BGR 颜色转换。
     const size_t stride = (static_cast<size_t>(region.width) * 3U + 3U) & ~size_t{3U};

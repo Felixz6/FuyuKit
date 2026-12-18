@@ -166,6 +166,13 @@ public:
     void setBypassHook(bool bypass) noexcept {
         setBypassStateMask(bypass, 0u, false, {});
     }
+    /// #337 无锁原子缓存最近命中的窗口化/全屏游戏窗口句柄，实现跨窗滑回首击右键 0ms 钩子层原生直通
+    void setRecentBypassedGameWindow(HWND hwnd) noexcept {
+        m_recentBypassedGameHwnd.store(reinterpret_cast<uintptr_t>(hwnd), std::memory_order_release);
+    }
+    HWND recentBypassedGameWindow() const noexcept {
+        return reinterpret_cast<HWND>(m_recentBypassedGameHwnd.load(std::memory_order_acquire));
+    }
     /// 任务栏原生右键/中键/全量 0ms 无锁放行控制（默认放行任务栏原生右键，杜绝接管 Win10/11 任务栏程序控制菜单）
     void setTaskbarBypassState(bool bypassRightClick, bool bypassMiddleClick = false, bool bypassAll = false) noexcept {
         m_bypassTaskbarRightClick.store(bypassRightClick, std::memory_order_release);
@@ -342,6 +349,7 @@ private:
     std::atomic<bool> m_bypassTaskbarRightClick{true};
     std::atomic<bool> m_bypassTaskbarMiddleClick{false};
     std::atomic<bool> m_bypassTaskbarAll{false};
+    std::atomic<uintptr_t> m_recentBypassedGameHwnd{0};
     std::atomic<bool> m_triggerButtonDown{false};
     std::atomic<uint32_t> m_hardwareButtonMask{0};
     std::atomic<TriggerMode> m_configuredTriggerMode{TriggerMode::RightOnly};

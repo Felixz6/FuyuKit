@@ -822,6 +822,7 @@ void PinWindow::endResizeDrag(bool restoreStartScale) {
         const auto anchor = drag.anchorFraction();
         applyScaleAtAnchor(restoreStartScale ? drag.startScale : m_scale,
                            drag.anchorScreen, anchor.x, anchor.y, true);
+        PinSessionStore::instance().scheduleSave();
     }
 }
 
@@ -2246,7 +2247,9 @@ LRESULT CALLBACK PinWindow::pinWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARA
                 ReleaseCapture();
 
                 const float clickSlopPx = 8.0f * ((self->m_dpiScale > 0.0f) ? self->m_dpiScale : 1.0f);
-                if (!wasDragging && pressedBtn != kPinBtnNone &&
+                if (wasDragging) {
+                    PinSessionStore::instance().scheduleSave();
+                } else if (pressedBtn != kPinBtnNone &&
                     self->isInteractiveButtonHitWithSlop(pressedBtn, upX, upY, clickSlopPx)) {
                     const bool shift = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
                     self->executeInteractiveButton(pressedBtn, upX, upY, shift);
@@ -2418,13 +2421,12 @@ LRESULT CALLBACK PinWindow::pinWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARA
                 const SIZE foldSz = self->computeFoldCapsuleSize(self->m_dpiScale);
                 SetWindowPos(hwnd, nullptr, curRc.left, curRc.top, foldSz.cx, foldSz.cy,
                              SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
-                if (self->m_renderTarget) {
-                    self->m_renderTarget->Resize(D2D1::SizeU(
-                        static_cast<UINT>(foldSz.cx), static_cast<UINT>(foldSz.cy)));
+                self->resizeRenderTarget(static_cast<UINT>(foldSz.cx), static_cast<UINT>(foldSz.cy));
+                if (!self->m_usePerPixelAlpha) {
+                    tools3000::core::WinUtils::applyUniversalRoundedCorners(
+                        hwnd, foldSz.cx, foldSz.cy,
+                        static_cast<int>(std::round(8.0f * self->m_dpiScale)));
                 }
-                tools3000::core::WinUtils::applyUniversalRoundedCorners(
-                    hwnd, foldSz.cx, foldSz.cy,
-                    static_cast<int>(std::round(8.0f * self->m_dpiScale)));
             } else if (const auto* suggested = reinterpret_cast<const RECT*>(lParam)) {
                 if (!self->m_resizeDrag.active()) {
                     SetWindowPos(hwnd, nullptr, suggested->left, suggested->top, 0, 0,

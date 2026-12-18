@@ -130,6 +130,8 @@ public:
             error = "BitBlt failed (" + std::to_string(err) + ")";
             return false;
         }
+        // 同步 GDI 批处理队列，确保 CPU/编码器读取 m_bits 时 DIBSection 已完整落盘
+        GdiFlush();
         frame = {
             static_cast<std::uint8_t*>(m_bits), m_stride,
             m_region.width, m_region.height, CapturePixelFormat::Bgr24

@@ -51,7 +51,9 @@ struct CaptureActionShortcut {
     std::string canonical;
 
     bool isBound() const noexcept { return vk != 0; }
-    bool isMouseButton() const noexcept { return vk == VK_MBUTTON; }
+    bool isMouseButton() const noexcept {
+        return vk == VK_MBUTTON || vk == VK_XBUTTON1 || vk == VK_XBUTTON2;
+    }
 
     bool matches(WPARAM keyVk, bool isCtrl, bool isShift, bool isAlt, bool isWin = false) const noexcept {
         return vk != 0 &&
@@ -177,6 +179,16 @@ inline bool parseCaptureMainKeyToken(const std::string& upper, WPARAM& outVk, st
     if (upper == "MOUSEMIDDLE" || upper == "MIDDLECLICK" || upper == "MBUTTON" || upper == "MIDCLICK") {
         outVk = VK_MBUTTON;
         outName = "MouseMiddle";
+        return true;
+    }
+    if (upper == "MOUSEX1" || upper == "XBUTTON1" || upper == "MOUSEBACK" || upper == "X1" || upper == "SIDE1") {
+        outVk = VK_XBUTTON1;
+        outName = "MouseX1";
+        return true;
+    }
+    if (upper == "MOUSEX2" || upper == "XBUTTON2" || upper == "MOUSEFORWARD" || upper == "X2" || upper == "SIDE2") {
+        outVk = VK_XBUTTON2;
+        outName = "MouseX2";
         return true;
     }
     return false;
