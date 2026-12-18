@@ -422,6 +422,7 @@ target_link_libraries(ui_objects PUBLIC "${RUST_CLIPBOARD_LIB}" "${RUST_KBD_REMA
 # 7. ocr_objects (8 个源文件 — 供 Plugin_Capture 与 Capture/OCR 单测零重复编译共享)
 set(OCR_OBJECT_SOURCES
     src/ocr/OcrEngine.cpp
+    src/ocr/OcrParagraphMergePolicy.cpp
     src/ocr/DeepOcrEngine.cpp
     src/ocr/DeepOcrEngineModel.cpp
     src/ocr/DeepOcrEnginePostprocess.cpp

@@ -1054,6 +1054,7 @@ void GestureEngine::setProfile(const std::string& name, const GestureProfile& pr
         m_profiles.insert_or_assign(name, profile);
     }
     syncTriggerMask();
+    m_scopeRules.invalidateCaches();
     refreshForegroundBypass();
     LOG_INFO("设置手势配置集: name={}, 手势数={}", name, profile.getMappings().size());
 }
@@ -1085,6 +1086,8 @@ bool GestureEngine::removeProfile(const std::string& name) {
     }
     if (removed) {
         syncTriggerMask();
+        m_scopeRules.invalidateCaches();
+        refreshForegroundBypass();
     }
     return removed;
 }

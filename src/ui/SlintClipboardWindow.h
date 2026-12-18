@@ -119,6 +119,8 @@ private:
 
     void installForegroundTracker();
     void uninstallForegroundTracker();
+    void installOverlayWheelInterceptor();
+    void uninstallOverlayWheelInterceptor();
     void enterFocusPreservingMode();
     void clearKeyboardNavInterceptor();
     void leaveFocusPreservingMode();
@@ -176,7 +178,7 @@ private:
 
     bool m_pinned = false;
     bool m_maximized = false;
-    bool m_inSizeMove = false;
+    std::atomic<bool> m_inSizeMove{false};
     bool m_dragSessionHold = false;
     bool m_pasteTopmostHold = false;
     uint64_t m_showTimeTick = 0;

@@ -14,6 +14,8 @@
 #ifndef TOOLS3000_OCR_OCRENGINE_H
 #define TOOLS3000_OCR_OCRENGINE_H
 
+#include "ocr/OcrParagraphMergePolicy.h"
+
 #include <array>
 #include <atomic>
 #include <cstddef>
@@ -185,9 +187,24 @@ public:
         const cv::Rect* prevBox = nullptr,
         const cv::Rect* nextBox = nullptr) noexcept;
 
-    /// 智能合并段落内因版面宽度产生的硬换行，保留真实段落/列表/代码块换行
-    static std::wstring smartMergeParagraphs(const std::wstring& rawMultiLineText);
+    static constexpr const char* kLineBreakModeConfigKey = "/ocr/lineBreakMode";
+    static constexpr const char* kLineBreakModePreserve = "preserve";
+    static constexpr const char* kLineBreakModeSmartMerge = "smart_merge";
+    static constexpr const char* kLineBreakModeSingleLine = "single_line";
+
+    static std::string normalizeLineBreakMode(std::string_view raw);
+    static std::string loadConfiguredLineBreakMode();
+
+    /// 智能合并段落内因版面宽度产生的硬换行，保留真实段落/列表/标题/缩进/表格换行
+    static std::wstring smartMergeParagraphs(const std::wstring& rawMultiLineText,
+                                             std::vector<int>* lineToParagraph = nullptr);
     static std::string smartMergeParagraphsUtf8(const std::string& rawMultiLineUtf8);
+
+    /// 按指定换行处理模式格式化 OCR 多行文本（preserve / smart_merge / single_line）
+    static std::wstring formatTextForLineBreakMode(const std::wstring& rawMultiLineText,
+                                                   std::string_view mode,
+                                                   std::vector<int>* lineToParagraph = nullptr);
+    static std::string formatTextForLineBreakModeUtf8(const std::string& rawMultiLineUtf8, std::string_view mode);
 
 private:
     OcrEngine() = default;

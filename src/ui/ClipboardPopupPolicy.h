@@ -233,6 +233,45 @@ struct ClipboardPopupPolicy {
         bool hasNoActivateExStyle) noexcept {
         return visible && foregroundMatchesSelf && !hasNoActivateExStyle;
     }
+
+    /// 判定底层物理滚轮事件 (WM_MOUSEWHEEL / WM_MOUSEHWHEEL) 是否应由无焦点剪贴板浮窗接管转发 (#277)
+    static constexpr bool shouldForwardHoverWheelToPopup(
+        bool visible,
+        bool hasValidHwnd,
+        bool inSizeMove,
+        bool inNativeDrag,
+        bool foregroundMatchesSelf,
+        bool pointUnoccludedOnPopup,
+        bool blockedModifierDown,
+        bool mouseGestureButtonDown) noexcept {
+        if (!visible || !hasValidHwnd || inSizeMove || inNativeDrag) {
+            return false;
+        }
+        if (foregroundMatchesSelf) {
+            return false;
+        }
+        if (blockedModifierDown || mouseGestureButtonDown) {
+            return false;
+        }
+        return pointUnoccludedOnPopup;
+    }
+
+    static constexpr WPARAM buildWheelForwardWParam(
+        DWORD mouseData,
+        bool shiftDown,
+        bool leftButtonDown) noexcept {
+        const uint16_t wheelDeltaBits = static_cast<uint16_t>((mouseData >> 16) & 0xFFFFu);
+        uint16_t keyFlags = 0;
+        if (shiftDown) keyFlags |= static_cast<uint16_t>(MK_SHIFT);
+        if (leftButtonDown) keyFlags |= static_cast<uint16_t>(MK_LBUTTON);
+        return static_cast<WPARAM>((static_cast<uint32_t>(wheelDeltaBits) << 16) | static_cast<uint32_t>(keyFlags));
+    }
+
+    static constexpr LPARAM buildWheelForwardLParam(POINT screenPt) noexcept {
+        const uint32_t lo = static_cast<uint16_t>(static_cast<int16_t>(screenPt.x));
+        const uint32_t hi = static_cast<uint16_t>(static_cast<int16_t>(screenPt.y));
+        return static_cast<LPARAM>(lo | (hi << 16));
+    }
 };
 
 }  // namespace tools3000::ui

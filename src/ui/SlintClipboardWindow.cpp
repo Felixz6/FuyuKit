@@ -11,6 +11,7 @@
 #include "core/events/MainThreadDispatcher.h"
 #include "core/hotkey/HotkeyManager.h"
 #include "core/hotkey/KeyboardHook.h"
+#include "core/hotkey/MouseHook.h"
 #include "core/i18n/UiI18n.h"
 #include "core/ipc/MessageBridge.h"
 #include "core/logger/Logger.h"
@@ -21,6 +22,8 @@
 #include "core/utils/WinUtils.h"
 
 #include <nlohmann/json.hpp>
+
+#include <dwmapi.h>
 
 #include <algorithm>
 #include <array>
@@ -39,6 +42,41 @@ namespace {
 constexpr const wchar_t* kClipboardUiDllName = L"FuyuKit_ClipboardUi.dll";
 constexpr uint32_t kSlintQueryLimit = 5000;
 constexpr uint32_t kSlintFirstPaintLimit = 48;
+constexpr int kMaxZOrderOcclusionScan = 256;
+
+bool isPointUnoccludedOnTopLevelWindow(HWND targetHwnd, POINT pt) noexcept {
+    if (!targetHwnd || !IsWindow(targetHwnd) || !IsWindowVisible(targetHwnd)) {
+        return false;
+    }
+    RECT selfRc{};
+    if (!GetWindowRect(targetHwnd, &selfRc) || !PtInRect(&selfRc, pt)) {
+        return false;
+    }
+    int scanned = 0;
+    for (HWND above = GetWindow(targetHwnd, GW_HWNDPREV);
+         above != nullptr && scanned < kMaxZOrderOcclusionScan;
+         above = GetWindow(above, GW_HWNDPREV), ++scanned) {
+        if (!IsWindowVisible(above) || IsIconic(above)) {
+            continue;
+        }
+        const LONG_PTR exStyle = GetWindowLongPtrW(above, GWL_EXSTYLE);
+        if ((exStyle & WS_EX_TRANSPARENT) != 0) {
+            continue;
+        }
+        DWORD cloaked = 0;
+        if (SUCCEEDED(DwmGetWindowAttribute(above, DWMWA_CLOAKED, &cloaked, sizeof(cloaked))) && cloaked != 0) {
+            continue;
+        }
+        RECT aboveRc{};
+        if (GetWindowRect(above, &aboveRc) &&
+            aboveRc.right > aboveRc.left &&
+            aboveRc.bottom > aboveRc.top &&
+            PtInRect(&aboveRc, pt)) {
+            return false;
+        }
+    }
+    return true;
+}
 
 uint64_t extractJsonUnsignedFieldFast(const std::string& raw, std::string_view keyPattern) noexcept {
     const size_t pos = raw.find(keyPattern);
@@ -833,6 +871,73 @@ void SlintClipboardWindow::uninstallForegroundTracker() {
     }
 }
 
+void SlintClipboardWindow::installOverlayWheelInterceptor() {
+    tools3000::core::MouseHook::instance().setOverlayWheelInterceptor(
+        [this](int, WPARAM wParam, const MSLLHOOKSTRUCT& data) -> bool {
+            if (wParam != WM_MOUSEWHEEL && wParam != WM_MOUSEHWHEEL) {
+                return false;
+            }
+            const bool visible = m_visible.load(std::memory_order_acquire);
+            if (!visible) {
+                return false;
+            }
+            const HWND hwnd = m_hwnd.load(std::memory_order_acquire);
+            if (!hwnd || !IsWindow(hwnd)) {
+                return false;
+            }
+            const bool inSizeMove = m_inSizeMove.load(std::memory_order_acquire);
+            const bool inNativeDrag = m_inNativeDrag.load(std::memory_order_acquire);
+            if (inSizeMove || inNativeDrag) {
+                return false;
+            }
+            RECT selfRc{};
+            if (!GetWindowRect(hwnd, &selfRc) || !PtInRect(&selfRc, data.pt)) {
+                return false;
+            }
+            const HWND fg = GetForegroundWindow();
+            const bool fgMatchesSelf = (fg == hwnd) || (fg != nullptr && IsChild(hwnd, fg) != FALSE);
+
+            const bool ctrlDown = (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0;
+            const bool altDown = (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
+            const bool winDown = ((GetAsyncKeyState(VK_LWIN) & 0x8000) != 0) ||
+                                 ((GetAsyncKeyState(VK_RWIN) & 0x8000) != 0);
+            const bool blockedModifier = ctrlDown || altDown || winDown;
+
+            const bool swappedButtons = GetSystemMetrics(SM_SWAPBUTTON) != 0;
+            const int primaryVk = swappedButtons ? VK_RBUTTON : VK_LBUTTON;
+            const int secondaryVk = swappedButtons ? VK_LBUTTON : VK_RBUTTON;
+            const bool primaryDown = (GetAsyncKeyState(primaryVk) & 0x8000) != 0;
+            const bool secondaryDown = (GetAsyncKeyState(secondaryVk) & 0x8000) != 0;
+            const bool middleDown = (GetAsyncKeyState(VK_MBUTTON) & 0x8000) != 0;
+            const bool x1Down = (GetAsyncKeyState(VK_XBUTTON1) & 0x8000) != 0;
+            const bool x2Down = (GetAsyncKeyState(VK_XBUTTON2) & 0x8000) != 0;
+            const bool gestureButtonDown = secondaryDown || middleDown || x1Down || x2Down;
+
+            const bool unoccluded = isPointUnoccludedOnTopLevelWindow(hwnd, data.pt);
+            if (!ClipboardPopupPolicy::shouldForwardHoverWheelToPopup(
+                    visible,
+                    true,
+                    inSizeMove,
+                    inNativeDrag,
+                    fgMatchesSelf,
+                    unoccluded,
+                    blockedModifier,
+                    gestureButtonDown)) {
+                return false;
+            }
+
+            const bool shiftDown = (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
+            const WPARAM fwdWParam =
+                ClipboardPopupPolicy::buildWheelForwardWParam(data.mouseData, shiftDown, primaryDown);
+            const LPARAM fwdLParam = ClipboardPopupPolicy::buildWheelForwardLParam(data.pt);
+            return PostMessageW(hwnd, static_cast<UINT>(wParam), fwdWParam, fwdLParam) != FALSE;
+        });
+}
+
+void SlintClipboardWindow::uninstallOverlayWheelInterceptor() {
+    tools3000::core::MouseHook::instance().setOverlayWheelInterceptor(nullptr);
+}
+
 void CALLBACK SlintClipboardWindow::foregroundWinEventProc(
     HWINEVENTHOOK,
     DWORD event,
@@ -844,7 +949,7 @@ void CALLBACK SlintClipboardWindow::foregroundWinEventProc(
     if (event != EVENT_SYSTEM_FOREGROUND || !hwnd || idObject != OBJID_WINDOW) return;
     auto& self = SlintClipboardWindow::instance();
     if (!self.m_visible.load(std::memory_order_acquire)) return;
-    if (self.m_inSizeMove || self.m_inNativeDrag.load(std::memory_order_acquire)) return;
+    if (self.m_inSizeMove.load(std::memory_order_acquire) || self.m_inNativeDrag.load(std::memory_order_acquire)) return;
     const HWND validRoot =
         ClipboardPopupPolicy::resolveValidTargetForegroundHwnd(hwnd, self.m_hwnd.load(std::memory_order_acquire));
     if (validRoot) {
@@ -1190,7 +1295,7 @@ void SlintClipboardWindow::completeShowOnMainThread() {
     m_showTimeTick = GetTickCount64();
     m_dragSessionHold = false;
     m_pasteTopmostHold = false;
-    m_inSizeMove = false;
+    m_inSizeMove.store(false, std::memory_order_release);
     m_focusActivated.store(false, std::memory_order_release);
     m_visible.store(true, std::memory_order_release);
 
@@ -1266,6 +1371,7 @@ void SlintClipboardWindow::completeShowOnMainThread() {
     }
 
     enterFocusPreservingMode();
+    installOverlayWheelInterceptor();
     installForegroundTracker();
     LOG_INFO(
         "SlintClipboardWindow: show initiated (pinned={}, maximized={}, mode={}, targetRect=({},{},{}x{}), dpi={}, monitor={}, fallback={})",
@@ -1289,9 +1395,10 @@ void SlintClipboardWindow::hide() {
     m_focusActivated.store(false, std::memory_order_release);
     m_dragSessionHold = false;
     m_pasteTopmostHold = false;
-    m_inSizeMove = false;
+    m_inSizeMove.store(false, std::memory_order_release);
     m_lastPasteKeepOpenTick.store(0, std::memory_order_release);
     leaveFocusPreservingMode();
+    uninstallOverlayWheelInterceptor();
     uninstallForegroundTracker();
 
     if (m_runtimeInitialized && m_api.hide) {
@@ -1312,6 +1419,7 @@ void SlintClipboardWindow::destroy() {
     cancelPasteTopmostTimer();
     unregisterEventPushers();
     leaveFocusPreservingMode();
+    uninstallOverlayWheelInterceptor();
     uninstallForegroundTracker();
     joinAsyncLoadThread();
     m_visible.store(false, std::memory_order_release);
@@ -1320,7 +1428,7 @@ void SlintClipboardWindow::destroy() {
     m_inNativeDrag.store(false, std::memory_order_release);
     m_dragSessionHold = false;
     m_pasteTopmostHold = false;
-    m_inSizeMove = false;
+    m_inSizeMove.store(false, std::memory_order_release);
 
     const HWND prev = m_hwnd.exchange(nullptr, std::memory_order_acq_rel);
     if (prev && tools3000::clipboard::ClipboardManager::activeClipboardPopupHwnd() == prev) {
@@ -1749,7 +1857,7 @@ void SlintClipboardWindow::handleUiActionOnMainThread(const std::string& actionJ
     if (action == "windowDeactivated") {
         const HWND selfHwnd = m_hwnd.load(std::memory_order_acquire);
         const bool hideOnBlur = mgr.getSettings().hideOnBlur;
-        if (!m_inSizeMove && !m_inNativeDrag.load(std::memory_order_acquire)) {
+        if (!m_inSizeMove.load(std::memory_order_acquire) && !m_inNativeDrag.load(std::memory_order_acquire)) {
             const HWND liveFg = GetForegroundWindow();
             if (liveFg && (!selfHwnd || (liveFg != selfHwnd && !IsChild(selfHwnd, liveFg)))) {
                 if (HWND validFg = ClipboardPopupPolicy::resolveValidTargetForegroundHwnd(liveFg, selfHwnd)) {
@@ -1776,7 +1884,7 @@ void SlintClipboardWindow::handleUiActionOnMainThread(const std::string& actionJ
                     m_visible.load(std::memory_order_acquire),
                     false,
                     m_pinned,
-                    m_inSizeMove,
+                    m_inSizeMove.load(std::memory_order_acquire),
                     m_inNativeDrag.load(std::memory_order_acquire),
                     GetTickCount64(),
                     m_showTimeTick,
@@ -1802,11 +1910,11 @@ void SlintClipboardWindow::handleUiActionOnMainThread(const std::string& actionJ
         return;
     }
     if (action == "sizeMoveBegin") {
-        m_inSizeMove = true;
+        m_inSizeMove.store(true, std::memory_order_release);
         return;
     }
     if (action == "boundsChanged") {
-        m_inSizeMove = false;
+        m_inSizeMove.store(false, std::memory_order_release);
         const bool maxd = msg.value("maximized", false);
         m_maximized = maxd;
         if (!maxd) {
@@ -2100,7 +2208,7 @@ void SlintClipboardWindow::handleUiActionOnMainThread(const std::string& actionJ
         // 且放至短命后台线程不阻塞主消息循环。
         const HWND owner = m_hwnd.load(std::memory_order_acquire);
         const uint64_t gen = m_generation.load();
-        m_inSizeMove = true;
+        m_inSizeMove.store(true, std::memory_order_release);
         std::thread([this, gen, id, blobPath, owner]() {
             tools3000::core::FileDialogRequest req{};
             req.mode = tools3000::core::FileDialogMode::SaveFile;
@@ -2119,7 +2227,7 @@ void SlintClipboardWindow::handleUiActionOnMainThread(const std::string& actionJ
             }
             tools3000::core::MainThreadDispatcher::instance().post([this, gen]() {
                 if (gen != m_generation.load()) return;
-                m_inSizeMove = false;
+                m_inSizeMove.store(false, std::memory_order_release);
             });
         }).detach();
         return;
