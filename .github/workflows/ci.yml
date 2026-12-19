@@ -88,7 +88,7 @@ jobs:
             src/keyboard_remapper/rust_engine
             src/service/rust_content
 
-      - name: Test & build tools3000-cli MCP server (-D warnings)
+      - name: Test & build fuyukit-cli MCP server (-D warnings)
         shell: pwsh
         env:
           RUSTFLAGS: "-D warnings"
@@ -99,7 +99,7 @@ jobs:
       - name: Verify live MCP stdio introspection handshake
         shell: pwsh
         run: |
-          $exe = if ($IsWindows) { "src/cli/target/release/tools3000-cli.exe" } else { "src/cli/target/release/tools3000-cli" }
+          $exe = if ($IsWindows) { "src/cli/target/release/fuyukit-cli.exe" } else { "src/cli/target/release/fuyukit-cli" }
           $reqs = @(
             '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25"}}',
             '{"jsonrpc":"2.0","id":2,"method":"tools/list"}',

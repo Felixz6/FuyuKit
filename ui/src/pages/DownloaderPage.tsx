@@ -614,9 +614,26 @@ export const DownloaderPage: FC = () => {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '12px' }}>
             {(settings.categories ?? DEFAULT_CATEGORIES_FALLBACK).map((cat, idx) => {
-              const displayName = cat.builtin
-                ? t(`downloader.category_${cat.id}` as any, cat.name)
-                : cat.name;
+              let displayName = cat.name;
+              if (cat.builtin) {
+                switch (cat.id) {
+                  case 'compressed':
+                    displayName = t('downloader.category_compressed', cat.name);
+                    break;
+                  case 'documents':
+                    displayName = t('downloader.category_documents', cat.name);
+                    break;
+                  case 'music':
+                    displayName = t('downloader.category_music', cat.name);
+                    break;
+                  case 'programs':
+                    displayName = t('downloader.category_programs', cat.name);
+                    break;
+                  case 'video':
+                    displayName = t('downloader.category_video', cat.name);
+                    break;
+                }
+              }
               const fallbackPlaceholder = `${settings.default_save_dir}\\${cat.name}`;
               return (
                 <div
