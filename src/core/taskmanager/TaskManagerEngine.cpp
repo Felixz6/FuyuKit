@@ -1667,7 +1667,7 @@ TaskTerminateBatchResult TaskManagerEngine::terminateProcesses(const std::vector
             continue;
         }
         if (pid == selfPid) {
-            res.failed.push_back({pid, "Cannot terminate Tools3000 itself"});
+            res.failed.push_back({pid, "Cannot terminate FuyuKit itself"});
             continue;
         }
 

@@ -40,7 +40,7 @@ namespace tools3000::ui {
 
 namespace {
 
-constexpr const wchar_t* kTaskManagerWindowClass = L"Tools3000_TaskManagerWindow";
+constexpr const wchar_t* kTaskManagerWindowClass = L"FuyuKit_TaskManagerWindow";
 
 bool isTaskManagerDarkTheme() {
     const std::string theme = tools3000::core::ConfigManager::instance().get<std::string>("/general/theme", "dark");

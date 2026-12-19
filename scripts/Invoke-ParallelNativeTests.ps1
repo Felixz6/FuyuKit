@@ -455,7 +455,7 @@ if ((Test-Path -LiteralPath $CatTiaEngine -PathType Leaf) -and
 $BinDir = Join-Path $ProjectRoot "$BuildDirName\bin\$Config"
 $DomainExes = @()
 if (Test-Path -LiteralPath $BinDir -PathType Container) {
-    $DomainExes = @(Get-ChildItem -LiteralPath $BinDir -Filter "Tools3000Tests_*.exe" -File | Sort-Object Name)
+    $DomainExes = @(Get-ChildItem -LiteralPath $BinDir -Filter "*.exe" -File | Where-Object { $_.Name -like "Tools3000Tests_*.exe" -or $_.Name -like "FuyuKitTests_*.exe" } | Sort-Object Name)
 }
 if ($DomainExes.Count -gt 0) {
     $wallSw = [System.Diagnostics.Stopwatch]::StartNew()
@@ -503,7 +503,7 @@ if ($DomainExes.Count -gt 0) {
 
 # 3. 兼容旧版单体 Tools3000Tests.exe
 if ([string]::IsNullOrWhiteSpace($TestExePath) -or -not (Test-Path -LiteralPath $TestExePath -PathType Leaf)) {
-    throw "找不到任何 C++ 单元测试可执行文件 (Tools3000Tests_*.exe 或 $TestExePath)"
+    throw "找不到任何 C++ 单元测试可执行文件 (Tools3000Tests_*.exe / FuyuKitTests_*.exe 或 $TestExePath)"
 }
 $sandboxDir = Join-Path ([System.IO.Path]::GetTempPath()) ("tools3000_gtest_legacy_" + $TraceId)
 New-Item -ItemType Directory -Path $sandboxDir -Force | Out-Null
