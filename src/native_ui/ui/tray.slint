@@ -397,12 +397,8 @@ export component TrayPopupWindow inherits Window {
     Rectangle {
         width: 100%;
         height: 100%;
-        // 对齐设置页清澈高明度冬川粉蓝光晕
-        background: ThemeTokens.is-fuyukawa
-            ? (ThemeTokens.dark
-                ? @linear-gradient(136deg, #3c1e34 0%, #141928 46%, #112d4a 100%)
-                : @linear-gradient(138deg, #fce7f3 0%, #f8fbff 48%, #d6ecff 100%))
-            : ThemeTokens.glass-canvas;
+        // 统一复用 ThemeTokens.glass-canvas 单一事实源
+        background: ThemeTokens.glass-canvas;
         border-radius: 16px;
         border-width: 1px;
         border-color: ThemeTokens.border-outer;

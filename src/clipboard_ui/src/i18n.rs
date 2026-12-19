@@ -158,6 +158,8 @@ const EXTRA_CLIPBOARD_KEYS: &[&str] = &[
     "densityStandard",
     "densityCompact",
     "tooltipListDensity",
+    "expandDetailPane",
+    "collapseDetailPane",
 ];
 
 fn lookup_extra_builtin(lang: ClipboardLanguage, key: &str) -> &'static str {
@@ -172,6 +174,8 @@ fn lookup_extra_builtin(lang: ClipboardLanguage, key: &str) -> &'static str {
             "densityStandard" => "标准双行",
             "densityCompact" => "紧凑单行",
             "tooltipListDensity" => "切换列表密度",
+            "expandDetailPane" => "展开详情栏",
+            "collapseDetailPane" => "收起详情栏",
             _ => "",
         },
         ClipboardLanguage::ZhTW => match key {
@@ -184,6 +188,8 @@ fn lookup_extra_builtin(lang: ClipboardLanguage, key: &str) -> &'static str {
             "densityStandard" => "標準雙行",
             "densityCompact" => "緊湊單行",
             "tooltipListDensity" => "切換清單密度",
+            "expandDetailPane" => "展開詳情欄",
+            "collapseDetailPane" => "收合詳情欄",
             _ => "",
         },
         ClipboardLanguage::EnUS => match key {
@@ -196,6 +202,8 @@ fn lookup_extra_builtin(lang: ClipboardLanguage, key: &str) -> &'static str {
             "densityStandard" => "Standard",
             "densityCompact" => "Compact",
             "tooltipListDensity" => "Switch list density",
+            "expandDetailPane" => "Expand detail pane",
+            "collapseDetailPane" => "Collapse detail pane",
             _ => "",
         },
         ClipboardLanguage::JaJP => match key {
@@ -208,6 +216,8 @@ fn lookup_extra_builtin(lang: ClipboardLanguage, key: &str) -> &'static str {
             "densityStandard" => "標準",
             "densityCompact" => "コンパクト",
             "tooltipListDensity" => "リスト密度を切り替え",
+            "expandDetailPane" => "詳細パネルを展開",
+            "collapseDetailPane" => "詳細パネルを折りたたむ",
             _ => "",
         },
         ClipboardLanguage::KoKR => match key {
@@ -220,6 +230,8 @@ fn lookup_extra_builtin(lang: ClipboardLanguage, key: &str) -> &'static str {
             "densityStandard" => "표준",
             "densityCompact" => "간략히",
             "tooltipListDensity" => "목록 밀도 전환",
+            "expandDetailPane" => "상세 패널 펼치기",
+            "collapseDetailPane" => "상세 패널 접기",
             _ => "",
         },
         ClipboardLanguage::RuRU => match key {
@@ -232,6 +244,8 @@ fn lookup_extra_builtin(lang: ClipboardLanguage, key: &str) -> &'static str {
             "densityStandard" => "Стандартный",
             "densityCompact" => "Компактный",
             "tooltipListDensity" => "Переключить плотность списка",
+            "expandDetailPane" => "Развернуть панель деталей",
+            "collapseDetailPane" => "Свернуть панель деталей",
             _ => "",
         },
         ClipboardLanguage::PtBR => match key {
@@ -244,6 +258,8 @@ fn lookup_extra_builtin(lang: ClipboardLanguage, key: &str) -> &'static str {
             "densityStandard" => "Padrão",
             "densityCompact" => "Compacto",
             "tooltipListDensity" => "Alternar densidade da lista",
+            "expandDetailPane" => "Expandir painel de detalhes",
+            "collapseDetailPane" => "Recolher painel de detalhes",
             _ => "",
         },
         ClipboardLanguage::EsES => match key {
@@ -256,6 +272,8 @@ fn lookup_extra_builtin(lang: ClipboardLanguage, key: &str) -> &'static str {
             "densityStandard" => "Estándar",
             "densityCompact" => "Compacta",
             "tooltipListDensity" => "Cambiar densidad de la lista",
+            "expandDetailPane" => "Expandir panel de detalles",
+            "collapseDetailPane" => "Contraer panel de detalles",
             _ => "",
         },
         ClipboardLanguage::DeDE => match key {
@@ -268,6 +286,8 @@ fn lookup_extra_builtin(lang: ClipboardLanguage, key: &str) -> &'static str {
             "densityStandard" => "Standardansicht",
             "densityCompact" => "Kompakt",
             "tooltipListDensity" => "Listendichte wechseln",
+            "expandDetailPane" => "Detailbereich ausklappen",
+            "collapseDetailPane" => "Detailbereich einklappen",
             _ => "",
         },
         ClipboardLanguage::FrFR => match key {
@@ -280,6 +300,8 @@ fn lookup_extra_builtin(lang: ClipboardLanguage, key: &str) -> &'static str {
             "densityStandard" => "Vue standard",
             "densityCompact" => "Vue compacte",
             "tooltipListDensity" => "Changer la densité de la liste",
+            "expandDetailPane" => "Déplier le volet de détails",
+            "collapseDetailPane" => "Replier le volet de détails",
             _ => "",
         },
         ClipboardLanguage::PlPL => match key {
@@ -292,6 +314,8 @@ fn lookup_extra_builtin(lang: ClipboardLanguage, key: &str) -> &'static str {
             "densityStandard" => "Standardowy",
             "densityCompact" => "Kompaktowy",
             "tooltipListDensity" => "Przełącz gęstość listy",
+            "expandDetailPane" => "Rozwiń panel szczegółów",
+            "collapseDetailPane" => "Zwiń panel szczegółów",
             _ => "",
         },
         ClipboardLanguage::TrTR => match key {
@@ -304,6 +328,8 @@ fn lookup_extra_builtin(lang: ClipboardLanguage, key: &str) -> &'static str {
             "densityStandard" => "Standart",
             "densityCompact" => "Sıkı",
             "tooltipListDensity" => "Liste yoğunluğunu değiştir",
+            "expandDetailPane" => "Ayrıntı bölmesini genişlet",
+            "collapseDetailPane" => "Ayrıntı bölmesini daralt",
             _ => "",
         },
         ClipboardLanguage::ViVN => match key {
@@ -316,6 +342,8 @@ fn lookup_extra_builtin(lang: ClipboardLanguage, key: &str) -> &'static str {
             "densityStandard" => "Tiêu chuẩn",
             "densityCompact" => "Gọn nhẹ",
             "tooltipListDensity" => "Chuyển mật độ danh sách",
+            "expandDetailPane" => "Mở rộng khung chi tiết",
+            "collapseDetailPane" => "Thu gọn khung chi tiết",
             _ => "",
         },
         ClipboardLanguage::ItIT => match key {
@@ -328,6 +356,8 @@ fn lookup_extra_builtin(lang: ClipboardLanguage, key: &str) -> &'static str {
             "densityStandard" => "Predefinita",
             "densityCompact" => "Compatta",
             "tooltipListDensity" => "Cambia densità elenco",
+            "expandDetailPane" => "Espandi riquadro dettagli",
+            "collapseDetailPane" => "Comprimi riquadro dettagli",
             _ => "",
         },
         ClipboardLanguage::IdID => match key {
@@ -340,6 +370,8 @@ fn lookup_extra_builtin(lang: ClipboardLanguage, key: &str) -> &'static str {
             "densityStandard" => "Standar",
             "densityCompact" => "Ringkas",
             "tooltipListDensity" => "Ubah kepadatan daftar",
+            "expandDetailPane" => "Bentangkan panel detail",
+            "collapseDetailPane" => "Ciutkan panel detail",
             _ => "",
         },
         ClipboardLanguage::ArSA => match key {
@@ -352,6 +384,8 @@ fn lookup_extra_builtin(lang: ClipboardLanguage, key: &str) -> &'static str {
             "densityStandard" => "قياسي",
             "densityCompact" => "مضغوط",
             "tooltipListDensity" => "تبديل كثافة القائمة",
+            "expandDetailPane" => "توسيع جزء التفاصيل",
+            "collapseDetailPane" => "طي جزء التفاصيل",
             _ => "",
         },
     }

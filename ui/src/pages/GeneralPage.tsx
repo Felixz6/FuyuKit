@@ -137,7 +137,7 @@ const ACCENT_PRESETS = [
   { id: 'mint',     labelKey: 'general.accentMint',     color: '#10b981' },
   { id: 'coral',    labelKey: 'general.accentCoral',    color: '#f43f5e' },
   { id: 'violet',   labelKey: 'general.accentViolet',   color: '#8b5cf6' },
-  { id: 'fuyukawa', labelKey: 'general.accentFuyukawa', color: '#e07a9f' },
+  { id: 'fuyukawa', labelKey: 'general.accentFuyukawa', color: '#e882a6' },
 ] as const;
 
 export const GeneralPage: FC<GeneralPageProps> = ({ onNavigate, onOpenOnboarding }) => {

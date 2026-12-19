@@ -393,9 +393,18 @@ impl UiThreadState {
     {
         let tokens = win.global::<ThemeTokens>();
         tokens.invoke_sync_palette(self.appearance.dark);
-        let accent = parse_hex_color(&self.appearance.accent_hex, Color::from_rgb_u8(59, 130, 246));
+        let is_fuyukawa = self.appearance.accent_id.eq_ignore_ascii_case("fuyukawa");
+        let accent = if is_fuyukawa {
+            if self.appearance.dark {
+                Color::from_rgb_u8(0xf2, 0x94, 0xb4)
+            } else {
+                Color::from_rgb_u8(0xe8, 0x82, 0xa6)
+            }
+        } else {
+            parse_hex_color(&self.appearance.accent_hex, Color::from_rgb_u8(59, 130, 246))
+        };
         tokens.set_accent(accent);
-        tokens.set_is_fuyukawa(self.appearance.accent_id.eq_ignore_ascii_case("fuyukawa"));
+        tokens.set_is_fuyukawa(is_fuyukawa);
         tokens.set_is_rtl(self.locale.is_rtl);
         let family = self
             .locale
@@ -2014,8 +2023,18 @@ pub fn run_file_locksmith_blocking(
 
     let tokens = win.global::<ThemeTokens>();
     tokens.invoke_sync_palette(appearance.dark);
-    tokens.set_accent(parse_hex_color(&appearance.accent_hex, Color::from_rgb_u8(59, 130, 246)));
-    tokens.set_is_fuyukawa(appearance.accent_id.eq_ignore_ascii_case("fuyukawa"));
+    let is_fuyukawa = appearance.accent_id.eq_ignore_ascii_case("fuyukawa");
+    let accent = if is_fuyukawa {
+        if appearance.dark {
+            Color::from_rgb_u8(0xf2, 0x94, 0xb4)
+        } else {
+            Color::from_rgb_u8(0xe8, 0x82, 0xa6)
+        }
+    } else {
+        parse_hex_color(&appearance.accent_hex, Color::from_rgb_u8(59, 130, 246))
+    };
+    tokens.set_accent(accent);
+    tokens.set_is_fuyukawa(is_fuyukawa);
     tokens.set_is_rtl(locale.is_rtl);
     tokens.set_font_family(SharedString::from(
         locale.lang.primary_font_family(font_loader::cached_noto_sc_family()),

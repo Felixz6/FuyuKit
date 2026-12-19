@@ -395,7 +395,7 @@ export component ClipboardPopupWindow inherits Window {
                             border-radius: 2px;
                             background: top-drag-strip.pressed
                                 ? ThemeTokens.accent
-                                : (top-drag-strip.has-hover ? ThemeTokens.text-muted : ThemeTokens.border-strong);
+                                : (top-drag-strip.has-hover ? ThemeTokens.grab-handle-hover : ThemeTokens.grab-handle);
                             animate width { duration: 120ms; easing: ease-out; }
                             animate background { duration: 120ms; easing: ease-out; }
                         }
@@ -551,16 +551,17 @@ export component ClipboardPopupWindow inherits Window {
                                     y: 6px;
                                     width: 1px;
                                     height: 16px;
-                                    background: ThemeTokens.border-strong;
-                                    opacity: 0.72;
+                                    background: ThemeTokens.divider-line;
                                 }
                             }
 
                             WinIconButton {
                                 y: (parent.height - self.height) / 2;
-                                icon-source: root.narrow-mode ? LucideIcons.panel-left-open : LucideIcons.panel-left-close;
+                                icon-source: root.narrow-mode
+                                    ? (ThemeTokens.is-rtl ? LucideIcons.panel-left-open : LucideIcons.panel-right-open)
+                                    : (ThemeTokens.is-rtl ? LucideIcons.panel-left-close : LucideIcons.panel-right-close);
                                 active: !root.narrow-mode;
-                                tooltip-text: root.narrow-mode ? "展开右侧详情" : "收起右侧详情";
+                                tooltip-text: root.narrow-mode ? I18nStrings.tip-expand-detail-pane : I18nStrings.tip-collapse-detail-pane;
                                 hover-tooltip(t, tx, ty) => { root.tooltip-text = t; root.tooltip-x = tx; root.tooltip-y = ty; }
                                 clicked => { root.toggle-detail-pane(root.narrow-mode ? 940 : 400); }
                             }
@@ -705,7 +706,7 @@ export component ClipboardPopupWindow inherits Window {
                         y: parent.height - 1px;
                         width: 100%;
                         height: 1px;
-                        background: ThemeTokens.border-subtle;
+                        background: ThemeTokens.divider-line;
                     }
                 }
 
@@ -727,83 +728,167 @@ export component ClipboardPopupWindow inherits Window {
                     }
 
                     HorizontalLayout {
-                        padding-left: 14px;
-                        padding-right: 14px;
-                        spacing: 6px;
+                        property <bool> compact-bar: left-master-column.width < 520px;
+
+                        padding-left: self.compact-bar ? 10px : 14px;
+                        padding-right: self.compact-bar ? 10px : 14px;
+                        spacing: self.compact-bar ? 4px : 6px;
                         alignment: stretch;
 
-                        Flickable {
+                        Rectangle {
                             horizontal-stretch: 1;
                             height: parent.height;
-                            interactive: true;
-                            mouse-drag-pan-enabled: false;
-                            content-width: max(self.width, filter-pills-row.preferred-width);
+                            background: transparent;
+                            clip: true;
 
-                            // 关键修复：将可拖动抓手热区放在 Flickable 内部底层，
-                            // 彻底解决分类胶囊右侧至「队列」之间大片空白不显示抓手且无法拖窗的问题！
-                            WindowDragStrip {
-                                x: 0px;
-                                y: 0px;
-                                width: max(parent.width, filter-pills-row.preferred-width);
+                            filter-flick := Flickable {
+                                width: parent.width;
                                 height: parent.height;
-                                drag-enabled: !root.bounds-locked;
-                                is-maximized: root.is-maximized;
-                                drag-move-requested => { root.drag-move-requested(); }
-                                toggle-maximize => { root.toggle-maximize(); }
-                                grab-hover-changed(h, p) => { root.grab-hover-changed(h, p); }
+                                interactive: true;
+                                mouse-drag-pan-enabled: false;
+                                content-width: max(self.width, filter-pills-row.preferred-width);
+
+                                property <length> max-scroll-x: max(0px, self.content-width - self.width);
+                                property <bool> can-scroll-left: -self.content-x > 1px;
+                                property <bool> can-scroll-right: -self.content-x < self.max-scroll-x - 1px;
+
+                                // 关键修复：将可拖动抓手热区放在 Flickable 内部底层，
+                                // 彻底解决分类胶囊右侧至「队列」之间大片空白不显示抓手且无法拖窗的问题！
+                                WindowDragStrip {
+                                    x: 0px;
+                                    y: 0px;
+                                    width: max(parent.width, filter-pills-row.preferred-width);
+                                    height: parent.height;
+                                    drag-enabled: !root.bounds-locked;
+                                    is-maximized: root.is-maximized;
+                                    drag-move-requested => { root.drag-move-requested(); }
+                                    toggle-maximize => { root.toggle-maximize(); }
+                                    grab-hover-changed(h, p) => { root.grab-hover-changed(h, p); }
+                                }
+
+                                filter-pills-row := HorizontalLayout {
+                                    height: parent.height;
+                                    spacing: left-master-column.width < 520px ? 4px : 5px;
+                                    alignment: start;
+
+                                    FilterPill {
+                                        y: (parent.height - self.height) / 2;
+                                        compact: left-master-column.width < 520px;
+                                        label: I18nStrings.filter-all;
+                                        active: root.filter-kind == "all";
+                                        clicked => { root.select-filter("all"); }
+                                    }
+                                    FilterPill {
+                                        y: (parent.height - self.height) / 2;
+                                        compact: left-master-column.width < 520px;
+                                        label: I18nStrings.filter-pinned;
+                                        active: root.filter-kind == "pinned";
+                                        clicked => { root.select-filter("pinned"); }
+                                    }
+                                    FilterPill {
+                                        y: (parent.height - self.height) / 2;
+                                        compact: left-master-column.width < 520px;
+                                        label: I18nStrings.filter-text;
+                                        active: root.filter-kind == "text";
+                                        clicked => { root.select-filter("text"); }
+                                    }
+                                    FilterPill {
+                                        y: (parent.height - self.height) / 2;
+                                        compact: left-master-column.width < 520px;
+                                        label: I18nStrings.filter-image;
+                                        active: root.filter-kind == "image";
+                                        clicked => { root.select-filter("image"); }
+                                    }
+                                    FilterPill {
+                                        y: (parent.height - self.height) / 2;
+                                        compact: left-master-column.width < 520px;
+                                        label: I18nStrings.filter-files;
+                                        active: root.filter-kind == "files";
+                                        clicked => { root.select-filter("files"); }
+                                    }
+                                    FilterPill {
+                                        y: (parent.height - self.height) / 2;
+                                        compact: left-master-column.width < 520px;
+                                        label: I18nStrings.filter-color;
+                                        active: root.filter-kind == "color";
+                                        clicked => { root.select-filter("color"); }
+                                    }
+                                }
                             }
 
-                            filter-pills-row := HorizontalLayout {
-                                height: parent.height;
-                                spacing: 5px;
-                                alignment: start;
+                            if filter-flick.can-scroll-left : Rectangle {
+                                x: 0px;
+                                y: (parent.height - self.height) / 2;
+                                width: 20px;
+                                height: 24px;
+                                border-radius: 999px;
+                                background: fscroll-l-ta.has-hover ? ThemeTokens.glass-pill-hover-fill : ThemeTokens.menu-bg;
+                                border-width: 1px;
+                                border-color: ThemeTokens.divider-line;
+                                VectorIcon {
+                                    x: (parent.width - self.width) / 2;
+                                    y: (parent.height - self.height) / 2;
+                                    icon-source: LucideIcons.chevron-left;
+                                    icon-size: 13px;
+                                    icon-color: ThemeTokens.text-primary;
+                                }
+                                fscroll-l-ta := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => {
+                                        filter-flick.content-x = min(0px, filter-flick.content-x + 110px);
+                                    }
+                                }
+                            }
 
-                                FilterPill {
+                            if filter-flick.can-scroll-right : Rectangle {
+                                x: parent.width - self.width;
+                                y: (parent.height - self.height) / 2;
+                                width: 20px;
+                                height: 24px;
+                                border-radius: 999px;
+                                background: fscroll-r-ta.has-hover ? ThemeTokens.glass-pill-hover-fill : ThemeTokens.menu-bg;
+                                border-width: 1px;
+                                border-color: ThemeTokens.divider-line;
+                                VectorIcon {
+                                    x: (parent.width - self.width) / 2;
                                     y: (parent.height - self.height) / 2;
-                                    label: I18nStrings.filter-all;
-                                    active: root.filter-kind == "all";
-                                    clicked => { root.select-filter("all"); }
+                                    icon-source: LucideIcons.chevron-right;
+                                    icon-size: 13px;
+                                    icon-color: ThemeTokens.text-primary;
                                 }
-                                FilterPill {
-                                    y: (parent.height - self.height) / 2;
-                                    label: I18nStrings.filter-pinned;
-                                    active: root.filter-kind == "pinned";
-                                    clicked => { root.select-filter("pinned"); }
+                                fscroll-r-ta := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => {
+                                        filter-flick.content-x = max(-filter-flick.max-scroll-x, filter-flick.content-x - 110px);
+                                    }
                                 }
-                                FilterPill {
-                                    y: (parent.height - self.height) / 2;
-                                    label: I18nStrings.filter-text;
-                                    active: root.filter-kind == "text";
-                                    clicked => { root.select-filter("text"); }
-                                }
-                                FilterPill {
-                                    y: (parent.height - self.height) / 2;
-                                    label: I18nStrings.filter-image;
-                                    active: root.filter-kind == "image";
-                                    clicked => { root.select-filter("image"); }
-                                }
-                                FilterPill {
-                                    y: (parent.height - self.height) / 2;
-                                    label: I18nStrings.filter-files;
-                                    active: root.filter-kind == "files";
-                                    clicked => { root.select-filter("files"); }
-                                }
-                                FilterPill {
-                                    y: (parent.height - self.height) / 2;
-                                    label: I18nStrings.filter-color;
-                                    active: root.filter-kind == "color";
-                                    clicked => { root.select-filter("color"); }
-                                }
+                            }
+                        }
+
+                        // 1px 垂直分隔线：清晰区隔「分类筛选」与「模式/密度开关」
+                        Rectangle {
+                            width: 5px;
+                            height: 28px;
+                            y: (parent.height - self.height) / 2;
+                            background: transparent;
+
+                            Rectangle {
+                                x: 2px;
+                                y: 6px;
+                                width: 1px;
+                                height: 16px;
+                                background: ThemeTokens.divider-line;
                             }
                         }
 
                         HorizontalLayout {
                             horizontal-stretch: 0;
-                            spacing: 5px;
+                            spacing: left-master-column.width < 520px ? 4px : 5px;
                             alignment: end;
 
                             if root.show-hide-pinned-toggle : FilterPill {
                                 y: (parent.height - self.height) / 2;
+                                compact: left-master-column.width < 520px;
                                 label: root.hide-pinned-active ? I18nStrings.show-pinned-btn : I18nStrings.hide-pinned-btn;
                                 icon-source: root.hide-pinned-active ? LucideIcons.eye : LucideIcons.eye-off;
                                 active: root.hide-pinned-active;
@@ -812,16 +897,57 @@ export component ClipboardPopupWindow inherits Window {
                                 clicked => { root.toggle-hide-pinned(); }
                             }
 
-                            FilterPill {
+                            if left-master-column.width >= 520px || root.queue-recording : FilterPill {
                                 y: (parent.height - self.height) / 2;
+                                compact: left-master-column.width < 520px;
                                 label: root.queue-pill-label;
                                 icon-source: LucideIcons.circle-dot;
                                 active: root.queue-active && !root.queue-recording;
                                 recording: root.queue-recording;
+                                tooltip-text: I18nStrings.queue-btn;
+                                hover-tooltip(t, tx, ty) => { root.tooltip-text = t; root.tooltip-x = tx; root.tooltip-y = ty; }
                                 clicked => { root.toggle-queue-record(); }
                             }
 
-                            FilterPill {
+                            if left-master-column.width < 520px && !root.queue-recording : Rectangle {
+                                width: 28px;
+                                height: 28px;
+                                y: (parent.height - self.height) / 2;
+                                border-radius: 999px;
+                                background: root.queue-active
+                                    ? ThemeTokens.accent-pill-fill
+                                    : (queue-icon-ta.has-hover ? ThemeTokens.glass-pill-hover-fill : ThemeTokens.glass-pill-fill);
+                                border-width: 1px;
+                                border-color: root.queue-active
+                                    ? ThemeTokens.accent
+                                    : (queue-icon-ta.has-hover ? ThemeTokens.glass-specular : ThemeTokens.glass-rim);
+                                drop-shadow-blur: root.queue-active ? 10px : (queue-icon-ta.has-hover ? 8px : 3px);
+                                drop-shadow-offset-y: root.queue-active ? 2px : 1px;
+                                drop-shadow-color: root.queue-active ? ThemeTokens.accent-glow : ThemeTokens.scrim;
+
+                                VectorIcon {
+                                    x: (parent.width - self.width) / 2;
+                                    y: (parent.height - self.height) / 2;
+                                    icon-source: LucideIcons.circle-dot;
+                                    icon-size: 14px;
+                                    icon-color: root.queue-active ? ThemeTokens.text-on-accent : ThemeTokens.text-secondary;
+                                }
+
+                                queue-icon-ta := TouchArea {
+                                    mouse-cursor: pointer;
+                                    changed has-hover => {
+                                        root.tooltip-text = self.has-hover ? I18nStrings.queue-btn : "";
+                                        root.tooltip-x = self.absolute-position.x + self.width / 2;
+                                        root.tooltip-y = self.absolute-position.y + self.height + 6px;
+                                    }
+                                    clicked => {
+                                        root.tooltip-text = "";
+                                        root.toggle-queue-record();
+                                    }
+                                }
+                            }
+
+                            if left-master-column.width >= 520px : FilterPill {
                                 y: (parent.height - self.height) / 2;
                                 label: I18nStrings.multi-select-btn;
                                 icon-source: LucideIcons.list-checks;
@@ -829,6 +955,46 @@ export component ClipboardPopupWindow inherits Window {
                                 tooltip-text: I18nStrings.tip-multi-select;
                                 hover-tooltip(t, tx, ty) => { root.tooltip-text = t; root.tooltip-x = tx; root.tooltip-y = ty; }
                                 clicked => { root.toggle-multi-select(); }
+                            }
+
+                            if left-master-column.width < 520px : Rectangle {
+                                property <bool> multi-on: root.multi-select-mode || root.selected-count > 0;
+
+                                width: 28px;
+                                height: 28px;
+                                y: (parent.height - self.height) / 2;
+                                border-radius: 999px;
+                                background: self.multi-on
+                                    ? ThemeTokens.accent-pill-fill
+                                    : (multi-icon-ta.has-hover ? ThemeTokens.glass-pill-hover-fill : ThemeTokens.glass-pill-fill);
+                                border-width: 1px;
+                                border-color: self.multi-on
+                                    ? ThemeTokens.accent
+                                    : (multi-icon-ta.has-hover ? ThemeTokens.glass-specular : ThemeTokens.glass-rim);
+                                drop-shadow-blur: self.multi-on ? 10px : (multi-icon-ta.has-hover ? 8px : 3px);
+                                drop-shadow-offset-y: self.multi-on ? 2px : 1px;
+                                drop-shadow-color: self.multi-on ? ThemeTokens.accent-glow : ThemeTokens.scrim;
+
+                                VectorIcon {
+                                    x: (parent.width - self.width) / 2;
+                                    y: (parent.height - self.height) / 2;
+                                    icon-source: LucideIcons.list-checks;
+                                    icon-size: 14px;
+                                    icon-color: parent.multi-on ? ThemeTokens.text-on-accent : ThemeTokens.text-secondary;
+                                }
+
+                                multi-icon-ta := TouchArea {
+                                    mouse-cursor: pointer;
+                                    changed has-hover => {
+                                        root.tooltip-text = self.has-hover ? I18nStrings.tip-multi-select : "";
+                                        root.tooltip-x = self.absolute-position.x + self.width / 2;
+                                        root.tooltip-y = self.absolute-position.y + self.height + 6px;
+                                    }
+                                    clicked => {
+                                        root.tooltip-text = "";
+                                        root.toggle-multi-select();
+                                    }
+                                }
                             }
 
                             // 列表密度三档快速切换液态玻璃胶囊按钮（舒适卡片 -> 标准双行 -> 紧凑单行，0ms 即时切换）
@@ -1248,7 +1414,7 @@ export component ClipboardPopupWindow inherits Window {
                         y: parent.height - 1px;
                         width: 100%;
                         height: 1px;
-                        background: ThemeTokens.border-subtle;
+                        background: ThemeTokens.divider-line;
                     }
                 }
 
@@ -1474,7 +1640,7 @@ export component ClipboardPopupWindow inherits Window {
                         y: parent.height - 1px;
                         width: 100%;
                         height: 1px;
-                        background: ThemeTokens.border-subtle;
+                        background: ThemeTokens.divider-line;
                     }
                 }
 
@@ -1631,7 +1797,7 @@ export component ClipboardPopupWindow inherits Window {
                         y: 0px;
                         width: 100%;
                         height: 1px;
-                        background: ThemeTokens.border-subtle;
+                        background: ThemeTokens.divider-line;
                     }
 
                     if left-master-column.width >= 660px : HorizontalLayout {
@@ -1730,7 +1896,7 @@ export component ClipboardPopupWindow inherits Window {
                             text: I18nStrings.total-count-text;
                             font-size: 12px;
                             font-weight: 600;
-                            color: ThemeTokens.text-muted;
+                            color: ThemeTokens.text-secondary;
                             vertical-alignment: center;
                         }
                     }
@@ -1744,7 +1910,7 @@ export component ClipboardPopupWindow inherits Window {
                 y: 0px;
                 width: 1px;
                 height: 100%;
-                background: ThemeTokens.border-subtle;
+                background: ThemeTokens.divider-line;
             }
 
             // 通高右侧独立详情翼（从窗口顶部延伸至底部，展开时原左侧 400px 窗口丝毫不变）
