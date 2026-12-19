@@ -87,6 +87,7 @@
 #include "ui/NativeUiHost.h"
 #include "ui/DownloaderWindow.h"
 #include "ui/TaskManagerWindow.h"
+#include "core/taskmanager/TaskManagerSystemOps.h"
 #include "ui/IClipboardPopupHost.h"
 #include "ui/SlintClipboardWindow.h"
 #include "ui/FileLocksmithWindow.h"
@@ -107,6 +108,28 @@
 #include "core/remote/RemoteMasterEngine.h"
 #include "core/utils/OutOfProcessFileDialog.h"
 #include "core/utils/ActiveFolderDetector.h"
+
+static bool isTaskManagerModuleEnabled() {
+    auto& cfg = tools3000::core::ConfigManager::instance();
+    return cfg.has("/plugins/task_manager/enabled")
+        ? cfg.get<bool>("/plugins/task_manager/enabled", true)
+        : cfg.get<bool>("/taskManager/enabled", true);
+}
+
+static void restoreAndLaunchNativeTaskManager() {
+    auto& sysOps = tools3000::core::TaskManagerSystemOps::instance();
+    if (sysOps.isSystemTaskManagerReplaced()) {
+        std::string err;
+        if (!sysOps.setReplaceSystemTaskManager(false, err)) {
+            LOG_WARN("TaskManager IFEO restore failed while module disabled: {}", err);
+            return;
+        }
+    }
+    wchar_t sysDir[MAX_PATH] = {};
+    if (GetSystemDirectoryW(sysDir, MAX_PATH) == 0) return;
+    const std::wstring taskMgrPath = std::wstring(sysDir) + L"\\taskmgr.exe";
+    ShellExecuteW(nullptr, L"open", taskMgrPath.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+}
 
 // ── 常量 ─────────────────────────────────────────────────────────────────────
 static constexpr const wchar_t* WINDOW_CLASS_NAME = L"Tools3000_MessageWindow";
@@ -1818,12 +1841,14 @@ void initializeSubsystems(HWND hwnd, bool preloadSettings) {
         {
             auto syncTaskManagerHotkey = []() {
                 auto& cfg = tools3000::core::ConfigManager::instance();
-                const bool enabled = cfg.has("/plugins/task_manager/enabled")
-                    ? cfg.get<bool>("/plugins/task_manager/enabled", true)
-                    : cfg.get<bool>("/taskManager/enabled", true);
+                const bool enabled = isTaskManagerModuleEnabled();
                 const std::string hotkeyStr = cfg.get<std::string>("/taskManager/hotkey", "Ctrl+Alt+Esc");
                 auto& hm = tools3000::core::HotkeyManager::instance();
                 hm.setHotkeyFeatureEnabled("Toggle Task Manager", enabled);
+                if (!enabled) {
+                    hm.setHotkeyArmed("Toggle Task Manager", false);
+                    return;
+                }
                 if (hotkeyStr.empty()) {
                     hm.clearHotkey("Toggle Task Manager");
                     hm.setHotkeyArmed("Toggle Task Manager", false);
@@ -1831,7 +1856,7 @@ void initializeSubsystems(HWND hwnd, bool preloadSettings) {
                     const auto conflict = hm.checkConflict(*parsed, "Toggle Task Manager");
                     if (!conflict.hasConflict) {
                         hm.rebindHotkey("Toggle Task Manager", *parsed);
-                        hm.setHotkeyArmed("Toggle Task Manager", enabled);
+                        hm.setHotkeyArmed("Toggle Task Manager", true);
                     } else {
                         hm.setHotkeyArmed("Toggle Task Manager", false);
                     }
@@ -1839,9 +1864,7 @@ void initializeSubsystems(HWND hwnd, bool preloadSettings) {
             };
 
             auto& cfg = tools3000::core::ConfigManager::instance();
-            const bool tmEnabled = cfg.has("/plugins/task_manager/enabled")
-                ? cfg.get<bool>("/plugins/task_manager/enabled", true)
-                : cfg.get<bool>("/taskManager/enabled", true);
+            const bool tmEnabled = isTaskManagerModuleEnabled();
             const std::string tmHotkeyStr = cfg.get<std::string>("/taskManager/hotkey", "Ctrl+Alt+Esc");
             tools3000::core::HotkeyDef initialTmDef{};
             if (!tmHotkeyStr.empty()) {
@@ -1857,11 +1880,7 @@ void initializeSubsystems(HWND hwnd, bool preloadSettings) {
             auto& hm = tools3000::core::HotkeyManager::instance();
             hm.setHotkeyFeatureEnabled("Toggle Task Manager", tmEnabled);
             hm.registerHotkey("Toggle Task Manager", initialTmDef, []() {
-                auto& c = tools3000::core::ConfigManager::instance();
-                const bool enabled = c.has("/plugins/task_manager/enabled")
-                    ? c.get<bool>("/plugins/task_manager/enabled", true)
-                    : c.get<bool>("/taskManager/enabled", true);
-                if (!enabled) return;
+                if (!isTaskManagerModuleEnabled()) return;
                 tools3000::core::MainThreadDispatcher::instance().post([]() {
                     tools3000::ui::TaskManagerWindow::instance().toggle(GetModuleHandleW(nullptr));
                 });
@@ -4430,7 +4449,11 @@ void initializeSubsystems(HWND hwnd, bool preloadSettings) {
         tools3000::ui::SearchWindow::instance().show(GetModuleHandleW(nullptr));
     }
     if (hasCommandLineFlag(L"--task-manager")) {
-        tools3000::ui::TaskManagerWindow::instance().show(GetModuleHandleW(nullptr));
+        if (isTaskManagerModuleEnabled()) {
+            tools3000::ui::TaskManagerWindow::instance().show(GetModuleHandleW(nullptr));
+        } else {
+            restoreAndLaunchNativeTaskManager();
+        }
     }
 
     // 9. 更新检查与升级后离线更新日志（What's New）状态初始化：
@@ -4815,7 +4838,11 @@ LRESULT CALLBACK MessageWindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
     static UINT msgShowTaskMgrBroadcast = RegisterWindowMessageW(L"Tools3000_ShowTaskManager_Broadcast");
     if (msg == msgShowTaskMgrBroadcast || msg == WM_TOOLS3000_SHOW_TASK_MANAGER) {
         tools3000::tray::TrayIcon::instance().ensureCreated(hwnd);
-        tools3000::ui::TaskManagerWindow::instance().show(GetModuleHandleW(nullptr));
+        if (isTaskManagerModuleEnabled()) {
+            tools3000::ui::TaskManagerWindow::instance().show(GetModuleHandleW(nullptr));
+        } else {
+            restoreAndLaunchNativeTaskManager();
+        }
         return 0;
     }
 
