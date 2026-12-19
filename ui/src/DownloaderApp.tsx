@@ -167,11 +167,20 @@ export const DownloaderApp: FC = () => {
   const resolveCategoryLabel = useCallback(
     (categoryId?: string, categoryName?: string) => {
       if (!categoryId) return categoryName || '';
-      const builtinIds = ['compressed', 'documents', 'music', 'programs', 'video'];
-      if (builtinIds.includes(categoryId)) {
-        return t(`downloader.category_${categoryId}` as any, categoryName || categoryId);
+      switch (categoryId) {
+        case 'compressed':
+          return t('downloader.category_compressed', categoryName || categoryId);
+        case 'documents':
+          return t('downloader.category_documents', categoryName || categoryId);
+        case 'music':
+          return t('downloader.category_music', categoryName || categoryId);
+        case 'programs':
+          return t('downloader.category_programs', categoryName || categoryId);
+        case 'video':
+          return t('downloader.category_video', categoryName || categoryId);
+        default:
+          return categoryName || categoryId;
       }
-      return categoryName || categoryId;
     },
     [t],
   );
