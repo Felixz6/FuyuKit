@@ -595,6 +595,55 @@ target_include_directories(Plugin_Downloader PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(Plugin_Downloader PRIVATE Tools3000Core nlohmann_json::nlohmann_json spdlog::spdlog shell32 user32)
 set_target_properties(Plugin_Downloader PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugins")
 
+# ── 3.9. TaskbarTap + Plugin_Taskbar (FuyuKit 任务栏美化：Win11 ExplorerTAP / Win10 SWCA) ──
+set(TASKBAR_TAP_SRC_DIR "${CMAKE_SOURCE_DIR}/third_party/translucenttb-core/ExplorerTAP")
+
+add_library(TaskbarTap SHARED
+    "${TASKBAR_TAP_SRC_DIR}/api.cpp"
+    "${TASKBAR_TAP_SRC_DIR}/dllmain.cpp"
+    "${TASKBAR_TAP_SRC_DIR}/module.cpp"
+    "${TASKBAR_TAP_SRC_DIR}/tapsite.cpp"
+    "${TASKBAR_TAP_SRC_DIR}/taskbarappearanceservice.cpp"
+    "${TASKBAR_TAP_SRC_DIR}/visualtreewatcher.cpp"
+    "${TASKBAR_TAP_SRC_DIR}/XamlBlurBrush.cpp"
+    "${TASKBAR_TAP_SRC_DIR}/effects/CompositeEffect.cpp"
+    "${TASKBAR_TAP_SRC_DIR}/effects/FloodEffect.cpp"
+    "${TASKBAR_TAP_SRC_DIR}/effects/GaussianBlurEffect.cpp"
+    "${TASKBAR_TAP_SRC_DIR}/TaskbarTap.def"
+)
+tools3000_add_version_resource(TaskbarTap "FuyuKit Taskbar Appearance Provider (GPL-3.0, TranslucentTB ExplorerTAP)" "TaskbarTap.dll" VFT_DLL)
+target_include_directories(TaskbarTap PRIVATE "${TASKBAR_TAP_SRC_DIR}")
+target_compile_definitions(TaskbarTap PRIVATE
+    EXPLORERTAP_EXPORTS
+    WINRT_NO_MODULE_LOCK
+)
+if(MSVC)
+    target_compile_options(TaskbarTap PRIVATE /EHsc /await:strict)
+endif()
+target_link_libraries(TaskbarTap PRIVATE
+    advapi32 comctl32 dxguid gdi32 ole32 oleaut32 runtimeobject user32
+)
+set_target_properties(TaskbarTap PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugins"
+    MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>"
+)
+
+add_library(Plugin_Taskbar SHARED
+    src/taskbar/TaskbarConfig.cpp
+    src/taskbar/TaskbarController.cpp
+    src/taskbar/PluginEntry.cpp
+)
+add_dependencies(Plugin_Taskbar TaskbarTap)
+tools3000_add_version_resource(Plugin_Taskbar "FuyuKit Taskbar Beautifier Plugin" "Plugin_Taskbar.dll" VFT_DLL)
+tools3000_add_plugin_manifest(Plugin_Taskbar)
+target_compile_definitions(Plugin_Taskbar PRIVATE PLUGIN_EXPORTS)
+target_include_directories(Plugin_Taskbar PRIVATE ${CMAKE_SOURCE_DIR}/src "${TASKBAR_TAP_SRC_DIR}")
+target_link_libraries(Plugin_Taskbar PRIVATE
+    Tools3000Core nlohmann_json::nlohmann_json spdlog::spdlog
+    dwmapi user32 ole32 oleaut32 powrprof
+)
+set_target_properties(Plugin_Taskbar PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugins")
+
 # ── 4. Tools3000 Host (可执行文件) ─────────────────────────────────────────────
 set(HOST_OTHER_SOURCES
     src/main.cpp
@@ -623,7 +672,7 @@ target_link_libraries(Tools3000 PRIVATE "${RUST_CLIPBOARD_LIB}" "${RUST_KBD_REMA
 # A runnable host build must contain the same validated plugin bundle that the
 # installer ships. Depending on every plugin also prevents stale DLLs from a
 # previous build being paired with missing or outdated manifests.
-add_dependencies(Tools3000 Plugin_Gesture Plugin_Capture Plugin_Keycast Plugin_Search Plugin_DialogEnhancer Plugin_Downloader)
+add_dependencies(Tools3000 Plugin_Gesture Plugin_Capture Plugin_Keycast Plugin_Search Plugin_DialogEnhancer Plugin_Downloader Plugin_Taskbar TaskbarTap)
 
 add_custom_command(TARGET Tools3000 POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:Tools3000>/plugins"
@@ -651,6 +700,12 @@ add_custom_command(TARGET Tools3000 POST_BUILD
         "$<TARGET_FILE:Plugin_Downloader>" "$<TARGET_FILE_DIR:Tools3000>/plugins/$<TARGET_FILE_NAME:Plugin_Downloader>"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "$<TARGET_FILE_DIR:Plugin_Downloader>/Plugin_Downloader.plugin.json" "$<TARGET_FILE_DIR:Tools3000>/plugins/Plugin_Downloader.plugin.json"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "$<TARGET_FILE:Plugin_Taskbar>" "$<TARGET_FILE_DIR:Tools3000>/plugins/$<TARGET_FILE_NAME:Plugin_Taskbar>"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "$<TARGET_FILE_DIR:Plugin_Taskbar>/Plugin_Taskbar.plugin.json" "$<TARGET_FILE_DIR:Tools3000>/plugins/Plugin_Taskbar.plugin.json"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "$<TARGET_FILE:TaskbarTap>" "$<TARGET_FILE_DIR:Tools3000>/plugins/$<TARGET_FILE_NAME:TaskbarTap>"
     COMMAND powershell -NoProfile -ExecutionPolicy Bypass -File "${CMAKE_SOURCE_DIR}/scripts/sync-delayed-dlls.ps1"
         -TargetDir "$<TARGET_FILE_DIR:Tools3000>"
         -SearchDirs "${CMAKE_SOURCE_DIR}/vcpkg_installed/${VCPKG_TARGET_TRIPLET}/$<$<CONFIG:Debug>:debug/>bin;${CMAKE_BINARY_DIR}/vcpkg_installed/${VCPKG_TARGET_TRIPLET}/$<$<CONFIG:Debug>:debug/>bin;$<TARGET_FILE_DIR:Plugin_Capture>"
@@ -1005,6 +1060,21 @@ if(BUILD_TESTING)
         TEST_SOURCES tests/unit/test_live_ocr.inc
         FALLBACK_DIRS src/ocr src/capture
         FIXTURE_DIRS tests/fixtures/ocr
+    )
+
+    # 8. Taskbar Beautifier (pure cpu-parallel config/manifest unit suite)
+    tools3000_add_unit_test_suite(
+        DOMAIN taskbar
+        TARGET Tools3000Tests_Taskbar
+        TIER fast
+        RESOURCE_POOL cpu-parallel
+        SOURCES
+            tests/unit/test_taskbar_config.cpp
+            src/taskbar/TaskbarConfig.cpp
+        CMAKE_DEPS Plugin_Taskbar TaskbarTap
+        OWNED_DIRS src/taskbar
+        TEST_SOURCES tests/unit/test_taskbar_config.cpp
+        FALLBACK_DIRS src/taskbar
     )
 
     # 聚合元目标 Tools3000Tests：保持 cmake --build build --target Tools3000Tests 100% 向后兼容

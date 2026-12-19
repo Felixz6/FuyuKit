@@ -12,6 +12,7 @@ describe('Builtin Plugin SSOT & Hotkey Exclusion Normalization', () => {
     expect(normalizeBuiltinPluginId('windowmanager')).toBe('window_manager');
     expect(normalizeBuiltinPluginId('keyboardremapper')).toBe('keyboard_remapper');
     expect(isBuiltinPluginId('search')).toBe(true);
+    expect(isBuiltinPluginId('taskbar')).toBe(true);
     expect(isBuiltinPluginId('spotlight')).toBe(true);
     expect(isBuiltinPluginId('capture')).toBe(true);
     expect(isBuiltinPluginId('third_party_demo_ext')).toBe(false);
