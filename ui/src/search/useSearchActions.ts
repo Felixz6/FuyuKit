@@ -431,7 +431,7 @@ export function useSearchActions({
       link.setAttribute('href', url);
       const nowStr = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
       const queryTag = query.trim() ? `_${query.trim().slice(0, 20).replace(/[/\\:*?"<>|]/g, '_')}` : '';
-      link.setAttribute('download', `Tools3000_Search_Export${queryTag}_${nowStr}.csv`);
+      link.setAttribute('download', `FuyuKit_Search_Export${queryTag}_${nowStr}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

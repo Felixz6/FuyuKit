@@ -521,7 +521,7 @@ impl ViewerStrings {
 
 // ─── 1. 简体中文 (zh-CN) ───────────────────────────────────────────────────────
 pub const STRINGS_ZH_CN: ViewerStrings = ViewerStrings {
-    open_dialog_title: "选择要浏览的图片 - Tools3000 Picasa Viewer",
+    open_dialog_title: "选择要浏览的图片 - FuyuKit Picasa Viewer",
     open_filter_images: "所有支持的图片 (JPG/PNG/WebP/GIF/BMP/ICO/TIFF/SVG/TGA/QOI/AVIF/HEIC/RAW)",
     open_filter_all: "所有文件",
     no_viewable_images: "目标路径不存在可浏览的图像文件",
@@ -630,7 +630,7 @@ pub const STRINGS_ZH_CN: ViewerStrings = ViewerStrings {
     menu_delete_recycle: "移入回收站\tDel",
     menu_close: "关闭\tEsc",
 
-    assoc_dlg_title: "设为默认图片查看器与文件关联 - Tools3000 Picasa Viewer",
+    assoc_dlg_title: "设为默认图片查看器与文件关联 - FuyuKit Picasa Viewer",
     assoc_dlg_subtitle: "勾选希望用本软件打开的图片格式。关联生效后，文件夹中的图片文件图标将变为经典的 Picasa 拍立得相纸图标：",
     assoc_scope_badge: "Rust 复刻 · 仅看图（非原版全功能）",
     assoc_icon_caption: "关联后图片文件图标",
@@ -691,7 +691,7 @@ pub const STRINGS_ZH_CN: ViewerStrings = ViewerStrings {
     toast_pinned_to_screen: "已将当前图片贴图到屏幕",
     toast_tools3000_missing: "未找到同目录 FuyuKit.exe",
     toast_default_window_mode_prefix: "默认启动模式: ",
-    toast_opening_settings: "正在打开 Tools3000 看图设置...",
+    toast_opening_settings: "正在打开 FuyuKit 看图设置...",
     tip_panorama_enter: "360° 全景沉浸模式 (3)",
     tip_panorama_exit: "退出 360° 全景模式 (3)",
     tip_panorama_compass: "单击重置全景视角 (0 / R)",
@@ -706,7 +706,7 @@ pub const STRINGS_ZH_CN: ViewerStrings = ViewerStrings {
 
 // ─── 2. 繁體中文 (zh-TW) ───────────────────────────────────────────────────────
 pub const STRINGS_ZH_TW: ViewerStrings = ViewerStrings {
-    open_dialog_title: "選擇要瀏覽的圖片 - Tools3000 Picasa Viewer",
+    open_dialog_title: "選擇要瀏覽的圖片 - FuyuKit Picasa Viewer",
     open_filter_images: "所有支援的圖片 (JPG/PNG/WebP/GIF/BMP/ICO/TIFF/SVG/TGA/QOI/AVIF/HEIC/RAW)",
     open_filter_all: "所有檔案",
     no_viewable_images: "目標路徑不存在可瀏覽的影像檔案",
@@ -815,7 +815,7 @@ pub const STRINGS_ZH_TW: ViewerStrings = ViewerStrings {
     menu_delete_recycle: "移至資源回收筒\tDel",
     menu_close: "關閉\tEsc",
 
-    assoc_dlg_title: "設為預設圖片檢視器與檔案關聯 - Tools3000 Picasa Viewer",
+    assoc_dlg_title: "設為預設圖片檢視器與檔案關聯 - FuyuKit Picasa Viewer",
     assoc_dlg_subtitle: "勾選希望由本軟體開啟的圖片格式。關聯生效後，資料夾中的圖片檔案圖示將變為經典的 Picasa 拍立得相紙圖示：",
     assoc_scope_badge: "Rust 復刻 · 僅看圖（非原版全功能）",
     assoc_icon_caption: "關聯後圖片檔案圖示",
@@ -876,7 +876,7 @@ pub const STRINGS_ZH_TW: ViewerStrings = ViewerStrings {
     toast_pinned_to_screen: "已將目前圖片貼圖到螢幕",
     toast_tools3000_missing: "找不到同目錄 FuyuKit.exe",
     toast_default_window_mode_prefix: "預設啟動模式: ",
-    toast_opening_settings: "正在開啟 Tools3000 看圖設定...",
+    toast_opening_settings: "正在開啟 FuyuKit 看圖設定...",
     tip_panorama_enter: "360° 全景沉浸模式 (3)",
     tip_panorama_exit: "離開 360° 全景模式 (3)",
     tip_panorama_compass: "按一下重設全景視角 (0 / R)",
@@ -891,11 +891,11 @@ pub const STRINGS_ZH_TW: ViewerStrings = ViewerStrings {
 
 // ─── 3. English (en-US) ────────────────────────────────────────────────────────
 pub const STRINGS_EN_US: ViewerStrings = ViewerStrings {
-    open_dialog_title: "Select Image - Tools3000 Picasa Viewer",
+    open_dialog_title: "Select Image - FuyuKit Picasa Viewer",
     open_filter_images: "All Supported Images (JPG/PNG/WebP/GIF/BMP/ICO/TIFF/SVG/TGA/QOI/AVIF/HEIC/RAW)",
     open_filter_all: "All Files",
     no_viewable_images: "No viewable image files found at target path",
-    reg_ok_body: "Registered in Open With for the current user.\nYou can set Tools3000 Picasa Viewer as default in Windows Default Apps.",
+    reg_ok_body: "Registered in Open With for the current user.\nYou can set FuyuKit Picasa Viewer as default in Windows Default Apps.",
     reg_fail_title: "Registration Failed",
     unreg_ok_body: "Removed user image file associations.",
     unreg_fail_title: "Unregister Failed",
@@ -1000,7 +1000,7 @@ pub const STRINGS_EN_US: ViewerStrings = ViewerStrings {
     menu_delete_recycle: "Move to Recycle Bin\tDel",
     menu_close: "Close\tEsc",
 
-    assoc_dlg_title: "Default Image Viewer & File Associations - Tools3000 Picasa Viewer",
+    assoc_dlg_title: "Default Image Viewer & File Associations - FuyuKit Picasa Viewer",
     assoc_dlg_subtitle: "Select the image formats to open with this viewer. Associated files in Explorer will display the classic Picasa Polaroid photo icon:",
     assoc_scope_badge: "Rust Recreation · Viewer Only",
     assoc_icon_caption: "Associated File Icon",
@@ -1061,7 +1061,7 @@ pub const STRINGS_EN_US: ViewerStrings = ViewerStrings {
     toast_pinned_to_screen: "Image pinned to screen",
     toast_tools3000_missing: "FuyuKit.exe was not found in the viewer folder",
     toast_default_window_mode_prefix: "Default startup mode: ",
-    toast_opening_settings: "Opening Tools3000 Viewer Settings...",
+    toast_opening_settings: "Opening FuyuKit Viewer Settings...",
     tip_panorama_enter: "360° Panorama Mode (3)",
     tip_panorama_exit: "Exit 360° Panorama Mode (3)",
     tip_panorama_compass: "Click to reset panorama view (0 / R)",
@@ -1076,7 +1076,7 @@ pub const STRINGS_EN_US: ViewerStrings = ViewerStrings {
 
 // ─── 4. 日本語 (ja-JP) ─────────────────────────────────────────────────────────
 pub const STRINGS_JA_JP: ViewerStrings = ViewerStrings {
-    open_dialog_title: "画像を選択 - Tools3000 Picasa Viewer",
+    open_dialog_title: "画像を選択 - FuyuKit Picasa Viewer",
     open_filter_images: "対応しているすべての画像 (JPG/PNG/WebP/GIF/BMP/ICO/TIFF/SVG/TGA/QOI/AVIF/HEIC/RAW)",
     open_filter_all: "すべてのファイル",
     no_viewable_images: "表示可能な画像ファイルが見つかりません",
@@ -1185,7 +1185,7 @@ pub const STRINGS_JA_JP: ViewerStrings = ViewerStrings {
     menu_delete_recycle: "ごみ箱へ移動\tDel",
     menu_close: "閉じる\tEsc",
 
-    assoc_dlg_title: "既定の画像ビューアーとファイルの関連付け - Tools3000 Picasa Viewer",
+    assoc_dlg_title: "既定の画像ビューアーとファイルの関連付け - FuyuKit Picasa Viewer",
     assoc_dlg_subtitle: "このビューアーで開く画像形式を選択してください。関連付け後、エクスプローラーの画像アイコンが定番の Picasa ポラロイドアイコンに変わります：",
     assoc_scope_badge: "Rust 再現・軽量ビューアー専用",
     assoc_icon_caption: "関連付け後の画像アイコン",
@@ -1246,7 +1246,7 @@ pub const STRINGS_JA_JP: ViewerStrings = ViewerStrings {
     toast_pinned_to_screen: "画像を画面にピン留めしました",
     toast_tools3000_missing: "同じフォルダに FuyuKit.exe が見つかりません",
     toast_default_window_mode_prefix: "既定の起動モード: ",
-    toast_opening_settings: "Tools3000 ビューアー設定を開いています...",
+    toast_opening_settings: "FuyuKit ビューアー設定を開いています...",
     tip_panorama_enter: "360° パノラマモード (3)",
     tip_panorama_exit: "360° パノラマモードを終了 (3)",
     tip_panorama_compass: "クリックで視点をリセット (0 / R)",
@@ -1261,7 +1261,7 @@ pub const STRINGS_JA_JP: ViewerStrings = ViewerStrings {
 
 // ─── 5. 한국어 (ko-KR) ─────────────────────────────────────────────────────────
 pub const STRINGS_KO_KR: ViewerStrings = ViewerStrings {
-    open_dialog_title: "볼 이미지 선택 - Tools3000 Picasa Viewer",
+    open_dialog_title: "볼 이미지 선택 - FuyuKit Picasa Viewer",
     open_filter_images: "지원되는 모든 이미지 (JPG/PNG/WebP/GIF/BMP/ICO/TIFF/SVG/TGA/QOI/AVIF/HEIC/RAW)",
     open_filter_all: "모든 파일",
     no_viewable_images: "대상 경로에 표시할 수 있는 이미지 파일이 없습니다",
@@ -1370,7 +1370,7 @@ pub const STRINGS_KO_KR: ViewerStrings = ViewerStrings {
     menu_delete_recycle: "휴지통으로 이동\tDel",
     menu_close: "닫기\tEsc",
 
-    assoc_dlg_title: "기본 이미지 뷰어 및 파일 연결 설정 - Tools3000 Picasa Viewer",
+    assoc_dlg_title: "기본 이미지 뷰어 및 파일 연결 설정 - FuyuKit Picasa Viewer",
     assoc_dlg_subtitle: "이 뷰어로 열 이미지 형식을 선택하세요. 연결이 적용되면 탐색기의 이미지 아이콘이 클래식 Picasa 폴라로이드 사진 아이콘으로 변경됩니다:",
     assoc_scope_badge: "Rust 재구현 · 경량 뷰어 전용",
     assoc_icon_caption: "연결된 이미지 파일 아이콘",
@@ -1431,7 +1431,7 @@ pub const STRINGS_KO_KR: ViewerStrings = ViewerStrings {
     toast_pinned_to_screen: "현재 이미지를 화면에 고정했습니다",
     toast_tools3000_missing: "같은 폴더에서 FuyuKit.exe를 찾을 수 없습니다",
     toast_default_window_mode_prefix: "기본 시작 모드: ",
-    toast_opening_settings: "Tools3000 뷰어 설정을 여는 중...",
+    toast_opening_settings: "FuyuKit 뷰어 설정을 여는 중...",
     tip_panorama_enter: "360° 파노라마 모드 (3)",
     tip_panorama_exit: "360° 파노라마 모드 종료 (3)",
     tip_panorama_compass: "클릭하여 파노라마 시점 초기화 (0 / R)",
@@ -1446,7 +1446,7 @@ pub const STRINGS_KO_KR: ViewerStrings = ViewerStrings {
 
 // ─── 6. Русский (ru-RU) ────────────────────────────────────────────────────────
 pub const STRINGS_RU_RU: ViewerStrings = ViewerStrings {
-    open_dialog_title: "Выберите изображение - Tools3000 Picasa Viewer",
+    open_dialog_title: "Выберите изображение - FuyuKit Picasa Viewer",
     open_filter_images: "Все поддерживаемые изображения (JPG/PNG/WebP/GIF/BMP/ICO/TIFF/SVG/TGA/QOI/AVIF/HEIC/RAW)",
     open_filter_all: "Все файлы",
     no_viewable_images: "В указанном пути нет поддерживаемых изображений",
@@ -1555,7 +1555,7 @@ pub const STRINGS_RU_RU: ViewerStrings = ViewerStrings {
     menu_delete_recycle: "Удалить в Корзину\tDel",
     menu_close: "Закрыть\tEsc",
 
-    assoc_dlg_title: "Просмотрщик по умолчанию и ассоциации файлов - Tools3000 Picasa Viewer",
+    assoc_dlg_title: "Просмотрщик по умолчанию и ассоциации файлов - FuyuKit Picasa Viewer",
     assoc_dlg_subtitle: "Выберите форматы изображений для открытия в этой программе. После применения файлы получат классический значок фотографии Picasa:",
     assoc_scope_badge: "На Rust · Только просмотрщик",
     assoc_icon_caption: "Значок связанных файлов",
@@ -1616,7 +1616,7 @@ pub const STRINGS_RU_RU: ViewerStrings = ViewerStrings {
     toast_pinned_to_screen: "Изображение закреплено на экране",
     toast_tools3000_missing: "FuyuKit.exe не найден в папке просмотрщика",
     toast_default_window_mode_prefix: "Режим запуска: ",
-    toast_opening_settings: "Открытие настроек Tools3000...",
+    toast_opening_settings: "Открытие настроек FuyuKit...",
     tip_panorama_enter: "Режим панорамы 360° (3)",
     tip_panorama_exit: "Выйти из режима панорамы 360° (3)",
     tip_panorama_compass: "Нажмите для сброса обзора (0 / R)",
@@ -1631,7 +1631,7 @@ pub const STRINGS_RU_RU: ViewerStrings = ViewerStrings {
 
 // ─── 7. Português - Brasil (pt-BR) ─────────────────────────────────────────────
 pub const STRINGS_PT_BR: ViewerStrings = ViewerStrings {
-    open_dialog_title: "Selecionar imagem - Tools3000 Picasa Viewer",
+    open_dialog_title: "Selecionar imagem - FuyuKit Picasa Viewer",
     open_filter_images: "Todas as imagens suportadas (JPG/PNG/WebP/GIF/BMP/ICO/TIFF/SVG/TGA/QOI/AVIF/HEIC/RAW)",
     open_filter_all: "Todos os arquivos",
     no_viewable_images: "Nenhum arquivo de imagem encontrado no caminho",
@@ -1740,7 +1740,7 @@ pub const STRINGS_PT_BR: ViewerStrings = ViewerStrings {
     menu_delete_recycle: "Mover para a Lixeira\tDel",
     menu_close: "Fechar\tEsc",
 
-    assoc_dlg_title: "Visualizador padrão e associações de arquivos - Tools3000 Picasa Viewer",
+    assoc_dlg_title: "Visualizador padrão e associações de arquivos - FuyuKit Picasa Viewer",
     assoc_dlg_subtitle: "Selecione os formatos de imagem para abrir neste visualizador. Os arquivos exibirão o clássico ícone Polaroid do Picasa:",
     assoc_scope_badge: "Recriação Rust · Apenas Visualizador",
     assoc_icon_caption: "Ícone de arquivo associado",
@@ -1801,7 +1801,7 @@ pub const STRINGS_PT_BR: ViewerStrings = ViewerStrings {
     toast_pinned_to_screen: "Imagem fixada na tela",
     toast_tools3000_missing: "FuyuKit.exe não encontrado na pasta do visualizador",
     toast_default_window_mode_prefix: "Modo de inicialização: ",
-    toast_opening_settings: "Abrindo configurações do Tools3000...",
+    toast_opening_settings: "Abrindo configurações do FuyuKit...",
     tip_panorama_enter: "Modo Panorama 360° (3)",
     tip_panorama_exit: "Sair do Modo Panorama 360° (3)",
     tip_panorama_compass: "Clique para centralizar a vista (0 / R)",
@@ -1816,7 +1816,7 @@ pub const STRINGS_PT_BR: ViewerStrings = ViewerStrings {
 
 // ─── 8. Español (es-ES) ────────────────────────────────────────────────────────
 pub const STRINGS_ES_ES: ViewerStrings = ViewerStrings {
-    open_dialog_title: "Seleccionar imagen - Tools3000 Picasa Viewer",
+    open_dialog_title: "Seleccionar imagen - FuyuKit Picasa Viewer",
     open_filter_images: "Todas las imágenes compatibles (JPG/PNG/WebP/GIF/BMP/ICO/TIFF/SVG/TGA/QOI/AVIF/HEIC/RAW)",
     open_filter_all: "Todos los archivos",
     no_viewable_images: "No se encontraron archivos de imagen en la ruta",
@@ -1925,7 +1925,7 @@ pub const STRINGS_ES_ES: ViewerStrings = ViewerStrings {
     menu_delete_recycle: "Mover a la papelera\tDel",
     menu_close: "Cerrar\tEsc",
 
-    assoc_dlg_title: "Visor predeterminado y asociación de archivos - Tools3000 Picasa Viewer",
+    assoc_dlg_title: "Visor predeterminado y asociación de archivos - FuyuKit Picasa Viewer",
     assoc_dlg_subtitle: "Seleccione los formatos de imagen que abrirá este visor. Los archivos mostrarán el clásico icono Polaroid de Picasa:",
     assoc_scope_badge: "Recreación Rust · Solo Visor",
     assoc_icon_caption: "Icono de archivo asociado",
@@ -1986,7 +1986,7 @@ pub const STRINGS_ES_ES: ViewerStrings = ViewerStrings {
     toast_pinned_to_screen: "Imagen fijada en pantalla",
     toast_tools3000_missing: "No se encontró FuyuKit.exe en la carpeta del visor",
     toast_default_window_mode_prefix: "Modo de inicio: ",
-    toast_opening_settings: "Abriendo configuración de Tools3000...",
+    toast_opening_settings: "Abriendo configuración de FuyuKit...",
     tip_panorama_enter: "Modo panorámico 360° (3)",
     tip_panorama_exit: "Salir del modo panorámico 360° (3)",
     tip_panorama_compass: "Haz clic para centrar la vista (0 / R)",
@@ -2001,11 +2001,11 @@ pub const STRINGS_ES_ES: ViewerStrings = ViewerStrings {
 
 // ─── 9. Deutsch (de-DE) ────────────────────────────────────────────────────────
 pub const STRINGS_DE_DE: ViewerStrings = ViewerStrings {
-    open_dialog_title: "Bild auswählen - Tools3000 Picasa Viewer",
+    open_dialog_title: "Bild auswählen - FuyuKit Picasa Viewer",
     open_filter_images: "Alle unterstützten Bilder (JPG/PNG/WebP/GIF/BMP/ICO/TIFF/SVG/TGA/QOI/AVIF/HEIC/RAW)",
     open_filter_all: "Alle Dateien",
     no_viewable_images: "Keine anzeigbaren Bilddateien im Zielpfad gefunden",
-    reg_ok_body: "Für den aktuellen Benutzer unter „Öffnen mit“ registriert.\nSie können Tools3000 Picasa Viewer in den Windows-Standard-Apps als Standard festlegen.",
+    reg_ok_body: "Für den aktuellen Benutzer unter „Öffnen mit“ registriert.\nSie können FuyuKit Picasa Viewer in den Windows-Standard-Apps als Standard festlegen.",
     reg_fail_title: "Registrierung fehlgeschlagen",
     unreg_ok_body: "Bilddateizuordnungen für den aktuellen Benutzer wurden entfernt.",
     unreg_fail_title: "Entfernen fehlgeschlagen",
@@ -2110,7 +2110,7 @@ pub const STRINGS_DE_DE: ViewerStrings = ViewerStrings {
     menu_delete_recycle: "In den Papierkorb verschieben\tDel",
     menu_close: "Schließen\tEsc",
 
-    assoc_dlg_title: "Standard-Bildbetrachter & Dateizuordnungen - Tools3000 Picasa Viewer",
+    assoc_dlg_title: "Standard-Bildbetrachter & Dateizuordnungen - FuyuKit Picasa Viewer",
     assoc_dlg_subtitle: "Wählen Sie die Bildformate für diesen Betrachter aus. Zugeordnete Dateien zeigen im Explorer das klassische Picasa-Polaroid-Symbol:",
     assoc_scope_badge: "Rust-Nachbau · Nur Betrachter",
     assoc_icon_caption: "Symbol zugeordneter Dateien",
@@ -2171,7 +2171,7 @@ pub const STRINGS_DE_DE: ViewerStrings = ViewerStrings {
     toast_pinned_to_screen: "Bild auf dem Bildschirm angeheftet",
     toast_tools3000_missing: "FuyuKit.exe wurde im Betrachter-Ordner nicht gefunden",
     toast_default_window_mode_prefix: "Standard-Startmodus: ",
-    toast_opening_settings: "Tools3000-Einstellungen werden geöffnet...",
+    toast_opening_settings: "FuyuKit-Einstellungen werden geöffnet...",
     tip_panorama_enter: "360°-Panoramamodus (3)",
     tip_panorama_exit: "360°-Panoramamodus beenden (3)",
     tip_panorama_compass: "Klicken zum Zurücksetzen der Ansicht (0 / R)",
@@ -2186,11 +2186,11 @@ pub const STRINGS_DE_DE: ViewerStrings = ViewerStrings {
 
 // ─── 10. Français (fr-FR) ──────────────────────────────────────────────────────
 pub const STRINGS_FR_FR: ViewerStrings = ViewerStrings {
-    open_dialog_title: "Sélectionner une image - Tools3000 Picasa Viewer",
+    open_dialog_title: "Sélectionner une image - FuyuKit Picasa Viewer",
     open_filter_images: "Toutes les images prises en charge (JPG/PNG/WebP/GIF/BMP/ICO/TIFF/SVG/TGA/QOI/AVIF/HEIC/RAW)",
     open_filter_all: "Tous les fichiers",
     no_viewable_images: "Aucun fichier image affichable trouvé dans le chemin cible",
-    reg_ok_body: "Enregistré dans « Ouvrir avec » pour l'utilisateur actuel.\nVous pouvez définir Tools3000 Picasa Viewer par défaut dans les Applications par défaut de Windows.",
+    reg_ok_body: "Enregistré dans « Ouvrir avec » pour l'utilisateur actuel.\nVous pouvez définir FuyuKit Picasa Viewer par défaut dans les Applications par défaut de Windows.",
     reg_fail_title: "Échec de l'enregistrement",
     unreg_ok_body: "Associations de fichiers image supprimées pour l'utilisateur actuel.",
     unreg_fail_title: "Échec de la suppression",
@@ -2295,7 +2295,7 @@ pub const STRINGS_FR_FR: ViewerStrings = ViewerStrings {
     menu_delete_recycle: "Placer dans la Corbeille\tDel",
     menu_close: "Fermer\tEsc",
 
-    assoc_dlg_title: "Visionneuse par défaut et associations - Tools3000 Picasa Viewer",
+    assoc_dlg_title: "Visionneuse par défaut et associations - FuyuKit Picasa Viewer",
     assoc_dlg_subtitle: "Sélectionnez les formats d'image à ouvrir avec cette visionneuse. Les fichiers associés afficheront l'icône Polaroid classique de Picasa :",
     assoc_scope_badge: "Recréation Rust · Visionneuse seule",
     assoc_icon_caption: "Icône de fichier associé",
@@ -2356,7 +2356,7 @@ pub const STRINGS_FR_FR: ViewerStrings = ViewerStrings {
     toast_pinned_to_screen: "Image épinglée à l'écran",
     toast_tools3000_missing: "FuyuKit.exe introuvable dans le dossier",
     toast_default_window_mode_prefix: "Mode de démarrage : ",
-    toast_opening_settings: "Ouverture des paramètres Tools3000...",
+    toast_opening_settings: "Ouverture des paramètres FuyuKit...",
     tip_panorama_enter: "Mode panorama 360° (3)",
     tip_panorama_exit: "Quitter le mode panorama 360° (3)",
     tip_panorama_compass: "Cliquer pour recentrer la vue (0 / R)",
@@ -2371,11 +2371,11 @@ pub const STRINGS_FR_FR: ViewerStrings = ViewerStrings {
 
 // ─── 11. Polski (pl-PL) ────────────────────────────────────────────────────────
 pub const STRINGS_PL_PL: ViewerStrings = ViewerStrings {
-    open_dialog_title: "Wybierz obraz - Tools3000 Picasa Viewer",
+    open_dialog_title: "Wybierz obraz - FuyuKit Picasa Viewer",
     open_filter_images: "Wszystkie obsługiwane obrazy (JPG/PNG/WebP/GIF/BMP/ICO/TIFF/SVG/TGA/QOI/AVIF/HEIC/RAW)",
     open_filter_all: "Wszystkie pliki",
     no_viewable_images: "Nie znaleziono obsługiwanych plików obrazów w podanej ścieżce",
-    reg_ok_body: "Zarejestrowano w menu „Otwórz za pomocą” dla bieżącego użytkownika.\nMożesz ustawić Tools3000 Picasa Viewer jako domyślny w Aplikacjach domyślnych systemu Windows.",
+    reg_ok_body: "Zarejestrowano w menu „Otwórz za pomocą” dla bieżącego użytkownika.\nMożesz ustawić FuyuKit Picasa Viewer jako domyślny w Aplikacjach domyślnych systemu Windows.",
     reg_fail_title: "Rejestracja nie powiodła się",
     unreg_ok_body: "Usunięto powiązania plików obrazów dla bieżącego użytkownika.",
     unreg_fail_title: "Wyrejestrowanie nie powiodło się",
@@ -2480,7 +2480,7 @@ pub const STRINGS_PL_PL: ViewerStrings = ViewerStrings {
     menu_delete_recycle: "Przenieś do Kosza\tDel",
     menu_close: "Zamknij\tEsc",
 
-    assoc_dlg_title: "Domyślna przeglądarka obrazów i powiązania - Tools3000 Picasa Viewer",
+    assoc_dlg_title: "Domyślna przeglądarka obrazów i powiązania - FuyuKit Picasa Viewer",
     assoc_dlg_subtitle: "Wybierz formaty obrazów do otwierania w tej przeglądarce. Powiązane pliki w Eksploratorze otrzymają klasyczną ikonę Polaroid z Picasy:",
     assoc_scope_badge: "Odbudowa w Rust · Tylko przeglądarka",
     assoc_icon_caption: "Ikona powiązanego pliku",
@@ -2541,7 +2541,7 @@ pub const STRINGS_PL_PL: ViewerStrings = ViewerStrings {
     toast_pinned_to_screen: "Przypięto obraz do ekranu",
     toast_tools3000_missing: "Nie znaleziono FuyuKit.exe w folderze przeglądarki",
     toast_default_window_mode_prefix: "Domyślny tryb uruchamiania: ",
-    toast_opening_settings: "Otwieranie ustawień Tools3000...",
+    toast_opening_settings: "Otwieranie ustawień FuyuKit...",
     tip_panorama_enter: "Tryb panoramy 360° (3)",
     tip_panorama_exit: "Wyjdź z trybu panoramy 360° (3)",
     tip_panorama_compass: "Kliknij, aby wyśrodkować widok (0 / R)",
@@ -2556,7 +2556,7 @@ pub const STRINGS_PL_PL: ViewerStrings = ViewerStrings {
 
 // ─── 12. Türkçe (tr-TR) ────────────────────────────────────────────────────────
 pub const STRINGS_TR_TR: ViewerStrings = ViewerStrings {
-    open_dialog_title: "Görsel Seç - Tools3000 Picasa Viewer",
+    open_dialog_title: "Görsel Seç - FuyuKit Picasa Viewer",
     open_filter_images: "Desteklenen Tüm Görseller (JPG/PNG/WebP/GIF/BMP/ICO/TIFF/SVG/TGA/QOI/AVIF/HEIC/RAW)",
     open_filter_all: "Tüm Dosyalar",
     no_viewable_images: "Hedef konumda görüntülenebilir görsel dosyası bulunamadı",
@@ -2665,7 +2665,7 @@ pub const STRINGS_TR_TR: ViewerStrings = ViewerStrings {
     menu_delete_recycle: "Geri Dönüşüm Kutusuna Taşı\tDel",
     menu_close: "Kapat\tEsc",
 
-    assoc_dlg_title: "Varsayılan Görsel Görüntüleyici ve Dosya İlişkilendirme - Tools3000 Picasa Viewer",
+    assoc_dlg_title: "Varsayılan Görsel Görüntüleyici ve Dosya İlişkilendirme - FuyuKit Picasa Viewer",
     assoc_dlg_subtitle: "Bu görüntüleyiciyle açılacak görsel biçimlerini seçin. İlişkilendirilen dosyalar Gezgin'de klasik Picasa Polaroid simgesiyle görünür:",
     assoc_scope_badge: "Rust Sürümü · Yalnızca Görüntüleyici",
     assoc_icon_caption: "İlişkilendirilen Dosya Simgesi",
@@ -2726,7 +2726,7 @@ pub const STRINGS_TR_TR: ViewerStrings = ViewerStrings {
     toast_pinned_to_screen: "Görsel ekrana sabitlendi",
     toast_tools3000_missing: "Görüntüleyici klasöründe FuyuKit.exe bulunamadı",
     toast_default_window_mode_prefix: "Varsayılan başlangıç modu: ",
-    toast_opening_settings: "Tools3000 ayarları açılıyor...",
+    toast_opening_settings: "FuyuKit ayarları açılıyor...",
     tip_panorama_enter: "360° Panorama Modu (3)",
     tip_panorama_exit: "360° Panorama Modundan Çık (3)",
     tip_panorama_compass: "Görünümü sıfırlamak için tıklayın (0 / R)",
@@ -2741,11 +2741,11 @@ pub const STRINGS_TR_TR: ViewerStrings = ViewerStrings {
 
 // ─── 13. Tiếng Việt (vi-VN) ────────────────────────────────────────────────────
 pub const STRINGS_VI_VN: ViewerStrings = ViewerStrings {
-    open_dialog_title: "Chọn hình ảnh - Tools3000 Picasa Viewer",
+    open_dialog_title: "Chọn hình ảnh - FuyuKit Picasa Viewer",
     open_filter_images: "Tất cả hình ảnh hỗ trợ (JPG/PNG/WebP/GIF/BMP/ICO/TIFF/SVG/TGA/QOI/AVIF/HEIC/RAW)",
     open_filter_all: "Tất cả tệp",
     no_viewable_images: "Không tìm thấy tệp hình ảnh có thể xem tại đường dẫn đích",
-    reg_ok_body: "Đã đăng ký vào menu \"Mở bằng\" cho người dùng hiện tại.\nBạn có thể đặt Tools3000 Picasa Viewer làm mặc định trong Ứng dụng mặc định của Windows.",
+    reg_ok_body: "Đã đăng ký vào menu \"Mở bằng\" cho người dùng hiện tại.\nBạn có thể đặt FuyuKit Picasa Viewer làm mặc định trong Ứng dụng mặc định của Windows.",
     reg_fail_title: "Đăng ký thất bại",
     unreg_ok_body: "Đã gỡ bỏ liên kết tệp hình ảnh cho người dùng hiện tại.",
     unreg_fail_title: "Gỡ liên kết thất bại",
@@ -2850,7 +2850,7 @@ pub const STRINGS_VI_VN: ViewerStrings = ViewerStrings {
     menu_delete_recycle: "Chuyển vào Thùng rác\tDel",
     menu_close: "Đóng\tEsc",
 
-    assoc_dlg_title: "Trình xem ảnh mặc định & Liên kết tệp - Tools3000 Picasa Viewer",
+    assoc_dlg_title: "Trình xem ảnh mặc định & Liên kết tệp - FuyuKit Picasa Viewer",
     assoc_dlg_subtitle: "Chọn các định dạng ảnh mở bằng trình xem này. Tệp đã liên kết trong Explorer sẽ hiện biểu tượng ảnh Polaroid Picasa cổ điển:",
     assoc_scope_badge: "Bản Rust · Chỉ xem ảnh",
     assoc_icon_caption: "Biểu tượng tệp liên kết",
@@ -2911,7 +2911,7 @@ pub const STRINGS_VI_VN: ViewerStrings = ViewerStrings {
     toast_pinned_to_screen: "Đã ghim ảnh lên màn hình",
     toast_tools3000_missing: "Không tìm thấy FuyuKit.exe cùng thư mục",
     toast_default_window_mode_prefix: "Chế độ khởi động mặc định: ",
-    toast_opening_settings: "Đang mở cài đặt Tools3000...",
+    toast_opening_settings: "Đang mở cài đặt FuyuKit...",
     tip_panorama_enter: "Chế độ toàn cảnh 360° (3)",
     tip_panorama_exit: "Thoát chế độ toàn cảnh 360° (3)",
     tip_panorama_compass: "Nhấp để đặt lại góc nhìn (0 / R)",
@@ -2926,11 +2926,11 @@ pub const STRINGS_VI_VN: ViewerStrings = ViewerStrings {
 
 // ─── 14. Italiano (it-IT) ──────────────────────────────────────────────────────
 pub const STRINGS_IT_IT: ViewerStrings = ViewerStrings {
-    open_dialog_title: "Seleziona immagine - Tools3000 Picasa Viewer",
+    open_dialog_title: "Seleziona immagine - FuyuKit Picasa Viewer",
     open_filter_images: "Tutte le immagini supportate (JPG/PNG/WebP/GIF/BMP/ICO/TIFF/SVG/TGA/QOI/AVIF/HEIC/RAW)",
     open_filter_all: "Tutti i file",
     no_viewable_images: "Nessun file immagine visualizzabile trovato nel percorso specificato",
-    reg_ok_body: "Registrato in \"Apri con\" per l'utente corrente.\nPuoi impostare Tools3000 Picasa Viewer come predefinito nelle App predefinite di Windows.",
+    reg_ok_body: "Registrato in \"Apri con\" per l'utente corrente.\nPuoi impostare FuyuKit Picasa Viewer come predefinito nelle App predefinite di Windows.",
     reg_fail_title: "Registrazione non riuscita",
     unreg_ok_body: "Associazioni dei file immagine rimosse per l'utente corrente.",
     unreg_fail_title: "Rimozione non riuscita",
@@ -3035,7 +3035,7 @@ pub const STRINGS_IT_IT: ViewerStrings = ViewerStrings {
     menu_delete_recycle: "Sposta nel Cestino\tDel",
     menu_close: "Chiudi\tEsc",
 
-    assoc_dlg_title: "Visualizzatore predefinito e associazioni file - Tools3000 Picasa Viewer",
+    assoc_dlg_title: "Visualizzatore predefinito e associazioni file - FuyuKit Picasa Viewer",
     assoc_dlg_subtitle: "Seleziona i formati immagine da aprire con questo visualizzatore. I file associati mostreranno la classica icona Polaroid di Picasa:",
     assoc_scope_badge: "Ricreazione Rust · Solo visualizzatore",
     assoc_icon_caption: "Icona file associato",
@@ -3096,7 +3096,7 @@ pub const STRINGS_IT_IT: ViewerStrings = ViewerStrings {
     toast_pinned_to_screen: "Immagine fissata sullo schermo",
     toast_tools3000_missing: "FuyuKit.exe non trovato nella cartella",
     toast_default_window_mode_prefix: "Modalità di avvio: ",
-    toast_opening_settings: "Apertura impostazioni Tools3000...",
+    toast_opening_settings: "Apertura impostazioni FuyuKit...",
     tip_panorama_enter: "Modalità panorama 360° (3)",
     tip_panorama_exit: "Esci dalla modalità panorama 360° (3)",
     tip_panorama_compass: "Fai clic per centrare la vista (0 / R)",
@@ -3111,11 +3111,11 @@ pub const STRINGS_IT_IT: ViewerStrings = ViewerStrings {
 
 // ─── 15. Bahasa Indonesia (id-ID) ──────────────────────────────────────────────
 pub const STRINGS_ID_ID: ViewerStrings = ViewerStrings {
-    open_dialog_title: "Pilih Gambar - Tools3000 Picasa Viewer",
+    open_dialog_title: "Pilih Gambar - FuyuKit Picasa Viewer",
     open_filter_images: "Semua Gambar yang Didukung (JPG/PNG/WebP/GIF/BMP/ICO/TIFF/SVG/TGA/QOI/AVIF/HEIC/RAW)",
     open_filter_all: "Semua Berkas",
     no_viewable_images: "Tidak ada berkas gambar yang dapat dilihat di lokasi tujuan",
-    reg_ok_body: "Terdaftar di menu \"Buka dengan\" untuk pengguna saat ini.\nAnda dapat menjadikan Tools3000 Picasa Viewer sebagai penampil bawaan di Aplikasi Default Windows.",
+    reg_ok_body: "Terdaftar di menu \"Buka dengan\" untuk pengguna saat ini.\nAnda dapat menjadikan FuyuKit Picasa Viewer sebagai penampil bawaan di Aplikasi Default Windows.",
     reg_fail_title: "Pendaftaran Gagal",
     unreg_ok_body: "Asosiasi berkas gambar untuk pengguna saat ini telah dihapus.",
     unreg_fail_title: "Gagal Menghapus Asosiasi",
@@ -3220,7 +3220,7 @@ pub const STRINGS_ID_ID: ViewerStrings = ViewerStrings {
     menu_delete_recycle: "Pindahkan ke Keranjang Sampah\tDel",
     menu_close: "Tutup\tEsc",
 
-    assoc_dlg_title: "Penampil Gambar Default & Asosiasi Berkas - Tools3000 Picasa Viewer",
+    assoc_dlg_title: "Penampil Gambar Default & Asosiasi Berkas - FuyuKit Picasa Viewer",
     assoc_dlg_subtitle: "Pilih format gambar untuk dibuka dengan penampil ini. Berkas terkait di Explorer akan menampilkan ikon Polaroid klasik Picasa:",
     assoc_scope_badge: "Rekreasi Rust · Khusus Penampil",
     assoc_icon_caption: "Ikon Berkas Terkait",
@@ -3281,7 +3281,7 @@ pub const STRINGS_ID_ID: ViewerStrings = ViewerStrings {
     toast_pinned_to_screen: "Gambar disematkan ke layar",
     toast_tools3000_missing: "FuyuKit.exe tidak ditemukan di folder penampil",
     toast_default_window_mode_prefix: "Mode mulai bawaan: ",
-    toast_opening_settings: "Membuka pengaturan Tools3000...",
+    toast_opening_settings: "Membuka pengaturan FuyuKit...",
     tip_panorama_enter: "Mode Panorama 360° (3)",
     tip_panorama_exit: "Keluar dari Mode Panorama 360° (3)",
     tip_panorama_compass: "Klik untuk mengatur ulang tampilan (0 / R)",
@@ -3296,11 +3296,11 @@ pub const STRINGS_ID_ID: ViewerStrings = ViewerStrings {
 
 // ─── 16. العربية (ar-SA · RTL) ─────────────────────────────────────────────────
 pub const STRINGS_AR_SA: ViewerStrings = ViewerStrings {
-    open_dialog_title: "اختيار صورة - Tools3000 Picasa Viewer",
+    open_dialog_title: "اختيار صورة - FuyuKit Picasa Viewer",
     open_filter_images: "جميع الصور المدعومة (JPG/PNG/WebP/GIF/BMP/ICO/TIFF/SVG/TGA/QOI/AVIF/HEIC/RAW)",
     open_filter_all: "جميع الملفات",
     no_viewable_images: "لم يتم العثور على ملفات صور قابلة للعرض في المسار المحدد",
-    reg_ok_body: "تم التسجيل في قائمة «فتح باستخدام» للمستخدم الحالي.\nيمكنك تعيين Tools3000 Picasa Viewer كعارض افتراضي من التطبيقات الافتراضية في Windows.",
+    reg_ok_body: "تم التسجيل في قائمة «فتح باستخدام» للمستخدم الحالي.\nيمكنك تعيين FuyuKit Picasa Viewer كعارض افتراضي من التطبيقات الافتراضية في Windows.",
     reg_fail_title: "فشل التسجيل",
     unreg_ok_body: "تمت إزالة ارتباطات ملفات الصور للمستخدم الحالي.",
     unreg_fail_title: "فشل إلغاء التسجيل",
@@ -3405,7 +3405,7 @@ pub const STRINGS_AR_SA: ViewerStrings = ViewerStrings {
     menu_delete_recycle: "نقل إلى سلة المحذوفات\tDel",
     menu_close: "إغلاق\tEsc",
 
-    assoc_dlg_title: "عارض الصور الافتراضي وارتباطات الملفات - Tools3000 Picasa Viewer",
+    assoc_dlg_title: "عارض الصور الافتراضي وارتباطات الملفات - FuyuKit Picasa Viewer",
     assoc_dlg_subtitle: "اختر تنسيقات الصور لفتحها بهذا العارض. ستظهر الملفات المرتبطة في المستكشف بأيقونة Picasa Polaroid الكلاسيكية:",
     assoc_scope_badge: "نسخة Rust · للعرض فقط",
     assoc_icon_caption: "أيقونة الملف المرتبط",
@@ -3466,7 +3466,7 @@ pub const STRINGS_AR_SA: ViewerStrings = ViewerStrings {
     toast_pinned_to_screen: "تم تثبيت الصورة على الشاشة",
     toast_tools3000_missing: "لم يتم العثور على FuyuKit.exe في نفس المجلد",
     toast_default_window_mode_prefix: "وضع التشغيل الافتراضي: ",
-    toast_opening_settings: "جارٍ فتح إعدادات Tools3000...",
+    toast_opening_settings: "جارٍ فتح إعدادات FuyuKit...",
     tip_panorama_enter: "وضع بانوراما 360° (3)",
     tip_panorama_exit: "الخروج من وضع بانوراما 360° (3)",
     tip_panorama_compass: "انقر لإعادة توسيط العرض (0 / R)",
@@ -3829,8 +3829,8 @@ mod tests {
             }
 
             assert!(s.save_png_filter.contains("(*.png)"));
-            assert!(s.open_dialog_title.contains("Tools3000 Picasa Viewer"));
-            assert!(s.assoc_dlg_title.contains("Tools3000 Picasa Viewer"));
+            assert!(s.open_dialog_title.contains("FuyuKit Picasa Viewer"));
+            assert!(s.assoc_dlg_title.contains("FuyuKit Picasa Viewer"));
         }
     }
 

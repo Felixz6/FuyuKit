@@ -175,7 +175,7 @@ export const SearchViewSettingsModal: React.FC<SearchViewSettingsModalProps> = (
             <div className="popover-top-rebuild-info">
               <div className="popover-top-rebuild-title">{t('search.rebuildSectionTitle', 'Full-Disk Index & Snapshot Maintenance')}</div>
               <div className="popover-top-rebuild-desc">
-                {t('search.indexMaintenanceDesc', 'Rescan all NTFS partitions for changes and synchronize snapshot to Tools3000.db (F5 / Ctrl+R)')}
+                {t('search.indexMaintenanceDesc', 'Rescan all NTFS partitions for changes and synchronize snapshot to FuyuKit.db (F5 / Ctrl+R)')}
               </div>
             </div>
           </div>
@@ -730,7 +730,7 @@ export const SearchViewSettingsModal: React.FC<SearchViewSettingsModalProps> = (
             <div className="popover-section-title-left">
               <HardDrive size={13} className="popover-title-icon" />
               <span>{t('search.dbSnapshot', 'Disk Snapshot & Database')}</span>
-              <CodeBadge className="popover-title-badge">Tools3000.db</CodeBadge>
+              <CodeBadge className="popover-title-badge">FuyuKit.db</CodeBadge>
             </div>
           </div>
           

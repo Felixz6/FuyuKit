@@ -792,8 +792,8 @@ void GestureEngine::inspectForegroundIntegrity(HWND hwnd) {
              pid);
 
     const wchar_t* message = tools3000::core::UiI18n::trWCstr(
-        L"当前窗口权限更高，鼠标手势无法作用。请在设置里以管理员身份重启 Tools3000。",
-        L"This window runs at a higher privilege level, so mouse gestures cannot observe it. Restart Tools3000 as administrator from Settings.");
+        L"当前窗口权限更高，鼠标手势无法作用。请在设置里以管理员身份重启 FuyuKit。",
+        L"This window runs at a higher privilege level, so mouse gestures cannot observe it. Restart FuyuKit as administrator from Settings.");
     tools3000::core::EventBus::instance().publish(tools3000::core::ShowToastEvent{message});
 }
 

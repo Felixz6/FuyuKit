@@ -400,7 +400,7 @@ bool TrayWindow::createWindow(HINSTANCE hInstance, int x, int y) {
     m_hwnd = CreateWindowExW(
         WS_EX_TOOLWINDOW | WS_EX_TOPMOST,
         TRAY_WINDOW_CLASS,
-        L"Tools3000 TrayMenu",
+        L"FuyuKit TrayMenu",
         WS_POPUP | WS_CLIPCHILDREN,
         origin.x, origin.y, sz.cx, sz.cy,
         nullptr, nullptr, hInstance, nullptr

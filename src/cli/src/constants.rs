@@ -3,7 +3,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 pub const CLI_NAME: &str = "fuyukit-cli";
-pub const MCP_SERVER_NAME: &str = "tools3000-search";
+pub const MCP_SERVER_NAME: &str = "fuyukit-search";
 pub const CLI_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const MCP_PROTOCOL_VERSION: &str = "2024-11-05";
 

@@ -204,7 +204,7 @@ export const SearchEmptyState: React.FC<SearchEmptyStateProps> = ({
     return (
       <div className="search-status" role="status">
         <ServerOff size={18} aria-hidden="true" />
-        <span>{t('search.serviceUnavailable', 'The file index service is unavailable. Repair or reinstall Tools3000 to restore instant search.')}</span>
+        <span>{t('search.serviceUnavailable', 'The file index service is unavailable. Repair or reinstall FuyuKit to restore instant search.')}</span>
       </div>
     );
   }

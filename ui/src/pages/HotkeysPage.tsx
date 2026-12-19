@@ -819,7 +819,7 @@ export const HotkeysPage: FC = () => {
             label={t('general.globalHotkeyExclusionsTitle', 'Global Excluded Apps')}
             description={t(
               'general.globalHotkeyExclusionsDesc',
-              'Pause all Tools3000 global shortcuts while using any listed app, and restore them automatically when you switch away.',
+              'Pause all FuyuKit global shortcuts while using any listed app, and restore them automatically when you switch away.',
             )}
           >
             <HotkeyAppExclusionBar

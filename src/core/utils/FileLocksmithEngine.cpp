@@ -458,7 +458,7 @@ bool writeSingleShellVerb(const wchar_t* subKeyPath,
         return RegSetValueExW(k, name, 0, REG_SZ, reinterpret_cast<const BYTE*>(val.c_str()), bytes) == ERROR_SUCCESS;
     };
 
-    const std::wstring label = menuLabel.empty() ? L"Tools3000: Inspect File Locks" : menuLabel;
+    const std::wstring label = menuLabel.empty() ? L"FuyuKit: Inspect File Locks" : menuLabel;
     const std::wstring iconVal = L"\"" + exePath + L"\",0";
     bool ok = setSz(hKey, L"MUIVerb", label) &&
               setSz(hKey, L"Icon", iconVal) &&

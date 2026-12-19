@@ -32,7 +32,7 @@ describe('SearchExternalApiCard', () => {
     bridgeRequestMock.mockReset();
     bridgeRequestMock.mockResolvedValue({
       installed: true,
-      executablePath: 'C:\\Program Files\\Tools3000\\tools3000-cli.exe',
+      executablePath: 'C:\\Program Files\\FuyuKit\\fuyukit-cli.exe',
       version: '1.4.0',
     });
   });
@@ -50,7 +50,7 @@ describe('SearchExternalApiCard', () => {
 
     expect(screen.getByText('Disabled by Default')).toBeTruthy();
     await waitFor(() => {
-      expect(screen.getByText('C:\\Program Files\\Tools3000\\tools3000-cli.exe')).toBeTruthy();
+      expect(screen.getByText('C:\\Program Files\\FuyuKit\\fuyukit-cli.exe')).toBeTruthy();
     });
 
     const toggle = document.getElementById('search-external-api-toggle') as HTMLInputElement;
@@ -77,7 +77,7 @@ describe('SearchExternalApiCard', () => {
     const claudeTab = screen.getByRole('tab', { name: 'Claude Code CLI' });
     fireEvent.click(claudeTab);
     await waitFor(() => {
-      expect(screen.getByText(/claude mcp add tools3000-search/)).toBeTruthy();
+      expect(screen.getByText(/claude mcp add fuyukit-search/)).toBeTruthy();
     });
   });
 });

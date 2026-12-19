@@ -214,7 +214,7 @@ fn build_initialize_result(req: &JsonValue) -> JsonValue {
     res.insert(
         "instructions",
         JsonValue::String(
-            "Tools3000 read-only local NTFS file and document content search server. Sensitive credential paths (.ssh, .env, browser profiles, private keys) are strictly excluded."
+            "FuyuKit read-only local NTFS file and document content search server. Sensitive credential paths (.ssh, .env, browser profiles, private keys) are strictly excluded."
                 .to_string(),
         ),
     );
@@ -225,7 +225,7 @@ fn build_tools_list_result() -> JsonValue {
     let tools = vec![
         build_tool_def(
             "search_files",
-            "Search local Windows files and directories instantaneously via Tools3000 NTFS MFT index. Supports filename, path, Chinese pinyin, extension, and size filters.",
+            "Search local Windows files and directories instantaneously via FuyuKit NTFS MFT index. Supports filename, path, Chinese pinyin, extension, and size filters.",
             build_search_files_schema(),
         ),
         build_tool_def(
@@ -235,7 +235,7 @@ fn build_tools_list_result() -> JsonValue {
         ),
         build_tool_def(
             "get_index_status",
-            "Query Tools3000 NTFS search service status, indexed volumes, and record count. By default does not wake an idle DEMAND_START service.",
+            "Query FuyuKit NTFS search service status, indexed volumes, and record count. By default does not wake an idle DEMAND_START service.",
             build_index_status_schema(),
         ),
     ];
@@ -289,7 +289,7 @@ fn build_search_files_schema() -> JsonValue {
         "query",
         schema_prop(
             "string",
-            "Search keywords or Tools3000 query syntax (e.g. 'report ext:pdf' or pinyin).",
+            "Search keywords or FuyuKit query syntax (e.g. 'report ext:pdf' or pinyin).",
         ),
     );
     props.insert(

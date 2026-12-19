@@ -190,8 +190,8 @@ std::vector<ClipboardPopupPolicy::MonitorLayoutTarget> enumerateClipboardMonitor
 void notifyClipboardRuntimeMissingToast() {
     tools3000::core::EventBus::instance().publish(tools3000::core::ShowToastEvent{
         tools3000::core::trW(
-            L"剪贴板组件缺失或损坏，请修复或重新安装 Tools3000",
-            L"Clipboard UI component is missing or damaged. Please repair or reinstall Tools3000")
+            L"剪贴板组件缺失或损坏，请修复或重新安装 FuyuKit",
+            L"Clipboard UI component is missing or damaged. Please repair or reinstall FuyuKit")
     });
 }
 

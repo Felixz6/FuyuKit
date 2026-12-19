@@ -67,7 +67,7 @@ export const BUILTIN_COMMAND_GROUPS: readonly BuiltinCommandCategoryGroup[] = [
   {
     category: 'tools',
     labelKey: 'keyboardRemapper.builtinGroupTools',
-    fallbackLabel: 'Tools3000 Actions',
+    fallbackLabel: 'FuyuKit Actions',
     indices: [10, 11, 16, 18, 31, 15, 9, 50],
   },
   {

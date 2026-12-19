@@ -205,7 +205,7 @@ pub fn parse_args(args: &[String]) -> Result<Command, String> {
 }
 
 pub fn print_help() {
-    println!("{} {} - Tools3000 NTFS File & Content Search CLI / MCP Server", CLI_NAME, CLI_VERSION);
+    println!("{} {} - FuyuKit NTFS File & Content Search CLI / MCP Server", CLI_NAME, CLI_VERSION);
     println!();
     println!("USAGE:");
     println!("  {} search <query> [OPTIONS]", CLI_NAME);
@@ -225,7 +225,7 @@ pub fn print_help() {
     println!("      --json                   Emit compact machine-readable JSON");
     println!();
     println!("SECURITY:");
-    println!("  Disabled by default. Enable 'External CLI & MCP Search API' in Tools3000 Settings > Search.");
+    println!("  Disabled by default. Enable 'External CLI & MCP Search API' in FuyuKit Settings > Search.");
     println!("  Sensitive credential directories (.ssh, .env, browser secrets, private keys) are always blocked.");
 }
 

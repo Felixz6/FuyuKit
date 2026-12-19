@@ -93,7 +93,7 @@ export const SYNTAX_EXAMPLES: SyntaxExampleItem[] = [
   { category: 'logic', syntax: 'report !draft', descKey: 'search.syntaxExLogic1', defaultDesc: 'Contains report but excludes items containing draft (NOT)' },
   { category: 'logic', syntax: 'ext:jpg | ext:png', descKey: 'search.syntaxExLogic2', defaultDesc: 'Logical OR condition combined search' },
   { category: 'logic', syntax: 'regex:^app_\\d+\\.log$', descKey: 'search.syntaxExLogic3', defaultDesc: 'Regex search (starts with app_digits)' },
-  { category: 'logic', syntax: 'case:Tools3000', descKey: 'search.syntaxExLogic4', defaultDesc: 'Case-sensitive exact match' },
+  { category: 'logic', syntax: 'case:FuyuKit', descKey: 'search.syntaxExLogic4', defaultDesc: 'Case-sensitive exact match' },
   { category: 'logic', syntax: 'pinyin:wd', descKey: 'search.syntaxExLogic5', defaultDesc: 'Explicit Pinyin initials / full Pinyin search (e.g. wd for wendang)' },
   { category: 'logic', syntax: 'nopy:wd', descKey: 'search.syntaxExNoPinyin', defaultDesc: 'Disable Pinyin matching for this term to match literal English letters only' },
   { category: 'logic', syntax: 'size:>10mb', descKey: 'search.syntaxExSize', defaultDesc: 'Filter by file size (supports kb / mb / gb and > < >= <=)' },

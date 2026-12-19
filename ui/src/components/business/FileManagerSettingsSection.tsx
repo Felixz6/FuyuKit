@@ -538,7 +538,7 @@ export const FileManagerSettingsSection: FC = () => {
         label={t('general.fileManagerTitle', 'Default File Manager')}
         description={t(
           'general.fileManagerDesc',
-          'Controls which file manager opens folders from Search, QuickLook, and Tools3000. Automatically adapts to RustyFiles, Arke, Files, Directory Opus, Total Commander, and more without system error popups.',
+          'Controls which file manager opens folders from Search, QuickLook, and FuyuKit. Automatically adapts to RustyFiles, Arke, Files, Directory Opus, Total Commander, and more without system error popups.',
         )}
       >
         <div className="general-fm__toolbar">
@@ -649,7 +649,7 @@ export const FileManagerSettingsSection: FC = () => {
             <p className="general-fm__helper">
               {t(
                 'general.fileManagerAutoHint',
-                'Automatically resolves your system default file manager and launches it silently at standard desktop privilege, eliminating Class Not Registered popups when running Tools3000 elevated.',
+                'Automatically resolves your system default file manager and launches it silently at standard desktop privilege, eliminating Class Not Registered popups when running FuyuKit elevated.',
               )}
             </p>
           </div>

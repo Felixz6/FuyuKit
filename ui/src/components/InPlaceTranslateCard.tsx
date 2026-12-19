@@ -757,7 +757,7 @@ export const InPlaceTranslateCard: FC = () => {
                   </div>
                   {probeResult.success && probeResult.sampleOutput ? (
                     <div className="translate-card__probe-sample">
-                      {`Hello, Tools3000! -> ${probeResult.sampleOutput}`}
+                      {`Hello, FuyuKit! -> ${probeResult.sampleOutput}`}
                     </div>
                   ) : (
                     <div>{probeResult.errorMessage || probeResult.errorCode}</div>
