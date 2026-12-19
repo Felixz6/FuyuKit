@@ -161,6 +161,8 @@ const GESTURE_PRESET_TABLE: Record<string, GesturePresetEntry> = {
       'Trigger screenshot tool',
       '\u5524\u8d77 Tools3000 \u5c4f\u5e55\u622a\u56fe',
       'Trigger Tools3000 screenshot',
+      '\u5524\u8d77 FuyuKit \u5c4f\u5e55\u622a\u56fe',
+      'Trigger FuyuKit screenshot',
     ],
   },
   cut: {
@@ -215,12 +217,15 @@ const GESTURE_PRESET_TABLE: Record<string, GesturePresetEntry> = {
   },
   toggleSearch: {
     enName: 'Toggle Search',
-    enDesc: 'Toggle Tools3000 search window',
+    enDesc: 'Toggle FuyuKit search window',
     names: ['\u5168\u5c40\u79d2\u641c', 'Toggle Search', 'Instant Search'],
     descs: [
       '\u547c\u51fa Tools3000 \u6587\u4ef6\u4e0e\u5185\u5bb9\u641c\u7d22',
       'Toggle Tools3000 search window',
       'Open Tools3000 instant file & content search',
+      '\u547c\u51fa FuyuKit \u6587\u4ef6\u4e0e\u5185\u5bb9\u641c\u7d22',
+      'Toggle FuyuKit search window',
+      'Open FuyuKit instant file & content search',
     ],
   },
   prevVirtualDesktop: {

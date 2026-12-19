@@ -1332,7 +1332,7 @@ bool GestureTrailOverlay::createOverlayWindow(HINSTANCE hInstance) {
     m_hwnd = CreateWindowExW(
         compositorEx,
         OVERLAY_CLASS,
-        L"Tools3000 Gesture Trail",
+        L"FuyuKit Gesture Trail",
         WS_POPUP,
         m_originX, m_originY, m_width, m_height,
         m_helperOwnerHwnd,
@@ -1346,7 +1346,7 @@ bool GestureTrailOverlay::createOverlayWindow(HINSTANCE hInstance) {
         m_hwnd = CreateWindowExW(
             layeredEx,
             OVERLAY_CLASS,
-            L"Tools3000 Gesture Trail",
+            L"FuyuKit Gesture Trail",
             WS_POPUP,
             m_originX, m_originY, m_width, m_height,
             m_helperOwnerHwnd,
@@ -1393,7 +1393,7 @@ void GestureTrailOverlay::ensureGdiLayeredWindowStyleLocked() {
     m_hwnd = CreateWindowExW(
         layeredEx,
         OVERLAY_CLASS,
-        L"Tools3000 Gesture Trail",
+        L"FuyuKit Gesture Trail",
         WS_POPUP,
         m_originX, m_originY, m_width, m_height,
         m_helperOwnerHwnd,

@@ -1155,7 +1155,7 @@ export const WindowManagerPage: FC = () => {
             <span>
               {t(
                 'windowManager.missingBinaryNotice',
-                'The standalone Window Manager companion executable is missing from this installation. Reinstall or repair Tools3000 to enable it.',
+                'The standalone Window Manager companion executable is missing from this installation. Reinstall or repair FuyuKit to enable it.',
               )}
             </span>
           </div>

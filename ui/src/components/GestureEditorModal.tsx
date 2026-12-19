@@ -383,7 +383,7 @@ export const GestureEditorModal: FC<Props> = ({
         'D-U': { nameKey: 'gesture.actions.refresh.name', name: 'Reload Page', type: 0, keyStroke: 'F5', descKey: 'gesture.actions.refresh.desc', desc: 'Reload current web page' },
         'L-R-D': { nameKey: 'gesture.actions.quickTranslate.name', name: 'Quick Translate', type: 2, builtinCmd: 31, descKey: 'gesture.actions.quickTranslate.desc', desc: 'Translate selected or clipboard text' },
         'L-D': { nameKey: 'gesture.actions.showDesktop.name', name: 'Show Desktop', type: 2, builtinCmd: 5, descKey: 'gesture.actions.showDesktop.desc', desc: 'Minimize all and show desktop' },
-        'D-R-D': { nameKey: 'gesture.actions.screenshot.name', name: 'Quick Screenshot', type: 2, builtinCmd: 10, descKey: 'gesture.actions.screenshot.desc', desc: 'Launch Tools3000 screenshot' },
+        'D-R-D': { nameKey: 'gesture.actions.screenshot.name', name: 'Quick Screenshot', type: 2, builtinCmd: 10, descKey: 'gesture.actions.screenshot.desc', desc: 'Launch FuyuKit screenshot' },
         WHEELUP: { nameKey: 'gesture.actions.prevVirtualDesktop.name', name: 'Previous Virtual Desktop', type: 2, builtinCmd: 25, descKey: 'gesture.actions.prevVirtualDesktop.desc', desc: 'Switch to previous virtual desktop' },
         WHEELDOWN: { nameKey: 'gesture.actions.nextVirtualDesktop.name', name: 'Next Virtual Desktop', type: 2, builtinCmd: 26, descKey: 'gesture.actions.nextVirtualDesktop.desc', desc: 'Switch to next virtual desktop' },
         'TOPEDGE+WHEELUP': { nameKey: 'gesture.actions.prevVirtualDesktop.name', name: 'Previous Virtual Desktop', type: 2, builtinCmd: 25, descKey: 'gesture.actions.prevVirtualDesktop.desc', desc: 'Switch to previous virtual desktop' },

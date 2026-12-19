@@ -2426,7 +2426,7 @@ public:
                 }
             }
             TranslationBatchRequest req;
-            req.texts = {"Hello, Tools3000!"};
+            req.texts = {"Hello, FuyuKit!"};
             req.uiLanguageCode = tools3000::core::UiI18n::getEffectiveLanguageTag();
             req.bypassCache = true;
             const auto res = TranslationService::instance().translateBatchWithSettings(req, candidate);

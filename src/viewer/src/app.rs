@@ -4830,9 +4830,9 @@ mod tests {
     fn window_title_formats_filename_cleanly() {
         assert_eq!(
             format_window_title(Some(Path::new(r"C:\Photos\image3.png"))),
-            "image3.png - Tools3000 Picasa Viewer"
+            "image3.png - FuyuKit Picasa Viewer"
         );
-        assert_eq!(format_window_title(None), "Tools3000 Picasa Viewer");
+        assert_eq!(format_window_title(None), "FuyuKit Picasa Viewer");
     }
 
     #[test]

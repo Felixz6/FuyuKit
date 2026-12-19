@@ -181,7 +181,7 @@ const ColorSegmentControl: FC<ColorSegmentControlProps> = ({
                   setLiveHex(null);
                   onChange('auto');
                 }}
-                title={t('spotlight.restoreFollowBrandDesc', 'Switch back and link dynamically to Tools3000 theme accent color')}
+                title={t('spotlight.restoreFollowBrandDesc', 'Switch back and link dynamically to FuyuKit theme accent color')}
               >
                 <RotateCcw size={11} aria-hidden="true" />
                 <span>{t('spotlight.restoreFollowBrand', 'Follow Theme Accent')}</span>

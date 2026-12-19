@@ -1254,7 +1254,7 @@ static nlohmann::json buildLocalFusedResultsShared(
                     mixedCommands.push_back({
                         {"name", wsName},
                         {"path", "ws://" + wsId},
-                        {"directory", "Tools3000 Workspaces"},
+                        {"directory", "FuyuKit Workspaces"},
                         {"extension", ""},
                         {"isDirectory", false},
                         {"size", 0},

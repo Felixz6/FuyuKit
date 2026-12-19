@@ -4,7 +4,7 @@
  * 核心能力:
  *   1. 默认安全关闭的显式开关 (/search/externalApiEnabled)，遵循零信任原则；
  *   2. 内置敏感凭证保护提示 + 用户自定义敏感排除目录与允许根目录白名单；
- *   3. 自动探测本机 tools3000-cli.exe 真实路径，一键复制 Cursor / Claude Desktop /
+ *   3. 自动探测本机 fuyukit-cli.exe 真实路径，一键复制 Cursor / Claude Desktop /
  *      Antigravity / Claude Code MCP JSON 与常用 CLI 命令。
  * ───────────────────────────────────────────────────────────────────────────── */
 
@@ -49,7 +49,7 @@ export const SearchExternalApiCard: FC<SearchExternalApiCardProps> = ({
   const [presetTab, setPresetTab] = useState<McpPresetId>('standard');
   const [cliInfo, setCliInfo] = useState<ExternalCliInfo>({
     installed: false,
-    executablePath: 'C:\\Program Files\\Tools3000\\tools3000-cli.exe',
+    executablePath: 'C:\\Program Files\\FuyuKit\\fuyukit-cli.exe',
     version: '1.4.0',
   });
 
@@ -81,7 +81,7 @@ export const SearchExternalApiCard: FC<SearchExternalApiCardProps> = ({
   const standardMcpJson = useMemo(() => {
     const config = {
       mcpServers: {
-        'tools3000-search': {
+        'fuyukit-search': {
           command: cliInfo.executablePath,
           args: ['mcp'],
         },
@@ -91,7 +91,7 @@ export const SearchExternalApiCard: FC<SearchExternalApiCardProps> = ({
   }, [cliInfo.executablePath]);
 
   const claudeCodeCommand = useMemo(
-    () => `claude mcp add tools3000-search -- "${cliInfo.executablePath}" mcp`,
+    () => `claude mcp add fuyukit-search -- "${cliInfo.executablePath}" mcp`,
     [cliInfo.executablePath],
   );
 
@@ -169,7 +169,7 @@ export const SearchExternalApiCard: FC<SearchExternalApiCardProps> = ({
             }
             description={t(
               'searchExternal.enableDesc',
-              'Expose read-only NTFS file & document content search to terminal pipelines and AI coding agents (Cursor, Claude Desktop, Claude Code, Antigravity) via tools3000-cli.exe.',
+              'Expose read-only NTFS file & document content search to terminal pipelines and AI coding agents (Cursor, Claude Desktop, Claude Code, Antigravity) via fuyukit-cli.exe.',
             )}
           >
             <Toggle
@@ -248,7 +248,7 @@ export const SearchExternalApiCard: FC<SearchExternalApiCardProps> = ({
             label={t('searchExternal.connectTitle', 'Quick Integration & One-Click MCP Config')}
             description={t(
               'searchExternal.connectDesc',
-              'Copy the ready-to-use configuration pointing directly to your local tools3000-cli.exe executable.',
+              'Copy the ready-to-use configuration pointing directly to your local fuyukit-cli.exe executable.',
             )}
           >
             <div className="external-api-card__snippet-box">

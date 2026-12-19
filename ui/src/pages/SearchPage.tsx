@@ -169,7 +169,7 @@ export const SearchPage: FC = () => {
   const [serviceStatus, setServiceStatus] = useState<ServiceStatus>({
     available: false,
     running: false,
-    pipeName: '\\\\.\\pipe\\Tools3000SearchPipe',
+    pipeName: '\\\\.\\pipe\\FuyuKitSearchPipe_KernelAuth',
     workingSetBytes: 0,
     privateBytes: 0,
     memoryMode: 'idle_trim',
@@ -1155,7 +1155,7 @@ export const SearchPage: FC = () => {
                 <span>
                   {t(
                     'searchPage.usnSafetyNote',
-                    'Whether using Idle Trim or Idle Sleep, Tools3000 relies on NTFS USN Journal incremental catch-up so newly created, renamed, or modified files are never missed.',
+                    'Whether using Idle Trim or Idle Sleep, FuyuKit relies on NTFS USN Journal incremental catch-up so newly created, renamed, or modified files are never missed.',
                   )}
                 </span>
               </div>
@@ -1277,7 +1277,7 @@ export const SearchPage: FC = () => {
                     <tr>
                       <td><CodeBadge>parent:&lt;dir&gt;</CodeBadge> / <CodeBadge>p:</CodeBadge></td>
                       <td>{t('searchPage.modParentDesc', 'Match in direct parent directory name')}</td>
-                      <td><CodeBadge>parent:tools3000</CodeBadge></td>
+                      <td><CodeBadge>parent:fuyukit</CodeBadge></td>
                     </tr>
                     <tr>
                       <td><CodeBadge>c:</CodeBadge> / <CodeBadge>d:</CodeBadge></td>
@@ -1297,7 +1297,7 @@ export const SearchPage: FC = () => {
                     <tr>
                       <td><CodeBadge>case:&lt;text&gt;</CodeBadge> / <CodeBadge>cs:</CodeBadge></td>
                       <td>{t('searchPage.modCaseDesc', 'Enforce case-sensitive matching')}</td>
-                      <td><CodeBadge>case:Tools3000</CodeBadge></td>
+                      <td><CodeBadge>case:FuyuKit</CodeBadge></td>
                     </tr>
                     <tr>
                       <td><CodeBadge>pinyin:&lt;pinyin&gt;</CodeBadge> / <CodeBadge>py:</CodeBadge></td>
@@ -1376,7 +1376,7 @@ export const SearchPage: FC = () => {
                     <tr>
                       <td><CodeBadge>^</CodeBadge></td>
                       <td>{t('searchPage.regStartAnchor', 'Match start of filename (head anchor)')}</td>
-                      <td><CodeBadge>r:^Tools3000.*\.exe$</CodeBadge></td>
+                      <td><CodeBadge>r:^FuyuKit.*\.exe$</CodeBadge></td>
                     </tr>
                     <tr>
                       <td><CodeBadge>$</CodeBadge></td>

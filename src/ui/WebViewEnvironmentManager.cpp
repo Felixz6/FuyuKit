@@ -48,8 +48,8 @@ void promptInstallWebView2RuntimeOnce() {
             L"缺少 Microsoft Edge WebView2 运行时",
             L"Microsoft Edge WebView2 Runtime Required");
         const std::wstring body = tools3000::core::UiI18n::trW(
-            L"当前 Windows 系统未安装 Microsoft Edge WebView2 运行时，因此设置、搜索与剪贴板界面暂时无法显示。\n\n点击“是”立即打开微软官方页面下载安装，完成后重启 Tools3000 即可正常使用。",
-            L"Microsoft Edge WebView2 Runtime is not installed on this Windows system, so Settings, Search, and Clipboard UI cannot be displayed yet.\n\nClick Yes to open the official Microsoft download page, then restart Tools3000 after installation.");
+            L"当前 Windows 系统未安装 Microsoft Edge WebView2 运行时，因此设置、搜索与剪贴板界面暂时无法显示。\n\n点击“是”立即打开微软官方页面下载安装，完成后重启 FuyuKit 即可正常使用。",
+            L"Microsoft Edge WebView2 Runtime is not installed on this Windows system, so Settings, Search, and Clipboard UI cannot be displayed yet.\n\nClick Yes to open the official Microsoft download page, then restart FuyuKit after installation.");
         const int choice = MessageBoxW(
             nullptr, body.c_str(), title.c_str(), MB_YESNO | MB_ICONINFORMATION | MB_TOPMOST);
         if (choice == IDYES) {

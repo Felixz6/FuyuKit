@@ -1119,7 +1119,7 @@ export const OcrPage: FC = () => {
               <p className="ocr-page__modal-desc">
                 {t(
                   'ocr.translateExcludedAppsDesc',
-                  'Temporarily releases this shortcut when these apps are focused (e.g. ssms.exe for Execute SQL, emacs.exe for M-x) while keeping all other Tools3000 shortcuts active.',
+                  'Temporarily releases this shortcut when these apps are focused (e.g. ssms.exe for Execute SQL, emacs.exe for M-x) while keeping all other FuyuKit shortcuts active.',
                 )}
               </p>
               <HotkeyAppExclusionBar

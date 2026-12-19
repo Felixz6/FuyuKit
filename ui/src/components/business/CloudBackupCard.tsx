@@ -434,7 +434,7 @@ export const CloudBackupCard: FC<CloudBackupCardProps> = ({ onConfigRestored }) 
               className="cloud-backup__input"
               value={settings.webdavUrl}
               onChange={(e) => setSettings((prev) => ({ ...prev, webdavUrl: e.target.value }))}
-              placeholder="https://dav.jianguoyun.com/dav/Tools3000/"
+              placeholder="https://dav.jianguoyun.com/dav/FuyuKit/"
             />
           </div>
           <div className="cloud-backup__field">
@@ -495,7 +495,7 @@ export const CloudBackupCard: FC<CloudBackupCardProps> = ({ onConfigRestored }) 
               className="cloud-backup__input"
               value={settings.s3Bucket}
               onChange={(e) => setSettings((prev) => ({ ...prev, s3Bucket: e.target.value }))}
-              placeholder="my-tools3000-backups"
+              placeholder="my-fuyukit-backups"
             />
           </div>
           <div className="cloud-backup__field">
@@ -550,7 +550,7 @@ export const CloudBackupCard: FC<CloudBackupCardProps> = ({ onConfigRestored }) 
               className="cloud-backup__input"
               value={settings.s3Prefix}
               onChange={(e) => setSettings((prev) => ({ ...prev, s3Prefix: e.target.value }))}
-              placeholder="tools3000-backups/"
+              placeholder="fuyukit-backups/"
             />
           </div>
           <div className="cloud-backup__field cloud-backup__field--toggle">
@@ -570,7 +570,7 @@ export const CloudBackupCard: FC<CloudBackupCardProps> = ({ onConfigRestored }) 
         <Toggle
           id="cloud-backup-auto-exit"
           label={t('backup.autoOnExitLabel', 'Auto-backup on exit')}
-          description={t('backup.autoOnExitDesc', 'Silently upload a fresh snapshot when Tools3000 exits normally')}
+          description={t('backup.autoOnExitDesc', 'Silently upload a fresh snapshot when FuyuKit exits normally')}
           checked={settings.enabled && settings.autoBackupOnExit}
           onChange={(v) => setSettings((prev) => ({ ...prev, enabled: v ? true : prev.enabled, autoBackupOnExit: v }))}
         />

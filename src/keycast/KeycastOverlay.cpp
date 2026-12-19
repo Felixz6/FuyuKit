@@ -203,7 +203,7 @@ bool KeycastOverlay::init() {
     m_hwnd = CreateWindowExW(
         WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
         wcex.lpszClassName,
-        L"Tools3000 Keycast",
+        L"FuyuKit Keycast",
         WS_POPUP,
         0, 0, 1, 1,
         m_helperOwnerHwnd, nullptr, wcex.hInstance, nullptr

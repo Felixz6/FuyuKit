@@ -81,9 +81,9 @@ pub fn require_external_api_enabled(cfg: &LoadedCliConfig) -> Result<(), ApiErro
         .config_path
         .as_ref()
         .map(|p| p.display().to_string())
-        .unwrap_or_else(|| "%LOCALAPPDATA%\\Tools3000\\config\\config.json".to_string());
+        .unwrap_or_else(|| "%LOCALAPPDATA%\\FuyuKit\\config\\config.json".to_string());
     Err(ApiError::ExternalApiDisabled(format!(
-        "External CLI / MCP Search API is disabled by default for security. Enable it in Tools3000 Settings > Search > External CLI & MCP API (config: {}).",
+        "External CLI / MCP Search API is disabled by default for security. Enable it in FuyuKit Settings > Search > External CLI & MCP API (config: {}).",
         cfg_hint
     )))
 }

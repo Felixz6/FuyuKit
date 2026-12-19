@@ -2392,7 +2392,7 @@ export default function QuickLookApp() {
           <kbd>Enter</kbd> <span>{t('quicklook.enterOpen', 'Open File')}</span>
         </div>
         <div className="ql-footer-status">
-          <span>{t('quicklook.engineStatus', 'Tools3000 QuickLook Instant Preview Engine')}</span>
+          <span>{t('quicklook.engineStatus', 'FuyuKit QuickLook Instant Preview Engine')}</span>
         </div>
       </footer>
       <WindowResizeHandles method="quicklook.startResize" showMaximizedCheck={false} />

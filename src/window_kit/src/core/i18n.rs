@@ -2237,22 +2237,22 @@ impl WindowKitLanguage {
     /// Fallback tooltip when a tray-minimized window has an empty title.
     pub fn tray_fallback_tip(self, proc_name: &str) -> String {
         match self {
-            Self::ZhCN => format!("Tools3000 托盘 - {proc_name}"),
-            Self::ZhTW => format!("Tools3000 系統匣 - {proc_name}"),
-            Self::EnUS => format!("Tools3000 Tray - {proc_name}"),
-            Self::JaJP => format!("Tools3000 トレイ - {proc_name}"),
-            Self::KoKR => format!("Tools3000 트레이 - {proc_name}"),
-            Self::RuRU => format!("Tools3000 Трей - {proc_name}"),
-            Self::PtBR => format!("Tools3000 Bandeja - {proc_name}"),
-            Self::EsES => format!("Tools3000 Bandeja - {proc_name}"),
-            Self::DeDE => format!("Tools3000 Infobereich - {proc_name}"),
-            Self::FrFR => format!("Tools3000 Barre - {proc_name}"),
-            Self::PlPL => format!("Tools3000 Zasobnik - {proc_name}"),
-            Self::TrTR => format!("Tools3000 Tepsi - {proc_name}"),
-            Self::ViVN => format!("Tools3000 Khay - {proc_name}"),
-            Self::ItIT => format!("Tools3000 Barra - {proc_name}"),
-            Self::IdID => format!("Tools3000 Baki - {proc_name}"),
-            Self::ArSA => format!("Tools3000 الدرج - {proc_name}"),
+            Self::ZhCN => format!("FuyuKit 托盘 - {proc_name}"),
+            Self::ZhTW => format!("FuyuKit 系統匣 - {proc_name}"),
+            Self::EnUS => format!("FuyuKit Tray - {proc_name}"),
+            Self::JaJP => format!("FuyuKit トレイ - {proc_name}"),
+            Self::KoKR => format!("FuyuKit 트레이 - {proc_name}"),
+            Self::RuRU => format!("FuyuKit Трей - {proc_name}"),
+            Self::PtBR => format!("FuyuKit Bandeja - {proc_name}"),
+            Self::EsES => format!("FuyuKit Bandeja - {proc_name}"),
+            Self::DeDE => format!("FuyuKit Infobereich - {proc_name}"),
+            Self::FrFR => format!("FuyuKit Barre - {proc_name}"),
+            Self::PlPL => format!("FuyuKit Zasobnik - {proc_name}"),
+            Self::TrTR => format!("FuyuKit Tepsi - {proc_name}"),
+            Self::ViVN => format!("FuyuKit Khay - {proc_name}"),
+            Self::ItIT => format!("FuyuKit Barra - {proc_name}"),
+            Self::IdID => format!("FuyuKit Baki - {proc_name}"),
+            Self::ArSA => format!("FuyuKit الدرج - {proc_name}"),
         }
     }
 }
@@ -2743,8 +2743,8 @@ mod tests {
                 lang
             );
             assert!(
-                lang.tray_fallback_tip("app.exe").contains("Tools3000"),
-                "tray_fallback_tip for {:?} must keep brand token 'Tools3000'",
+                lang.tray_fallback_tip("app.exe").contains("FuyuKit"),
+                "tray_fallback_tip for {:?} must keep brand token 'FuyuKit'",
                 lang
             );
         }

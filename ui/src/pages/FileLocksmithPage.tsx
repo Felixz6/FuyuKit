@@ -150,7 +150,7 @@ export const FileLocksmithPage: FC = () => {
         <Card>
           <div className="file-locksmith-inspect">
             <p className="file-locksmith-inspect__desc">
-              {t('fileLocksmith.instantInspectDesc', 'Pick any locked file or folder directly here to inspect holding processes and safely release locks without leaving Tools3000.')}
+              {t('fileLocksmith.instantInspectDesc', 'Pick any locked file or folder directly here to inspect holding processes and safely release locks without leaving FuyuKit.')}
             </p>
             <div className="file-locksmith-inspect__row">
               <input

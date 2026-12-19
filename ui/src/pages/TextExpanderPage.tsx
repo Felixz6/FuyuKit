@@ -726,7 +726,7 @@ export const TextExpanderPage: FC = () => {
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download = 'tools3000-text-expander-rules.json';
+      anchor.download = 'fuyukit-text-expander-rules.json';
       document.body.appendChild(anchor);
       anchor.click();
       document.body.removeChild(anchor);
@@ -1104,7 +1104,7 @@ export const TextExpanderPage: FC = () => {
             <span>
               {t(
                 'textExpander.privacyBanner',
-                'Short ASCII snippets use zero-clipboard Unicode input. Multi-line or rich text paste attaches Windows privacy exclusion markers so expansions never pollute Tools3000 Clipboard History or Win+V.',
+                'Short ASCII snippets use zero-clipboard Unicode input. Multi-line or rich text paste attaches Windows privacy exclusion markers so expansions never pollute FuyuKit Clipboard History or Win+V.',
               )}
             </span>
           </div>

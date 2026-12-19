@@ -1116,7 +1116,7 @@ void SearchWindow::paintStatusBackdrop(HDC hdc, const RECT& clientRect) const {
         }
         case WebViewStatus::Loading:
         default:
-            titleText = zh ? L"正在启动 Tools3000 搜索界面..." : L"Starting Tools3000 Search...";
+            titleText = zh ? L"正在启动 FuyuKit 搜索界面..." : L"Starting FuyuKit Search...";
             descText = zh
                 ? L"首次冷启动正在初始化 WebView2 视图，机械硬盘设备可能需要数秒，请稍候。"
                 : L"Initializing WebView2 search view for the first time (may take a few seconds on HDD).";

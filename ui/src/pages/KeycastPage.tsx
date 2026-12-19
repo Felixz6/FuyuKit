@@ -133,7 +133,7 @@ const ColorSegmentControl: FC<ColorSegmentControlProps> = ({
     : t('keycast.followBrandAccent', 'Follow Theme Accent');
   const restoreTitleText = autoMode === 'contrast'
     ? t('keycast.restoreAutoContrastDesc', 'Automatically pick crisp white or black text based on keycap background luminance')
-    : t('keycast.restoreFollowBrandDesc', 'Switch back and link dynamically to Tools3000 theme accent color');
+    : t('keycast.restoreFollowBrandDesc', 'Switch back and link dynamically to FuyuKit theme accent color');
   const restoreBtnText = autoMode === 'contrast'
     ? t('keycast.restoreAutoContrast', 'Smart Contrast')
     : t('keycast.restoreFollowBrand', 'Follow Theme Accent');

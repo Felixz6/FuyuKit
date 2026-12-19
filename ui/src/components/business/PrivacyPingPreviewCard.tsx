@@ -210,7 +210,7 @@ export const PrivacyPingPreviewCard: FC<PrivacyPingPreviewCardProps> = ({
                   <span>
                     {t(
                       'general.privacyPreviewZeroTraffic',
-                      'Automatic update checks are disabled. Tools3000 makes 100% zero background network requests.',
+                      'Automatic update checks are disabled. FuyuKit makes 100% zero background network requests.',
                     )}
                   </span>
                 </div>
