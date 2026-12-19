@@ -66,12 +66,14 @@ import { SparklineChart } from './taskmanager/SparklineChart';
 import { HistoryPanel, RunTaskModal, ServicesPanel, StartupPanel } from './taskmanager/Phase2Panels';
 import { useVirtualRows } from './taskmanager/useVirtualRows';
 import {
+  buildAppGroups,
   buildProcessTreeRows,
   compareProcesses,
   formatBytes,
   formatRate,
   formatUptime,
   type FileLockScanResponse,
+  type ProcessAppGroup,
   type ProcessPriority,
   type ProcessSortField,
   type ProcessViewMode,
@@ -192,6 +194,7 @@ export const TaskManagerApp: FC = () => {
   const [sortDesc, setSortDesc] = useState(true);
   const [selectedPids, setSelectedPids] = useState<Set<number>>(new Set());
   const [collapsedPids, setCollapsedPids] = useState<Set<number>>(new Set());
+  const [expandedAppGroups, setExpandedAppGroups] = useState<Set<string>>(new Set());
   const [contextMenu, setContextMenu] = useState<{
     x: number;
     y: number;
@@ -540,20 +543,21 @@ export const TaskManagerApp: FC = () => {
   }, [snapshot?.processes, searchQuery, sortField, sortDesc]);
 
   const groupedProcesses = useMemo(() => {
-    const apps: TaskProcessEntry[] = [];
-    const background: TaskProcessEntry[] = [];
-    const windows: TaskProcessEntry[] = [];
-    for (const p of filteredProcesses) {
-      if (p.category === 'app') apps.push(p);
-      else if (p.category === 'windows') windows.push(p);
-      else background.push(p);
+    const groups = buildAppGroups(filteredProcesses, sortField, sortDesc);
+    const apps: ProcessAppGroup[] = [];
+    const background: ProcessAppGroup[] = [];
+    const windows: ProcessAppGroup[] = [];
+    for (const g of groups) {
+      if (g.category === 'app') apps.push(g);
+      else if (g.category === 'windows') windows.push(g);
+      else background.push(g);
     }
     return [
       { key: 'app', label: t('taskManager.groupApps'), items: apps },
       { key: 'background', label: t('taskManager.groupBackground'), items: background },
       { key: 'windows', label: t('taskManager.groupWindows'), items: windows },
     ].filter((g) => g.items.length > 0);
-  }, [filteredProcesses, t]);
+  }, [filteredProcesses, sortField, sortDesc, t]);
 
   const treeRows = useMemo(
     () => buildProcessTreeRows(filteredProcesses, sortField, sortDesc, collapsedPids),
@@ -563,15 +567,33 @@ export const TaskManagerApp: FC = () => {
   // 统一扁平化进程展示行，供虚拟滚动仅渲染可视区 ~25 行 DOM
   type FlatProcDisplayRow =
     | { kind: 'group'; key: string; label: string; count: number }
-    | { kind: 'proc'; process: TaskProcessEntry; depth: number; hasChildren: boolean };
+    | { kind: 'app_group'; group: ProcessAppGroup }
+    | { kind: 'proc'; process: TaskProcessEntry; depth: number; hasChildren: boolean; isChild?: boolean };
+
+  const hasSearchFilter = searchQuery.trim().length > 0;
 
   const displayProcessRows = useMemo<FlatProcDisplayRow[]>(() => {
     if (viewMode === 'grouped') {
       const rows: FlatProcDisplayRow[] = [];
-      for (const group of groupedProcesses) {
-        rows.push({ kind: 'group', key: group.key, label: group.label, count: group.items.length });
-        for (const p of group.items) {
-          rows.push({ kind: 'proc', process: p, depth: 0, hasChildren: false });
+      for (const cat of groupedProcesses) {
+        rows.push({ kind: 'group', key: cat.key, label: cat.label, count: cat.items.length });
+        for (const appGroup of cat.items) {
+          if (appGroup.members.length === 1) {
+            rows.push({ kind: 'proc', process: appGroup.primary, depth: 0, hasChildren: false });
+          } else {
+            rows.push({ kind: 'app_group', group: appGroup });
+            if (hasSearchFilter || expandedAppGroups.has(appGroup.key)) {
+              for (const member of appGroup.members) {
+                rows.push({
+                  kind: 'proc',
+                  process: member,
+                  depth: 1,
+                  hasChildren: false,
+                  isChild: true,
+                });
+              }
+            }
+          }
         }
       }
       return rows;
@@ -590,7 +612,7 @@ export const TaskManagerApp: FC = () => {
       depth: 0,
       hasChildren: false,
     }));
-  }, [viewMode, groupedProcesses, treeRows, filteredProcesses]);
+  }, [viewMode, groupedProcesses, treeRows, filteredProcesses, expandedAppGroups, hasSearchFilter]);
 
   const procVirtual = useVirtualRows(
     procScrollRef,
@@ -610,8 +632,9 @@ export const TaskManagerApp: FC = () => {
     const seen = new Set<string>();
     for (const row of visibleProcessRows) {
       if (missingItems.length >= PROC_ICON_BATCH_MAX) break;
-      if (row.kind !== 'proc') continue;
-      const rawPath = row.process.exePath?.trim();
+      if (row.kind === 'group') continue;
+      const targetProc = row.kind === 'app_group' ? row.group.primary : row.process;
+      const rawPath = targetProc.exePath?.trim();
       if (!rawPath) continue;
       const key = `path:${normalizeProcessIconKey(rawPath)}`;
       if (
@@ -755,7 +778,129 @@ export const TaskManagerApp: FC = () => {
     ...history.netSend,
   );
 
-  const renderProcessRow = (proc: TaskProcessEntry, depth = 0, hasChildren = false) => {
+  const toggleAppGroup = (key: string) => {
+    setExpandedAppGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const handleAppGroupSelect = (group: ProcessAppGroup, e: ReactMouseEvent) => {
+    const memberPids = group.members.map((m) => m.pid);
+    setSelectedPids((prev) => {
+      const next = new Set(prev);
+      if (e.ctrlKey || e.metaKey) {
+        const allSelected = memberPids.every((pid) => next.has(pid));
+        for (const pid of memberPids) {
+          if (allSelected) next.delete(pid);
+          else next.add(pid);
+        }
+      } else {
+        next.clear();
+        for (const pid of memberPids) next.add(pid);
+      }
+      return next;
+    });
+  };
+
+  const handleAppGroupContextMenu = (group: ProcessAppGroup, e: ReactMouseEvent) => {
+    e.preventDefault();
+    const memberPids = group.members.map((m) => m.pid);
+    const anySelected = memberPids.some((pid) => selectedPids.has(pid));
+    if (!anySelected) {
+      setSelectedPids(new Set(memberPids));
+    }
+    const menuW = 224;
+    const menuH = 340;
+    const x = Math.min(e.clientX, window.innerWidth - menuW - 8);
+    const y = Math.min(e.clientY, window.innerHeight - menuH - 8);
+    setContextMenu({ x: Math.max(8, x), y: Math.max(8, y), process: group.primary });
+  };
+
+  const renderAppGroupRow = (group: ProcessAppGroup) => {
+    const isExpanded = hasSearchFilter || expandedAppGroups.has(group.key);
+    const isSelected = group.members.every((m) => selectedPids.has(m.pid));
+    const diskRate = group.totalDiskReadBps + group.totalDiskWriteBps;
+    const cpuClass = group.totalCpuPercent >= 50 ? 'tm-usage-hot' : group.totalCpuPercent >= 15 ? 'tm-usage-warm' : '';
+    const memClass = group.totalWorkingSetBytes >= 2 * 1024 * 1024 * 1024 ? 'tm-usage-hot' : group.totalWorkingSetBytes >= 768 * 1024 * 1024 ? 'tm-usage-warm' : '';
+    const diskClass = diskRate >= 50 * 1024 * 1024 ? 'tm-usage-hot' : diskRate >= 5 * 1024 * 1024 ? 'tm-usage-warm' : '';
+    const gpuClass = group.totalGpuPercent >= 50 ? 'tm-usage-hot' : group.totalGpuPercent >= 15 ? 'tm-usage-warm' : '';
+    const priority = group.uniformPriority;
+    const priorityClass =
+      priority === 'realtime' || priority === 'high' || priority === 'above_normal'
+        ? 'tm-priority-cell tm-priority-cell--high'
+        : priority === 'below_normal' || priority === 'idle'
+          ? 'tm-priority-cell tm-priority-cell--low'
+          : 'tm-priority-cell';
+    const iconKey = group.exePath ? `path:${normalizeProcessIconKey(group.exePath)}` : '';
+    const iconSrc = iconKey ? procIcons[iconKey] : '';
+
+    return (
+      <tr
+        key={`app-${group.key}`}
+        className={isSelected ? 'tm-row--selected' : ''}
+        onClick={(e) => handleAppGroupSelect(group, e)}
+        onDoubleClick={() => toggleAppGroup(group.key)}
+        onContextMenu={(e) => handleAppGroupContextMenu(group, e)}
+      >
+        <td>
+          <div className="tm-proc-name-cell">
+            <button
+              type="button"
+              className="tm-tree-toggle"
+              onClick={(ev) => {
+                ev.stopPropagation();
+                toggleAppGroup(group.key);
+              }}
+              aria-label={t('taskManager.toggleBranch')}
+              aria-expanded={isExpanded}
+            >
+              {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+            </button>
+            <span className="tm-proc-icon-wrap" aria-hidden="true">
+              {iconSrc ? (
+                <img src={iconSrc} alt="" className="tm-proc-icon-img" decoding="async" draggable={false} />
+              ) : group.category === 'windows' ? (
+                <Cpu size={14} className="tm-proc-icon-fallback" />
+              ) : (
+                <AppWindow size={14} className="tm-proc-icon-fallback" />
+              )}
+            </span>
+            <span className="tm-proc-title" title={group.exePath || group.name}>
+              {group.displayName}
+            </span>
+            <span className="tm-app-group-count">{group.members.length}</span>
+            {group.primary.windowTitle && (
+              <span className="tm-proc-sub" title={group.primary.windowTitle}>
+                {group.primary.windowTitle}
+              </span>
+            )}
+            {group.allEfficiencyMode && (
+              <span className="tm-eco-badge" title={t('taskManager.efficiencyMode')}>
+                <Leaf size={12} />
+                {t('taskManager.ecoShort')}
+              </span>
+            )}
+            {group.hasCritical && (
+              <span className="tm-risk-badge" title={t('taskManager.criticalSystem')}>
+                <Shield size={12} />
+              </span>
+            )}
+          </div>
+        </td>
+        <td className="tm-td-mono tm-td-num" />
+        <td className={`tm-td-mono tm-td-num ${cpuClass}`}>{group.totalCpuPercent.toFixed(1)}%</td>
+        <td className={`tm-td-mono tm-td-num ${memClass}`}>{formatBytes(group.totalWorkingSetBytes)}</td>
+        <td className={`tm-td-mono tm-td-num ${diskClass}`}>{formatRate(diskRate)}</td>
+        <td className={`tm-td-mono tm-td-num ${gpuClass}`}>{group.totalGpuPercent.toFixed(1)}%</td>
+        <td className={priorityClass}>{priority ? t(`taskManager.priority.${priority}` as never) : '—'}</td>
+      </tr>
+    );
+  };
+
+  const renderProcessRow = (proc: TaskProcessEntry, depth = 0, hasChildren = false, isChild = false) => {
     const isSelected = selectedPids.has(proc.pid);
     const isCollapsed = collapsedPids.has(proc.pid);
     const diskRate = proc.ioReadBytesPerSec + proc.ioWriteBytesPerSec;
@@ -772,18 +917,19 @@ export const TaskManagerApp: FC = () => {
           : 'tm-priority-cell';
     const iconKey = proc.exePath ? `path:${normalizeProcessIconKey(proc.exePath)}` : '';
     const iconSrc = iconKey ? procIcons[iconKey] : '';
+    const rowClass = `${isChild ? 'tm-row--child ' : ''}${isSelected ? 'tm-row--selected' : ''}`.trim();
 
     return (
       <tr
         key={proc.pid}
-        className={isSelected ? 'tm-row--selected' : ''}
+        className={rowClass}
         onClick={(e) => handleRowSelect(proc.pid, e)}
         onContextMenu={(e) => handleRowContextMenu(proc, e)}
       >
         <td>
           <div className="tm-proc-name-cell" style={{ paddingLeft: `${depth * 18}px` }}>
-            {viewMode === 'tree' && (
-              hasChildren ? (
+            {(viewMode === 'tree' || (viewMode === 'grouped' && depth === 0)) && (
+              viewMode === 'tree' && hasChildren ? (
                 <button
                   type="button"
                   className="tm-tree-toggle"
@@ -941,10 +1087,22 @@ export const TaskManagerApp: FC = () => {
           <button
             type="button"
             className="titlebar__btn"
-            onClick={() => void bridgeRequest('taskManager.toggleMaximizeWindow', undefined, { silent: true })}
+            onClick={() => {
+              void bridgeRequest<{ isMaximized?: boolean }>('taskManager.toggleMaximizeWindow', undefined, { silent: true })
+                .then((res) => {
+                  if (res && typeof res.isMaximized === 'boolean') {
+                    setIsMaximized(res.isMaximized);
+                  }
+                });
+            }}
+            title={isMaximized ? t('taskManager.restore') : t('taskManager.maximize')}
             aria-label={isMaximized ? t('taskManager.restore') : t('taskManager.maximize')}
           >
-            <Square size={12} />
+            {isMaximized ? (
+              <Copy size={11} strokeWidth={1.8} style={{ transform: 'rotate(90deg)' }} />
+            ) : (
+              <Square size={12} />
+            )}
           </button>
           <button
             type="button"
@@ -1296,8 +1454,10 @@ export const TaskManagerApp: FC = () => {
                             </span>
                           </td>
                         </tr>
+                      ) : row.kind === 'app_group' ? (
+                        renderAppGroupRow(row.group)
                       ) : (
-                        renderProcessRow(row.process, row.depth, row.hasChildren)
+                        renderProcessRow(row.process, row.depth, row.hasChildren, row.isChild)
                       ),
                     )}
                     {procVirtual.bottomSpacerPx > 0 && (

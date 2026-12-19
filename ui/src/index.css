@@ -461,6 +461,7 @@
   --well-bg: rgba(255, 255, 255, 0.60);
   --well-border: rgba(24, 24, 27, 0.08);
   --hairline: rgba(24, 24, 27, 0.08);
+  --ghost-hover-bg: rgba(24, 24, 27, 0.055);
   --text-primary: #18181b;
   --text-secondary: #4a5568;
   --text-muted: #667085;

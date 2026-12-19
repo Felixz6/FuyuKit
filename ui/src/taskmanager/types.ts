@@ -232,6 +232,135 @@ export interface ProcessTreeRow {
   hasChildren: boolean;
 }
 
+export interface ProcessAppGroup {
+  key: string;
+  category: 'app' | 'background' | 'windows';
+  displayName: string;
+  name: string;
+  exePath: string;
+  primary: TaskProcessEntry;
+  members: TaskProcessEntry[];
+  totalCpuPercent: number;
+  totalWorkingSetBytes: number;
+  totalDiskReadBps: number;
+  totalDiskWriteBps: number;
+  totalGpuPercent: number;
+  hasCritical: boolean;
+  allEfficiencyMode: boolean;
+  uniformPriority: TaskProcessEntry['priority'] | null;
+}
+
+export function buildAppGroups(
+  processes: TaskProcessEntry[],
+  sortField: ProcessSortField,
+  sortDesc: boolean,
+): ProcessAppGroup[] {
+  const buckets = new Map<string, TaskProcessEntry[]>();
+  for (const p of processes) {
+    const rawPath = p.exePath?.trim();
+    const key = rawPath
+      ? `path:${rawPath.replace(/\//g, '\\').toLowerCase()}`
+      : `name:${p.name.trim().toLowerCase()}`;
+    const list = buckets.get(key);
+    if (list) list.push(p);
+    else buckets.set(key, [p]);
+  }
+
+  const groups: ProcessAppGroup[] = [];
+  for (const [key, members] of buckets) {
+    members.sort((a, b) => compareProcesses(a, b, sortField, sortDesc));
+
+    let category: ProcessAppGroup['category'] = 'background';
+    let primary = members[0];
+    let totalCpuPercent = 0;
+    let totalWorkingSetBytes = 0;
+    let totalDiskReadBps = 0;
+    let totalDiskWriteBps = 0;
+    let totalGpuPercent = 0;
+    let hasCritical = false;
+    let allEfficiencyMode = true;
+    const firstPriority = members[0].priority;
+    let samePriority = true;
+
+    const pickScore = (p: TaskProcessEntry): number =>
+      (p.category === 'app' ? 4 : p.category === 'windows' ? 2 : 0) +
+      (p.windowTitle ? 1 : 0);
+
+    for (const p of members) {
+      if (p.category === 'app') category = 'app';
+      else if (p.category === 'windows' && category !== 'app') category = 'windows';
+
+      const pScore = pickScore(p);
+      const bestScore = pickScore(primary);
+      if (
+        pScore > bestScore ||
+        (pScore === bestScore && (
+          p.cpuPercent > primary.cpuPercent ||
+          (p.cpuPercent === primary.cpuPercent && p.workingSetBytes > primary.workingSetBytes)
+        ))
+      ) {
+        primary = p;
+      }
+
+      totalCpuPercent += p.cpuPercent;
+      totalWorkingSetBytes += p.workingSetBytes;
+      totalDiskReadBps += p.ioReadBytesPerSec;
+      totalDiskWriteBps += p.ioWriteBytesPerSec;
+      totalGpuPercent += p.gpuPercent ?? 0;
+      if (p.risk === 'critical') hasCritical = true;
+      if (!p.efficiencyMode) allEfficiencyMode = false;
+      if (p.priority !== firstPriority) samePriority = false;
+    }
+
+    groups.push({
+      key,
+      category,
+      displayName: primary.displayName || primary.name,
+      name: primary.name,
+      exePath: primary.exePath,
+      primary,
+      members,
+      totalCpuPercent,
+      totalWorkingSetBytes,
+      totalDiskReadBps,
+      totalDiskWriteBps,
+      totalGpuPercent,
+      hasCritical,
+      allEfficiencyMode,
+      uniformPriority: samePriority ? firstPriority : null,
+    });
+  }
+
+  groups.sort((a, b) => {
+    let cmp = 0;
+    switch (sortField) {
+      case 'cpu':
+        cmp = a.totalCpuPercent - b.totalCpuPercent;
+        break;
+      case 'memory':
+        cmp = a.totalWorkingSetBytes - b.totalWorkingSetBytes;
+        break;
+      case 'disk':
+        cmp = (a.totalDiskReadBps + a.totalDiskWriteBps) - (b.totalDiskReadBps + b.totalDiskWriteBps);
+        break;
+      case 'gpu':
+        cmp = a.totalGpuPercent - b.totalGpuPercent;
+        break;
+      case 'pid':
+        cmp = a.primary.pid - b.primary.pid;
+        break;
+      case 'name':
+        cmp = a.displayName.localeCompare(b.displayName);
+        break;
+    }
+    if (cmp === 0) cmp = a.displayName.localeCompare(b.displayName);
+    if (cmp === 0) cmp = a.primary.pid - b.primary.pid;
+    return sortDesc ? -cmp : cmp;
+  });
+
+  return groups;
+}
+
 export function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];

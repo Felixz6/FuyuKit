@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildAppGroups,
   buildProcessTreeRows,
   compareProcesses,
   formatBytes,
@@ -76,5 +77,24 @@ describe('taskmanager/types utilities', () => {
     const b = makeProc({ pid: 2, name: 'b.exe', ioReadBytesPerSec: 500, ioWriteBytesPerSec: 0 });
     expect(compareProcesses(a, b, 'disk', true)).toBeGreaterThan(0);
     expect(compareProcesses(a, b, 'disk', false)).toBeLessThan(0);
+  });
+
+  it('groups duplicate executables, promotes app category, and aggregates metrics', () => {
+    const procs = [
+      makeProc({ pid: 10, name: 'chrome.exe', exePath: 'C:\\Chrome\\chrome.exe', category: 'background', cpuPercent: 1.5, workingSetBytes: 100, priority: 'idle' }),
+      makeProc({ pid: 11, name: 'chrome.exe', exePath: 'c:/chrome/chrome.exe', category: 'app', windowTitle: 'Docs', cpuPercent: 0.5, workingSetBytes: 250, priority: 'normal' }),
+      makeProc({ pid: 20, name: 'helper.exe', exePath: 'C:\\Helper\\helper.exe', category: 'background', cpuPercent: 4.0, workingSetBytes: 50, priority: 'normal' }),
+    ];
+
+    const groups = buildAppGroups(procs, 'memory', true);
+    expect(groups).toHaveLength(2);
+    expect(groups[0].displayName).toBe('chrome');
+    expect(groups[0].category).toBe('app');
+    expect(groups[0].primary.pid).toBe(11);
+    expect(groups[0].members.map((m) => m.pid)).toEqual([11, 10]);
+    expect(groups[0].totalCpuPercent).toBeCloseTo(2.0);
+    expect(groups[0].totalWorkingSetBytes).toBe(350);
+    expect(groups[0].uniformPriority).toBeNull();
+    expect(groups[1].uniformPriority).toBe('normal');
   });
 });
