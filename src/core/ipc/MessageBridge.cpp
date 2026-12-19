@@ -2926,6 +2926,20 @@ void MessageBridge::registerBuiltinHandlers() {
             auto& cfg = ConfigManager::instance();
             cfg.set<bool>("/taskManager/enabled", enabled);
             cfg.set<bool>("/plugins/task_manager/enabled", enabled);
+            if (MessageBridge::instance().hasHandler("taskManager.syncHotkey")) {
+                MessageBridge::instance().invokeHandler("taskManager.syncHotkey", json::object());
+            }
+            if (!enabled) {
+                if (TaskManagerSystemOps::instance().isSystemTaskManagerReplaced()) {
+                    std::string ifeoErr;
+                    if (!TaskManagerSystemOps::instance().setReplaceSystemTaskManager(false, ifeoErr)) {
+                        LOG_WARN("TaskManager IFEO restore on disable failed: {}", ifeoErr);
+                    }
+                }
+                if (MessageBridge::instance().hasHandler("taskManager.closeWindow")) {
+                    MessageBridge::instance().invokeHandler("taskManager.closeWindow", json::object());
+                }
+            }
             MessageBridge::instance().pushEvent("taskManager:stateChanged", {
                 {"enabled", enabled}
             });
@@ -4984,8 +4998,25 @@ void MessageBridge::registerBuiltinHandlers() {
             cfg.mergePatch(patch, "/taskManager");
         }
         const json nextCfg = buildTaskManagerConfigJson();
+        const bool enabledChanged = params.contains("enabled") && params["enabled"].is_boolean();
+        const bool hotkeyChanged = params.contains("hotkey") && params["hotkey"].is_string();
+        if ((enabledChanged || hotkeyChanged) &&
+            MessageBridge::instance().hasHandler("taskManager.syncHotkey")) {
+            MessageBridge::instance().invokeHandler("taskManager.syncHotkey", json::object());
+        }
+        if (enabledChanged && !nextCfg["enabled"].get<bool>()) {
+            if (TaskManagerSystemOps::instance().isSystemTaskManagerReplaced()) {
+                std::string ifeoErr;
+                if (!TaskManagerSystemOps::instance().setReplaceSystemTaskManager(false, ifeoErr)) {
+                    LOG_WARN("TaskManager IFEO restore on disable failed: {}", ifeoErr);
+                }
+            }
+            if (MessageBridge::instance().hasHandler("taskManager.closeWindow")) {
+                MessageBridge::instance().invokeHandler("taskManager.closeWindow", json::object());
+            }
+        }
         MessageBridge::instance().pushEvent("taskManager:configChanged", nextCfg);
-        if (params.contains("enabled") && params["enabled"].is_boolean()) {
+        if (enabledChanged) {
             MessageBridge::instance().pushEvent("plugins:changed", {
                 {"id", "task_manager"},
                 {"enabled", nextCfg["enabled"].get<bool>()}
