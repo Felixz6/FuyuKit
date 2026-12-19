@@ -1,0 +1,350 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+ * TaskbarPage.css — 任务栏美化模块样式 (遵循 FuyuKit Liquid Glass 设计令牌)
+ * ───────────────────────────────────────────────────────────────────────────── */
+
+.tb-page {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 24px;
+  font-family: var(--font-sans);
+}
+
+/* ── 顶部总览卡片（间距交由 Card 原生 header 与内部 bar 承担） ─────────── */
+
+.tb-overview {
+  margin-bottom: 22px;
+}
+
+.tb-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tb-telemetry-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 0;
+}
+
+.tb-telemetry-bar__group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+
+.tb-telemetry-bar__meta {
+  font-size: 0.85rem;
+  font-weight: 550;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.tb-telemetry-bar__sep {
+  width: 1px;
+  height: 12px;
+  background: var(--hairline);
+  flex-shrink: 0;
+}
+
+/* ── 冲突 / 异常提醒条 ──────────────────────────────────────────────────── */
+
+.tb-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 22px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.tb-alert--warning {
+  background: color-mix(in srgb, var(--warning) 9%, var(--card-bg));
+  border: 1px solid color-mix(in srgb, var(--warning) 28%, var(--card-border));
+}
+
+.tb-alert--warning .tb-alert__icon {
+  color: var(--warning);
+}
+
+.tb-alert--danger {
+  background: color-mix(in srgb, var(--danger) 8%, var(--card-bg));
+  border: 1px solid color-mix(in srgb, var(--danger) 28%, var(--card-border));
+}
+
+.tb-alert--danger .tb-alert__icon {
+  color: var(--danger);
+}
+
+.tb-alert__icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.tb-alert__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.tb-alert__title {
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.tb-alert__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block: 2px;
+}
+
+.tb-alert__desc {
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+/* ── 动态状态规则分组列表（单一 Inset Liquid Glass Card） ───────────────── */
+
+.tb-rule-item {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 0;
+}
+
+.tb-rule-item + .tb-rule-item {
+  border-top: 1px solid var(--hairline);
+}
+
+.tb-rule-item__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.tb-rule-item__title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.tb-rule-item__icon-tile {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  background: var(--icon-tile-bg);
+  border: 1px solid var(--icon-tile-border);
+  box-shadow: var(--icon-tile-shadow);
+  transition: color var(--transition-fast), border-color var(--transition-fast), opacity var(--transition-fast);
+}
+
+.tb-rule-item--active .tb-rule-item__icon-tile {
+  color: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 34%, var(--icon-tile-border));
+  background: color-mix(in srgb, var(--primary) 10%, var(--icon-tile-bg));
+}
+
+.tb-rule-item--disabled .tb-rule-item__icon-tile,
+.tb-rule-item--disabled .tb-rule-item__text {
+  opacity: 0.56;
+}
+
+.tb-rule-item__text {
+  min-width: 0;
+  transition: opacity var(--transition-fast);
+}
+
+.tb-rule-item__title-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.tb-rule-item__title {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-primary);
+}
+
+.tb-rule-item__active-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--success) 20%, transparent);
+  flex-shrink: 0;
+}
+
+.tb-rule-item__desc {
+  margin: 1px 0 0;
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.42;
+  color: var(--text-muted);
+}
+
+/* ── 控件区（与标题文字左对齐，清晰的两层结构） ─────────────────────────── */
+
+.tb-rule-item__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-inline-start: 44px;
+}
+
+.tb-mode-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.tb-field-label {
+  font-size: 0.84rem;
+  font-weight: 550;
+  line-height: 1.4;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.tb-mode-segmented {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+/* ── 次级参数凹槽（着色 / 不透明度 / 模糊半径） ─────────────────────────── */
+
+.tb-params-well {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+  padding: 9px 13px;
+  border-radius: 10px;
+  background: var(--well-bg);
+  border: 1px solid var(--well-border);
+  box-shadow: var(--well-shadow);
+}
+
+.tb-param {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.tb-param--slider {
+  flex: 1 1 230px;
+  max-width: 300px;
+  min-width: 190px;
+}
+
+.tb-slider-control {
+  flex: 1;
+  min-width: 140px;
+  gap: 10px;
+}
+
+.tb-slider-value {
+  min-width: 40px;
+}
+
+/* ── 着色胶囊（棋盘格透明预览 + 等宽 HEX） ──────────────────────────────── */
+
+.tb-color-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 8px 0 4px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--input-border);
+  background: var(--input-bg);
+  transition: border-color var(--transition-fast);
+}
+
+.tb-color-pill:hover,
+.tb-color-pill:focus-within {
+  border-color: var(--primary);
+}
+
+.tb-color-pill__swatch-wrap {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  background-image: repeating-conic-gradient(
+    color-mix(in srgb, var(--text-primary) 12%, transparent) 0% 25%,
+    transparent 0% 50%
+  );
+  background-size: 8px 8px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.tb-color-pill__swatch {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.tb-color-pill__hex-input {
+  width: 78px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-primary);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.tb-color-pill__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+@container (max-width: 640px) {
+  .tb-rule-item__body {
+    padding-inline-start: 0;
+  }
+
+  .tb-param--slider {
+    max-width: none;
+  }
+}

@@ -181,6 +181,7 @@ describe('PluginsPage', () => {
       'window_manager',
       'dialogenhancer',
       'task_manager',
+      'taskbar',
       'remote_boost',
       'text_expander',
       'search',
@@ -275,6 +276,7 @@ describe('PluginsPage', () => {
       'file_locksmith',
       'task_manager',
       'downloader',
+      'taskbar',
       'picasa_viewer',
       'keycast',
       'spotlight',
@@ -286,7 +288,7 @@ describe('PluginsPage', () => {
     expect(trayPluginOrder).toEqual(
       PLUGIN_DOMAIN_GROUPS.flatMap((group) =>
         group.pluginIds.map((id) => normalizeBuiltinPluginId(id)),
-      ).filter((id) => id !== 'picasa_viewer' && id !== 'downloader'),
+      ).filter((id) => id !== 'picasa_viewer' && id !== 'downloader' && id !== 'taskbar'),
     );
   });
 

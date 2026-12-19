@@ -61,7 +61,8 @@
     "keyboard_remapper": "鍵盤映射",
     "hotkeys": "快速鍵一覽",
     "task_manager": "任务管理器",
-    "downloader": "下载管理器"
+    "downloader": "下载管理器",
+    "taskbar": "工作列美化"
   },
   "navSubtitle": {
     "stats": "按鍵與滑鼠活動使用統計",
@@ -91,7 +92,8 @@
     "keyboard_remapper": "單鍵與快捷鍵自由改鍵、靜默帶參啟動外部程式，並內建 CapsLock 引導導覽層",
     "hotkeys": "統一檢視、自訂快速鍵、偵測衝突與設定排除應用",
     "task_manager": "现代液态玻璃进程管理、实时性能曲线、端口连接与文件占用解锁",
-    "downloader": "多线程断点续传下载引擎与浏览器下载接管"
+    "downloader": "多线程断点续传下载引擎与浏览器下载接管",
+    "taskbar": "工作列透明、毛玻璃、壓克力與純色外觀及動態視窗狀態切換"
   },
   "extension": {
     "statusRunning": "執行中",
@@ -578,6 +580,10 @@
       "downloader": {
         "name": "下载管理器",
         "description": "集成 Mister Download Manager 多线程分段下载引擎，支持浏览器下载自动接管、断点续传与限速管理。"
+      },
+      "taskbar": {
+        "name": "工作列美化",
+        "description": "僅保留 TranslucentTB ExplorerTAP 核心美化引擎（Win11 XAML TAP / Win10 合成 API）。預設關閉，開啟前零注入零開銷。"
       }
     },
     "title": "功能模組與擴充外掛",
@@ -2048,7 +2054,8 @@
     "kw_keyboard_remapper": "鍵盤映射 改鍵 單鍵 快捷鍵 組合鍵 啟動程式 命令列 靜默執行 nircmd capslock 引導層 方向鍵 分應用",
     "kw_hotkeys": "快速鍵 熱鍵 衝突 綁定 重綁 避讓 讓位 免打擾 shortcut hotkey keybind conflict",
     "kw_task_manager": "任务管理器 进程 性能 cpu 内存 磁盘 网络 gpu 端口 连接 效率模式 进程树 argus task manager",
-    "kw_downloader": "下载管理器 多线程 断点续传 浏览器接管 限速 idm mdm download browser"
+    "kw_downloader": "下载管理器 多线程 断点续传 浏览器接管 限速 idm mdm download browser",
+    "kw_taskbar": "工作列 透明 毛玻璃 壓克力 美化 translucenttb taskbar"
   },
   "onboarding": {
     "welcomeTitle": "歡迎使用 FuyuKit",
@@ -5309,5 +5316,69 @@
     "resetDefaultCategories": "恢复默认分类",
     "categoryLabel": "文件分类",
     "categoryGeneral": "通用（默认目录）"
+  },
+  "taskbar": {
+    "heroTitle": "工作列美化",
+    "heroDesc": "基於 TranslucentTB 核心引擎，支援透明、毛玻璃、壓克力、純色與動態狀態切換。",
+    "statusAttached": "已掛載",
+    "statusConflict": "偵測到衝突",
+    "statusDetached": "未掛載",
+    "backendWin11Tap": "Win11 視覺樹引擎",
+    "backendWin10Swca": "Win10 合成 API",
+    "backendInactive": "未執行",
+    "monitorCount": "{{count}} 台顯示器",
+    "activeStateLabel": "目前狀態：{{state}}",
+    "actionReattach": "重新掛載",
+    "actionRestore": "還原預設",
+    "conflictTitle": "偵測到可能衝突的工作列美化工具",
+    "errorTitle": "工作列引擎回報異常",
+    "groupGeneral": "Windows 11 頂部細線",
+    "showLineTitle": "顯示工作列頂部 1px 細線",
+    "showLineDesc": "控制 Windows 11 工作列上邊緣的系統分割細線顯示或隱藏。",
+    "groupStates": "動態狀態外觀規則",
+    "fieldMode": "外觀模式",
+    "fieldColor": "著色",
+    "fieldOpacity": "不透明度",
+    "fieldBlur": "模糊半徑",
+    "modes": {
+      "normal": "預設",
+      "clear": "透明",
+      "blur": "毛玻璃",
+      "acrylic": "壓克力",
+      "opaque": "純色"
+    },
+    "states": {
+      "desktop": {
+        "title": "桌面常態",
+        "desc": "沒有命中更高優先順序規則時使用的預設外觀。"
+      },
+      "visibleWindow": {
+        "title": "有可見視窗",
+        "desc": "該顯示器存在未最小化的一般視窗時生效。"
+      },
+      "maximized": {
+        "title": "視窗最大化",
+        "desc": "該顯示器存在最大化視窗時生效。"
+      },
+      "startMenu": {
+        "title": "開始功能表與搜尋",
+        "desc": "該顯示器開啟開始功能表或搜尋面板時生效。"
+      },
+      "taskView": {
+        "title": "工作檢視",
+        "desc": "開啟工作檢視或 Alt+Tab 概覽時生效。"
+      },
+      "batterySaver": {
+        "title": "省電模式",
+        "desc": "Windows 省電模式開啟時的可選覆蓋外觀。"
+      }
+    },
+    "toast": {
+      "updateFailed": "更新工作列外觀失敗",
+      "restored": "已還原 Windows 預設工作列外觀",
+      "restoreFailed": "還原工作列外觀失敗",
+      "reattachFailed": "重新掛載工作列引擎失敗"
+    },
+    "conflictHint": "請先結束衝突工具。若結束 TranslucentTB 後 ExplorerTAP.dll 仍駐留記憶體，請重新啟動 Windows 檔案總管後再點擊「重新掛載」。"
   }
 }

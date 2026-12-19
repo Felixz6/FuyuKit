@@ -61,7 +61,8 @@
     "keyboard_remapper": "キーボードリマップ",
     "hotkeys": "ショートカット一覧",
     "task_manager": "Task Manager",
-    "downloader": "Download Manager"
+    "downloader": "Download Manager",
+    "taskbar": "Taskbar Beautifier"
   },
   "navSubtitle": {
     "stats": "キーボード入力とマウス操作の利用アクティビティ",
@@ -91,7 +92,8 @@
     "keyboard_remapper": "単キー・ショートカット変更、引数付きサイレント起動、CapsLock ナビゲーション層を一元管理",
     "hotkeys": "ショートカットの確認・変更、競合チェック、除外アプリの設定を一括管理",
     "task_manager": "Modern Liquid Glass process manager, live performance graphs, ports & file locks",
-    "downloader": "Multi-segment resumable download engine and browser download takeover"
+    "downloader": "Multi-segment resumable download engine and browser download takeover",
+    "taskbar": "Transparent, blur, acrylic, and solid taskbar appearances with dynamic window states"
   },
   "extension": {
     "statusRunning": "稼働中",
@@ -578,6 +580,10 @@
       "downloader": {
         "name": "Download Manager",
         "description": "Powered by Mister Download Manager multi-segment engine with native browser download takeover, crash-safe resume, and speed limiting."
+      },
+      "taskbar": {
+        "name": "Taskbar Beautifier",
+        "description": "Lightweight TranslucentTB ExplorerTAP core engine for Win11 (and composition API on Win10). Disabled by default with zero injection until enabled."
       }
     },
     "title": "モジュール＆拡張プラグイン",
@@ -2048,7 +2054,8 @@
     "kw_keyboard_remapper": "keyboard remapper キーボード リマップ キー変更 ショートカット 起動 capslock ijkl vim hjkl esdf",
     "kw_hotkeys": "ショートカット ホットキー キー割り当て 競合 除外 shortcut hotkey keybind conflict",
     "kw_task_manager": "task manager process performance cpu memory disk network gpu port connection efficiency mode tree argus",
-    "kw_downloader": "download manager multi segment resume browser takeover speed limit idm mdm"
+    "kw_downloader": "download manager multi segment resume browser takeover speed limit idm mdm",
+    "kw_taskbar": "taskbar transparent clear blur acrylic translucenttb appearance"
   },
   "onboarding": {
     "welcomeTitle": "FuyuKit へようこそ",
@@ -5309,5 +5316,69 @@
     "resetDefaultCategories": "Reset Default Categories",
     "categoryLabel": "Category",
     "categoryGeneral": "General (Default Folder)"
+  },
+  "taskbar": {
+    "heroTitle": "Taskbar Beautifier",
+    "heroDesc": "Core TranslucentTB ExplorerTAP engine for transparent, blur, acrylic, and solid taskbars with dynamic window states.",
+    "statusAttached": "Attached",
+    "statusConflict": "Conflict",
+    "statusDetached": "Detached",
+    "backendWin11Tap": "Win11 XAML TAP",
+    "backendWin10Swca": "Win10 Composition",
+    "backendInactive": "Inactive",
+    "monitorCount": "{{count}} displays",
+    "activeStateLabel": "Active: {{state}}",
+    "actionReattach": "Retry Attach",
+    "actionRestore": "Restore Default",
+    "conflictTitle": "Potential taskbar tool conflict detected",
+    "errorTitle": "Taskbar engine reported an issue",
+    "groupGeneral": "Windows 11 Border",
+    "showLineTitle": "Show top taskbar hairline border",
+    "showLineDesc": "Toggle the 1px divider line at the top edge of the Windows 11 taskbar.",
+    "groupStates": "Dynamic Appearance States",
+    "fieldMode": "Appearance",
+    "fieldColor": "Tint",
+    "fieldOpacity": "Opacity",
+    "fieldBlur": "Blur",
+    "modes": {
+      "normal": "Normal",
+      "clear": "Clear",
+      "blur": "Blur",
+      "acrylic": "Acrylic",
+      "opaque": "Opaque"
+    },
+    "states": {
+      "desktop": {
+        "title": "Desktop",
+        "desc": "Default appearance when no higher-priority state matches."
+      },
+      "visibleWindow": {
+        "title": "Visible Window",
+        "desc": "Applied when a normal non-minimized window is open on that monitor."
+      },
+      "maximized": {
+        "title": "Maximized Window",
+        "desc": "Applied when a window is maximized on that monitor."
+      },
+      "startMenu": {
+        "title": "Start Menu & Search",
+        "desc": "Applied when the Start menu or Search panel is open on that monitor."
+      },
+      "taskView": {
+        "title": "Task View",
+        "desc": "Applied when Task View or Alt+Tab overview is active."
+      },
+      "batterySaver": {
+        "title": "Battery Saver",
+        "desc": "Optional override when Windows Energy Saver is active."
+      }
+    },
+    "toast": {
+      "updateFailed": "Failed to update taskbar appearance",
+      "restored": "Restored default Windows taskbar appearance",
+      "restoreFailed": "Failed to restore taskbar appearance",
+      "reattachFailed": "Failed to reattach taskbar engine"
+    },
+    "conflictHint": "Close conflicting taskbar tools. If ExplorerTAP.dll remains loaded after exiting TranslucentTB, restart Windows Explorer and click Retry Attach."
   }
 }

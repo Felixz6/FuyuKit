@@ -1093,9 +1093,11 @@ $RequiredArtifacts = @(
     "ui\index.html", "plugins\Plugin_Gesture.dll", "plugins\Plugin_Capture.dll",
     "plugins\Plugin_Keycast.dll", "plugins\Plugin_Search.dll",
     "plugins\Plugin_DialogEnhancer.dll", "plugins\Plugin_Downloader.dll",
+    "plugins\Plugin_Taskbar.dll", "plugins\TaskbarTap.dll",
     "plugins\Plugin_Gesture.plugin.json", "plugins\Plugin_Capture.plugin.json",
     "plugins\Plugin_Keycast.plugin.json", "plugins\Plugin_Search.plugin.json",
-    "plugins\Plugin_DialogEnhancer.plugin.json", "plugins\Plugin_Downloader.plugin.json"
+    "plugins\Plugin_DialogEnhancer.plugin.json", "plugins\Plugin_Downloader.plugin.json",
+    "plugins\Plugin_Taskbar.plugin.json"
 ) + $VcRuntimeNames
 foreach ($Artifact in $RequiredArtifacts) {
     if (-not (Test-Path (Join-Path $StagingDir $Artifact))) {
@@ -1144,7 +1146,9 @@ $OwnedArtifacts = @(
     (Join-Path $StagingDir $CliExeName),
     (Join-Path $StagingDir "FuyuKitCore.dll")
 ) + @(Get-ChildItem -LiteralPath (Join-Path $StagingDir "plugins") -Filter "Plugin_*.dll" -File |
-    Select-Object -ExpandProperty FullName)
+    Select-Object -ExpandProperty FullName) + @(
+    (Join-Path $StagingDir "plugins\TaskbarTap.dll")
+)
 
 $FirstPassSignTargets = [System.Collections.Generic.List[string]]::new()
 foreach ($item in $OwnedArtifacts) {

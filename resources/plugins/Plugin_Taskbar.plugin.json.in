@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 2,
+  "abiVersion": 1,
+  "id": "taskbar",
+  "name": "Taskbar Beautifier",
+  "version": "@PROJECT_VERSION@",
+  "minimumHostVersion": "1.0.0",
+  "entryPoint": "CreatePlugin",
+  "executionModel": "trusted-native-in-process",
+  "capabilities": ["taskbar-transparency", "taskbar-dynamic-states", "taskbar-border-toggle"],
+  "permissions": ["window-event-hook", "explorer-xaml-tap"]
+}

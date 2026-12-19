@@ -61,7 +61,8 @@
     "keyboard_remapper": "键盘映射",
     "hotkeys": "快捷键一览",
     "task_manager": "任务管理器",
-    "downloader": "下载管理器"
+    "downloader": "下载管理器",
+    "taskbar": "任务栏美化"
   },
   "navSubtitle": {
     "stats": "按键和鼠标活动使用统计",
@@ -91,7 +92,8 @@
     "keyboard_remapper": "单键与快捷键自由改键、静默带参启动外部程序，并内置 CapsLock 引导导航层",
     "hotkeys": "统一查看、自定义快捷键、检测冲突与设置排除应用",
     "task_manager": "现代液态玻璃进程管理、实时性能曲线、端口连接与文件占用解锁",
-    "downloader": "多线程断点续传下载引擎与浏览器下载接管"
+    "downloader": "多线程断点续传下载引擎与浏览器下载接管",
+    "taskbar": "任务栏透明、毛玻璃、亚克力与纯色外观及动态窗口状态切换"
   },
   "extension": {
     "statusRunning": "运行中",
@@ -578,6 +580,10 @@
       "downloader": {
         "name": "下载管理器",
         "description": "集成 Mister Download Manager 多线程分段下载引擎，支持浏览器下载自动接管、断点续传与限速管理。"
+      },
+      "taskbar": {
+        "name": "任务栏美化",
+        "description": "仅保留 TranslucentTB ExplorerTAP 核心美化引擎（Win11 XAML TAP / Win10 合成 API）。默认关闭，开启前零注入零开销。"
       }
     },
     "title": "功能模块与扩展插件",
@@ -2048,7 +2054,8 @@
     "kw_keyboard_remapper": "键盘映射 改键 单键 快捷键 组合键 启动程序 命令行 静默运行 nircmd capslock 引导层 方向键 分应用 jianpan yingshe gaijian",
     "kw_hotkeys": "快捷键 热键 冲突 绑定 重绑 避让 让位 免打扰 shortcut hotkey keybind conflict",
     "kw_task_manager": "任务管理器 进程 性能 cpu 内存 磁盘 网络 gpu 端口 连接 效率模式 进程树 argus task manager",
-    "kw_downloader": "下载管理器 多线程 断点续传 浏览器接管 限速 idm mdm download browser"
+    "kw_downloader": "下载管理器 多线程 断点续传 浏览器接管 限速 idm mdm download browser",
+    "kw_taskbar": "任务栏 透明 毛玻璃 亚克力 美化 translucenttb taskbar"
   },
   "onboarding": {
     "welcomeTitle": "欢迎使用 FuyuKit",
@@ -5309,5 +5316,69 @@
     "resetDefaultCategories": "恢复默认分类",
     "categoryLabel": "文件分类",
     "categoryGeneral": "通用（默认目录）"
+  },
+  "taskbar": {
+    "heroTitle": "任务栏美化",
+    "heroDesc": "基于 TranslucentTB 核心引擎，支持透明、毛玻璃、亚克力、纯色与动态状态切换。",
+    "statusAttached": "已挂载",
+    "statusConflict": "检测到冲突",
+    "statusDetached": "未挂载",
+    "backendWin11Tap": "Win11 视觉树引擎",
+    "backendWin10Swca": "Win10 合成 API",
+    "backendInactive": "未运行",
+    "monitorCount": "{{count}} 块显示器",
+    "activeStateLabel": "当前状态：{{state}}",
+    "actionReattach": "重新挂载",
+    "actionRestore": "还原默认",
+    "conflictTitle": "检测到可能冲突的任务栏美化工具",
+    "errorTitle": "任务栏引擎报告了异常",
+    "groupGeneral": "Windows 11 顶部细线",
+    "showLineTitle": "显示任务栏顶部 1px 细线",
+    "showLineDesc": "控制 Windows 11 任务栏上边缘的系统分割细线显示或隐藏。",
+    "groupStates": "动态状态外观规则",
+    "fieldMode": "外观模式",
+    "fieldColor": "着色",
+    "fieldOpacity": "不透明度",
+    "fieldBlur": "模糊半径",
+    "modes": {
+      "normal": "默认",
+      "clear": "透明",
+      "blur": "毛玻璃",
+      "acrylic": "亚克力",
+      "opaque": "纯色"
+    },
+    "states": {
+      "desktop": {
+        "title": "桌面常态",
+        "desc": "没有命中更高优先级规则时使用的默认外观。"
+      },
+      "visibleWindow": {
+        "title": "有可见窗口",
+        "desc": "该显示器存在未最小化的普通窗口时生效。"
+      },
+      "maximized": {
+        "title": "窗口最大化",
+        "desc": "该显示器存在最大化窗口时生效。"
+      },
+      "startMenu": {
+        "title": "开始菜单与搜索",
+        "desc": "该显示器打开开始菜单或搜索面板时生效。"
+      },
+      "taskView": {
+        "title": "任务视图",
+        "desc": "打开任务视图或 Alt+Tab 概览时生效。"
+      },
+      "batterySaver": {
+        "title": "省电模式",
+        "desc": "Windows 节电模式开启时的可选覆盖外观。"
+      }
+    },
+    "toast": {
+      "updateFailed": "更新任务栏外观失败",
+      "restored": "已还原 Windows 默认任务栏外观",
+      "restoreFailed": "还原任务栏外观失败",
+      "reattachFailed": "重新挂载任务栏引擎失败"
+    },
+    "conflictHint": "请先退出冲突工具。若退出 TranslucentTB 后 ExplorerTAP.dll 仍驻留内存，请重启 Windows 资源管理器后再点击「重新挂载」。"
   }
 }

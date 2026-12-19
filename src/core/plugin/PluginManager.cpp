@@ -126,6 +126,10 @@ bool configuredEnabled(const std::string& id) {
         if (config.has("/keyboardRemapper/enabled")) return config.get<bool>("/keyboardRemapper/enabled", false);
         return false;
     }
+    if (id == "taskbar") {
+        if (config.has("/plugins/taskbar/enabled")) return config.get<bool>("/plugins/taskbar/enabled", false);
+        return false;
+    }
     const auto key = pluginConfigKey(id);
     if (config.has(key)) return config.get<bool>(key, true);
     return true;
@@ -308,6 +312,13 @@ void PluginManager::reconcilePluginConfigs() {
     }
     patch["taskManager"]["enabled"] = taskManagerEnabled;
     patch["plugins"]["task_manager"]["enabled"] = taskManagerEnabled;
+
+    // 16. taskbar: 任务栏美化插件默认关闭（零注入、零后台线程，仅用户主动开启时启用）
+    bool taskbarEnabled = false;
+    if (cfg.has("/plugins/taskbar/enabled")) {
+        taskbarEnabled = cfg.get<bool>("/plugins/taskbar/enabled", false);
+    }
+    patch["plugins"]["taskbar"]["enabled"] = taskbarEnabled;
 
     cfg.mergePatch(patch, "/plugins");
 }

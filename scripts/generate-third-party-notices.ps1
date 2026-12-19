@@ -195,6 +195,14 @@ Add-PackageRecord -Name "Microsoft.Web.WebView2" -Version $WebViewVersion -Licen
         (Join-Path $WebViewPackagePath "NOTICE.txt")
     )
 
+$TranslucentTbLicensePath = Resolve-RepositoryFile -RelativePath "third_party/translucenttb-core/LICENSE.md"
+if (Test-Path -LiteralPath $TranslucentTbLicensePath) {
+    Add-PackageRecord -Name "TranslucentTB-ExplorerTAP" -Version "62276f0d1b43be03ada0ae90063f2cb95a74c2f3" -License "GPL-3.0-only" `
+        -Source "vendored:third_party/translucenttb-core/ExplorerTAP" `
+        -DownloadLocation "https://github.com/TranslucentTB/TranslucentTB" `
+        -NoticeFiles @($TranslucentTbLicensePath)
+}
+
 $Lock = Get-Content -LiteralPath $LockFile -Raw | ConvertFrom-Json -AsHashtable
 foreach ($Entry in ($Lock.packages.GetEnumerator() | Sort-Object Key)) {
     if ($Entry.Key -notlike "node_modules/*" -or $Entry.Value.dev -eq $true) { continue }
