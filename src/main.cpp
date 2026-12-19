@@ -136,7 +136,7 @@ static constexpr const wchar_t* WINDOW_CLASS_NAME = L"Tools3000_MessageWindow";
 static constexpr const wchar_t* WINDOW_TITLE      = L"Tools3000MessageWindow";
 static constexpr const wchar_t* MUTEX_NAME        = L"Local\\FuyuKit_SingleInstance_Mutex";
 static constexpr UINT WM_TOOLS3000_SHOW_SETTINGS    = WM_APP + 101;
-static constexpr UINT WM_TOOLS3000_SHOW_TASK_MANAGER = WM_APP + 102;
+static constexpr UINT WM_FUYUKIT_SHOW_TASK_MANAGER = WM_APP + 102;
 static constexpr UINT WM_TOOLS3000_TEST_INJECT_KEY  = WM_APP + 190;
 static constexpr UINT WM_TOOLS3000_TEST_CLIPBOARD_CTRL = WM_APP + 191;
 static constexpr UINT_PTR TIMER_ID_QUICKLOOK_REFRESH = 0x4551;
@@ -699,12 +699,12 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/,
     }
     ChangeWindowMessageFilter(tools3000::tray::TrayIcon::WM_TRAYICON, MSGFLT_ADD);
     ChangeWindowMessageFilter(WM_TOOLS3000_SHOW_SETTINGS, MSGFLT_ADD);
-    ChangeWindowMessageFilter(WM_TOOLS3000_SHOW_TASK_MANAGER, MSGFLT_ADD);
+    ChangeWindowMessageFilter(WM_FUYUKIT_SHOW_TASK_MANAGER, MSGFLT_ADD);
     const UINT msgShowSettingsEarly = RegisterWindowMessageW(L"Tools3000_ShowSettings_Broadcast");
     if (msgShowSettingsEarly != 0) {
         ChangeWindowMessageFilter(msgShowSettingsEarly, MSGFLT_ADD);
     }
-    const UINT msgShowTaskMgrEarly = RegisterWindowMessageW(L"Tools3000_ShowTaskManager_Broadcast");
+    const UINT msgShowTaskMgrEarly = RegisterWindowMessageW(L"FuyuKit_ShowTaskManager_Broadcast");
     if (msgShowTaskMgrEarly != 0) {
         ChangeWindowMessageFilter(msgShowTaskMgrEarly, MSGFLT_ADD);
     }
@@ -1226,9 +1226,9 @@ bool checkSingleInstance() {
             if (targetPid > 0) {
                 AllowSetForegroundWindow(targetPid);
             }
-            PostMessageW(existing, WM_TOOLS3000_SHOW_TASK_MANAGER, 0, 0);
+            PostMessageW(existing, WM_FUYUKIT_SHOW_TASK_MANAGER, 0, 0);
         } else {
-            const UINT msgShowTm = RegisterWindowMessageW(L"Tools3000_ShowTaskManager_Broadcast");
+            const UINT msgShowTm = RegisterWindowMessageW(L"FuyuKit_ShowTaskManager_Broadcast");
             if (msgShowTm != 0) {
                 PostMessageW(HWND_BROADCAST, msgShowTm, 0, 0);
             }
@@ -1351,12 +1351,12 @@ HWND createMessageWindow(HINSTANCE hInstance) {
         }
         ChangeWindowMessageFilterEx(hwnd, WM_COMMAND, MSGFLT_ALLOW, nullptr);
         ChangeWindowMessageFilterEx(hwnd, WM_TOOLS3000_SHOW_SETTINGS, MSGFLT_ALLOW, nullptr);
-        ChangeWindowMessageFilterEx(hwnd, WM_TOOLS3000_SHOW_TASK_MANAGER, MSGFLT_ALLOW, nullptr);
+        ChangeWindowMessageFilterEx(hwnd, WM_FUYUKIT_SHOW_TASK_MANAGER, MSGFLT_ALLOW, nullptr);
         const UINT msgShowBroadcast = RegisterWindowMessageW(L"Tools3000_ShowSettings_Broadcast");
         if (msgShowBroadcast != 0) {
             ChangeWindowMessageFilterEx(hwnd, msgShowBroadcast, MSGFLT_ALLOW, nullptr);
         }
-        const UINT msgShowTaskMgrBroadcast = RegisterWindowMessageW(L"Tools3000_ShowTaskManager_Broadcast");
+        const UINT msgShowTaskMgrBroadcast = RegisterWindowMessageW(L"FuyuKit_ShowTaskManager_Broadcast");
         if (msgShowTaskMgrBroadcast != 0) {
             ChangeWindowMessageFilterEx(hwnd, msgShowTaskMgrBroadcast, MSGFLT_ALLOW, nullptr);
         }
@@ -4835,8 +4835,8 @@ LRESULT CALLBACK MessageWindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
         return 0;
     }
 
-    static UINT msgShowTaskMgrBroadcast = RegisterWindowMessageW(L"Tools3000_ShowTaskManager_Broadcast");
-    if (msg == msgShowTaskMgrBroadcast || msg == WM_TOOLS3000_SHOW_TASK_MANAGER) {
+    static UINT msgShowTaskMgrBroadcast = RegisterWindowMessageW(L"FuyuKit_ShowTaskManager_Broadcast");
+    if (msg == msgShowTaskMgrBroadcast || msg == WM_FUYUKIT_SHOW_TASK_MANAGER) {
         tools3000::tray::TrayIcon::instance().ensureCreated(hwnd);
         if (isTaskManagerModuleEnabled()) {
             tools3000::ui::TaskManagerWindow::instance().show(GetModuleHandleW(nullptr));

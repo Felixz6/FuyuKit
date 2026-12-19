@@ -1065,7 +1065,7 @@ if(BUILD_TESTING)
     # 8. Taskbar Beautifier (pure cpu-parallel config/manifest unit suite)
     tools3000_add_unit_test_suite(
         DOMAIN taskbar
-        TARGET Tools3000Tests_Taskbar
+        TARGET FuyuKitTests_Taskbar
         TIER fast
         RESOURCE_POOL cpu-parallel
         SOURCES

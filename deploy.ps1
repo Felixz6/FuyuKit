@@ -731,7 +731,7 @@ if (-not $SkipTests) {
     $DomainTestExes = @()
     $BinConfigDir = Join-Path $BuildDir "bin\$Configuration"
     if (Test-Path -LiteralPath $BinConfigDir -PathType Container) {
-        $DomainTestExes = @(Get-ChildItem -LiteralPath $BinConfigDir -Filter "Tools3000Tests_*.exe" -File | Sort-Object Name | Select-Object -ExpandProperty FullName)
+        $DomainTestExes = @(Get-ChildItem -LiteralPath $BinConfigDir -Filter "*.exe" -File | Where-Object { $_.Name -like "Tools3000Tests_*.exe" -or $_.Name -like "FuyuKitTests_*.exe" } | Sort-Object Name | Select-Object -ExpandProperty FullName)
     }
     $TestExe = Join-Path $BuildDir "bin\$Configuration\Tools3000Tests.exe"
     if (-not (Test-Path $TestExe)) { $TestExe = Join-Path $BuildDir "bin\Tools3000Tests.exe" }
@@ -783,7 +783,7 @@ if (-not $SkipTests) {
             Write-Log "C++ 行覆盖率: $([math]::Round($LineRate * 100, 2))% (门禁 >= 32%, 覆盖 $($CoverageTargets.Count) 个测试套件)" "SUCCESS"
             Write-Log "代码覆盖率报告与 GTest JUnit 报表已生成: $CoverageReportDir" "SUCCESS"
         } else {
-            throw "覆盖率门禁缺少待测二进制或工具 (Tools3000Tests_*.exe)"
+            throw "覆盖率门禁缺少待测二进制或工具 (Tools3000Tests_*.exe / FuyuKitTests_*.exe)"
         }
     } else {
         $ParallelTestRunner = Join-Path $ScriptDir "scripts\Invoke-ParallelNativeTests.ps1"
