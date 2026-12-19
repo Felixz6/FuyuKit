@@ -176,9 +176,11 @@ describe('PluginsPage', () => {
       'keyboard_remapper',
       'spotlight',
       'file_locksmith',
+      'downloader',
       'capture',
       'window_manager',
       'dialogenhancer',
+      'task_manager',
       'remote_boost',
       'text_expander',
       'search',
@@ -271,6 +273,8 @@ describe('PluginsPage', () => {
       'search',
       'dialog_enhancer',
       'file_locksmith',
+      'task_manager',
+      'downloader',
       'picasa_viewer',
       'keycast',
       'spotlight',
@@ -282,7 +286,7 @@ describe('PluginsPage', () => {
     expect(trayPluginOrder).toEqual(
       PLUGIN_DOMAIN_GROUPS.flatMap((group) =>
         group.pluginIds.map((id) => normalizeBuiltinPluginId(id)),
-      ).filter((id) => id !== 'picasa_viewer'),
+      ).filter((id) => id !== 'picasa_viewer' && id !== 'downloader'),
     );
   });
 

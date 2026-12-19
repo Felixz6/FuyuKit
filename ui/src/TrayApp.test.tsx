@@ -79,6 +79,7 @@ describe('TrayApp Bento Control Center', () => {
             { id: 'spotlight', active: true, enabled: true },
             { id: 'dialogenhancer', active: true, enabled: true },
             { id: 'file_locksmith', active: true, enabled: true },
+            { id: 'task_manager', active: true, enabled: true },
             { id: 'remote_boost', active: true, enabled: true },
           ];
         case 'gesture.getState':
@@ -109,16 +110,20 @@ describe('TrayApp Bento Control Center', () => {
       render(<TrayApp />);
     });
 
-    expect(screen.getByText('Tools3000')).toBeDefined();
-    expect(screen.getByText('13/13 Active')).toBeDefined();
+    expect(screen.getByText('FuyuKit')).toBeDefined();
+    expect(screen.getByText('14/14 Active')).toBeDefined();
     expect(screen.getByRole('menuitemcheckbox', { name: /Clipboard/i })).toBeDefined();
     expect(screen.getByRole('menuitemcheckbox', { name: /Text Expander/i })).toBeDefined();
     expect(screen.getByRole('menuitemcheckbox', { name: /Window Manager/i })).toBeDefined();
     expect(screen.getByRole('menuitemcheckbox', { name: /Keyboard Remapper/i })).toBeDefined();
+    expect(screen.getByRole('menuitemcheckbox', { name: /Task Manager/i })).toBeDefined();
     expect(screen.getByRole('menuitemcheckbox', { name: /QuickLook/i })).toBeDefined();
     expect(screen.getByRole('menuitemcheckbox', { name: /File Locksmith/i })).toBeDefined();
+    const remoteBoostToggle = screen.getByRole('menuitemcheckbox', {
+      name: /Remote Boost.*Hotkey passthrough/i,
+    });
+    expect(remoteBoostToggle.getAttribute('aria-checked')).toBe('true');
     expect(screen.getByText('Remote Boost')).toBeDefined();
-    expect(screen.getByText('Hotkey passthrough')).toBeDefined();
     expect(screen.getByText('F1')).toBeDefined();
     expect(screen.getByText('Ctrl+Shift+R')).toBeDefined();
     expect(screen.getByText('Alt+Space')).toBeDefined();
@@ -382,8 +387,9 @@ describe('TrayApp Bento Control Center', () => {
     expect(scrollBody).toBeTruthy();
     expect(scrollInner).toBeTruthy();
     expect(footer).toBeTruthy();
-    // 退出与管理员权限按钮必须位于独立吸底 Dock，绝不落入滚动区内被截断
-    expect(footer?.querySelector('.tray-footer-btn--admin')).toBeTruthy();
+    // 管理员权限胶囊位于吸顶顶栏，设置与退出按钮位于独立吸底 Dock，绝不落入滚动区内被截断
+    expect(header?.querySelector('.tray-header__admin-pill')).toBeTruthy();
+    expect(footer?.querySelector('.tray-footer-btn--settings')).toBeTruthy();
     expect(footer?.querySelector('.tray-footer-btn--exit')).toBeTruthy();
     expect(scrollBody?.querySelector('.tray-footer-btn--exit')).toBeNull();
 

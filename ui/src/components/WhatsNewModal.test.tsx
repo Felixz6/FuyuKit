@@ -203,7 +203,7 @@ describe('WhatsNewModal', () => {
     const issueChip = screen.getAllByRole('button', { name: new RegExp(`#${sampleIssueNum}\\b`, 'i') })[0];
     fireEvent.click(issueChip);
     expect(openExternalUrlMock).toHaveBeenCalledWith(
-      `https://github.com/yuan278501381/Tools3000/issues/${sampleIssueNum}`,
+      `https://github.com/Felixz6/FuyuKit/issues/${sampleIssueNum}`,
     );
 
     // 切换至「简览」模式应折叠子要点列表

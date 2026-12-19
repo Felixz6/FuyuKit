@@ -193,24 +193,29 @@ describe('AboutPage update check error handling & toast deduplication', () => {
     );
   });
 
-  it('opens both comparison hub and public live stats cards with resolved language and theme', async () => {
-    document.documentElement.setAttribute('data-theme', 'light');
+  it('omits removed upstream marketing cards and opens FuyuKit repository, maintainer, and original author links', async () => {
     const openSpy = vi.spyOn(bridge, 'openExternalUrl').mockResolvedValue(true);
 
     await act(async () => {
       render(<AboutPage />);
     });
 
-    await act(async () => {
-      fireEvent.click(screen.getByTestId('about-open-compare'));
-    });
-    expect(openSpy).toHaveBeenCalledWith('https://tools3000.org/compare.html?lang=zh&theme=light');
+    expect(screen.queryByTestId('about-open-compare')).toBeNull();
+    expect(screen.queryByTestId('about-open-public-stats')).toBeNull();
 
     await act(async () => {
-      fireEvent.click(screen.getByTestId('about-open-public-stats'));
+      fireEvent.click(screen.getByRole('link', { name: /Felixz6\/FuyuKit/i }));
     });
-    expect(openSpy).toHaveBeenCalledWith('https://tools3000.org/stats.html?lang=zh&theme=light');
+    expect(openSpy).toHaveBeenCalledWith('https://github.com/Felixz6/FuyuKit');
 
-    document.documentElement.removeAttribute('data-theme');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('link', { name: /@Felixz6/i }));
+    });
+    expect(openSpy).toHaveBeenCalledWith('https://github.com/Felixz6');
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('link', { name: /@yuan278501381/i }));
+    });
+    expect(openSpy).toHaveBeenCalledWith('https://github.com/yuan278501381');
   });
 });

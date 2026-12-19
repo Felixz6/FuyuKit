@@ -63,6 +63,12 @@ describe('taskmanager/types utilities', () => {
 
     const collapsed = buildProcessTreeRows(procs, 'cpu', true, new Set([10]));
     expect(collapsed.map((r) => r.process.pid)).toEqual([40, 10]);
+
+    const cycleProcs = [
+      makeProc({ pid: 100, parentPid: 200, name: 'a.exe', cpuPercent: 5 }),
+      makeProc({ pid: 200, parentPid: 100, name: 'b.exe', cpuPercent: 10 }),
+    ];
+    expect(buildProcessTreeRows(cycleProcs, 'cpu', true, new Set()).map((r) => r.process.pid)).toEqual([100, 200]);
   });
 
   it('sorts processes deterministically by disk throughput', () => {
