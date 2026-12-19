@@ -14,12 +14,12 @@ BEGIN
         BLOCK "040904B0"
         BEGIN
             VALUE "CompanyName",      "Yy1 (yuan278501381)"
-            VALUE "FileDescription",  "Tools3000 Native Clipboard UI"
+            VALUE "FileDescription",  "FuyuKit Native Clipboard UI"
             VALUE "FileVersion",      "1.6.30.0"
             VALUE "InternalName",     "FuyuKit_ClipboardUi"
             VALUE "LegalCopyright",   "Copyright (c) 2026 Yy1 (yuan278501381) & Tools3000 contributors"
             VALUE "OriginalFilename", "FuyuKit_ClipboardUi.dll"
-            VALUE "ProductName",      "Tools3000 Clipboard UI"
+            VALUE "ProductName",      "FuyuKit Clipboard UI"
             VALUE "ProductVersion",   "1.6.30"
         END
     END
