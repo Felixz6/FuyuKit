@@ -332,6 +332,15 @@ export function buildProcessTreeRows(
   const rows: ProcessTreeRow[] = [];
   const visited = new Set<number>();
 
+  const markHidden = (node: TaskProcessEntry) => {
+    if (visited.has(node.pid)) return;
+    visited.add(node.pid);
+    const kids = childrenMap.get(node.pid) ?? [];
+    for (const child of kids) {
+      markHidden(child);
+    }
+  };
+
   const walk = (node: TaskProcessEntry, depth: number) => {
     if (visited.has(node.pid)) return;
     visited.add(node.pid);
@@ -341,9 +350,15 @@ export function buildProcessTreeRows(
       depth,
       hasChildren: kids.length > 0,
     });
-    if (kids.length > 0 && !collapsedPids.has(node.pid)) {
-      for (const child of kids) {
-        walk(child, Math.min(depth + 1, 8));
+    if (kids.length > 0) {
+      if (collapsedPids.has(node.pid)) {
+        for (const child of kids) {
+          markHidden(child);
+        }
+      } else {
+        for (const child of kids) {
+          walk(child, Math.min(depth + 1, 8));
+        }
       }
     }
   };
