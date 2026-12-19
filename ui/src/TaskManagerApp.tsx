@@ -21,6 +21,7 @@ import {
 } from 'react';
 import {
   Activity,
+  AppWindow,
   ChevronDown,
   ChevronRight,
   Clock,
@@ -87,6 +88,12 @@ import './App.css';
 import './TaskManagerApp.css';
 
 const HISTORY_LENGTH = 60;
+const MAX_PROC_ICON_CACHE = 256;
+const PROC_ICON_BATCH_MAX = 24;
+
+function normalizeProcessIconKey(exePath: string): string {
+  return exePath.trim().replace(/\//g, '\\').toLowerCase();
+}
 
 interface HistorySeries {
   cpu: number[];
@@ -213,6 +220,9 @@ export const TaskManagerApp: FC = () => {
   const procScrollRef = useRef<HTMLDivElement | null>(null);
   const connScrollRef = useRef<HTMLDivElement | null>(null);
   const pollingRef = useRef(false);
+  const iconCacheRef = useRef<Map<string, string>>(new Map());
+  const inFlightIconsRef = useRef<Set<string>>(new Set());
+  const [procIcons, setProcIcons] = useState<Record<string, string>>({});
   const paused = manualPaused || ctrlPaused;
 
   // Load initial config & window state
@@ -594,6 +604,80 @@ export const TaskManagerApp: FC = () => {
     [displayProcessRows, procVirtual.startIndex, procVirtual.endIndex],
   );
 
+  useEffect(() => {
+    if (activeTab !== 'processes') return;
+    const missingItems: Array<{ key: string; ext: string; isDirectory: boolean; path: string }> = [];
+    const seen = new Set<string>();
+    for (const row of visibleProcessRows) {
+      if (missingItems.length >= PROC_ICON_BATCH_MAX) break;
+      if (row.kind !== 'proc') continue;
+      const rawPath = row.process.exePath?.trim();
+      if (!rawPath) continue;
+      const key = `path:${normalizeProcessIconKey(rawPath)}`;
+      if (
+        iconCacheRef.current.has(key) ||
+        inFlightIconsRef.current.has(key) ||
+        seen.has(key)
+      ) {
+        continue;
+      }
+      seen.add(key);
+      missingItems.push({ key, ext: '.exe', isDirectory: false, path: rawPath });
+    }
+    if (missingItems.length === 0) return;
+
+    const timer = window.setTimeout(() => {
+      const batch = missingItems.filter(
+        (item) => !iconCacheRef.current.has(item.key) && !inFlightIconsRef.current.has(item.key),
+      );
+      if (batch.length === 0) return;
+      for (const item of batch) inFlightIconsRef.current.add(item.key);
+      void bridgeRequest<{ success?: boolean; icons?: Record<string, string> }>(
+        'search.batchGetIcons',
+        { items: batch },
+        { silent: true },
+      )
+        .then((resp) => {
+          if (!resp?.success || !resp.icons) return;
+          let changed = false;
+          let evicted = false;
+          for (const item of batch) {
+            if (!Object.prototype.hasOwnProperty.call(resp.icons, item.key)) continue;
+            const val = resp.icons[item.key] || '';
+            if (iconCacheRef.current.size >= MAX_PROC_ICON_CACHE) {
+              const oldestKey = iconCacheRef.current.keys().next().value;
+              if (oldestKey !== undefined) {
+                iconCacheRef.current.delete(oldestKey);
+                evicted = true;
+              }
+            }
+            iconCacheRef.current.set(item.key, val);
+            changed = true;
+          }
+          if (changed) {
+            if (evicted) {
+              setProcIcons(Object.fromEntries(iconCacheRef.current));
+            } else {
+              const updates: Record<string, string> = {};
+              for (const item of batch) {
+                const hit = iconCacheRef.current.get(item.key);
+                if (hit !== undefined) updates[item.key] = hit;
+              }
+              setProcIcons((prev) => ({ ...prev, ...updates }));
+            }
+          }
+        })
+        .catch(() => {
+          // Search plugin disabled or transient IPC error; fall back to vector glyph silently
+        })
+        .finally(() => {
+          for (const item of batch) inFlightIconsRef.current.delete(item.key);
+        });
+    }, 40);
+
+    return () => window.clearTimeout(timer);
+  }, [activeTab, visibleProcessRows]);
+
   const filteredConnections = useMemo(() => {
     const q = connSearch.trim().toLowerCase();
     return connections.filter((c) => {
@@ -677,7 +761,17 @@ export const TaskManagerApp: FC = () => {
     const diskRate = proc.ioReadBytesPerSec + proc.ioWriteBytesPerSec;
     const gpuPct = proc.gpuPercent ?? 0;
     const cpuClass = proc.cpuPercent >= 50 ? 'tm-usage-hot' : proc.cpuPercent >= 15 ? 'tm-usage-warm' : '';
+    const memClass = proc.workingSetBytes >= 2 * 1024 * 1024 * 1024 ? 'tm-usage-hot' : proc.workingSetBytes >= 768 * 1024 * 1024 ? 'tm-usage-warm' : '';
+    const diskClass = diskRate >= 50 * 1024 * 1024 ? 'tm-usage-hot' : diskRate >= 5 * 1024 * 1024 ? 'tm-usage-warm' : '';
     const gpuClass = gpuPct >= 50 ? 'tm-usage-hot' : gpuPct >= 15 ? 'tm-usage-warm' : '';
+    const priorityClass =
+      proc.priority === 'realtime' || proc.priority === 'high' || proc.priority === 'above_normal'
+        ? 'tm-priority-cell tm-priority-cell--high'
+        : proc.priority === 'below_normal' || proc.priority === 'idle'
+          ? 'tm-priority-cell tm-priority-cell--low'
+          : 'tm-priority-cell';
+    const iconKey = proc.exePath ? `path:${normalizeProcessIconKey(proc.exePath)}` : '';
+    const iconSrc = iconKey ? procIcons[iconKey] : '';
 
     return (
       <tr
@@ -710,6 +804,15 @@ export const TaskManagerApp: FC = () => {
                 <span style={{ width: '20px', flexShrink: 0 }} />
               )
             )}
+            <span className="tm-proc-icon-wrap" aria-hidden="true">
+              {iconSrc ? (
+                <img src={iconSrc} alt="" className="tm-proc-icon-img" decoding="async" draggable={false} />
+              ) : proc.category === 'windows' ? (
+                <Cpu size={14} className="tm-proc-icon-fallback" />
+              ) : (
+                <AppWindow size={14} className="tm-proc-icon-fallback" />
+              )}
+            </span>
             <span className="tm-proc-title" title={proc.exePath || proc.name}>
               {proc.displayName}
             </span>
@@ -731,12 +834,12 @@ export const TaskManagerApp: FC = () => {
             )}
           </div>
         </td>
-        <td className="tm-td-mono">{proc.pid}</td>
-        <td className={`tm-td-mono ${cpuClass}`}>{proc.cpuPercent.toFixed(1)}%</td>
-        <td className="tm-td-mono">{formatBytes(proc.workingSetBytes)}</td>
-        <td className="tm-td-mono">{formatRate(diskRate)}</td>
-        <td className={`tm-td-mono ${gpuClass}`}>{gpuPct.toFixed(1)}%</td>
-        <td className="tm-td-mono">{t(`taskManager.priority.${proc.priority}` as never)}</td>
+        <td className="tm-td-mono tm-td-num">{proc.pid}</td>
+        <td className={`tm-td-mono tm-td-num ${cpuClass}`}>{proc.cpuPercent.toFixed(1)}%</td>
+        <td className={`tm-td-mono tm-td-num ${memClass}`}>{formatBytes(proc.workingSetBytes)}</td>
+        <td className={`tm-td-mono tm-td-num ${diskClass}`}>{formatRate(diskRate)}</td>
+        <td className={`tm-td-mono tm-td-num ${gpuClass}`}>{gpuPct.toFixed(1)}%</td>
+        <td className={priorityClass}>{t(`taskManager.priority.${proc.priority}` as never)}</td>
       </tr>
     );
   };
@@ -807,7 +910,7 @@ export const TaskManagerApp: FC = () => {
         <div className="titlebar__quick-actions">
           <button
             type="button"
-            className="titlebar__pill-btn"
+            className="titlebar__pill-btn tm-title-btn"
             onClick={() => setRunTaskOpen(true)}
             title={t('taskManager.runNewTask')}
             aria-label={t('taskManager.runNewTask')}
@@ -817,7 +920,7 @@ export const TaskManagerApp: FC = () => {
           </button>
           <button
             type="button"
-            className={`titlebar__pill-btn ${manualPaused ? 'titlebar__pill-btn--active' : ''}`}
+            className={`titlebar__pill-btn tm-title-btn tm-title-pause ${manualPaused ? 'titlebar__pill-btn--active' : ''}`}
             onClick={() => setManualPaused((p) => !p)}
             title={manualPaused ? t('taskManager.resumeRefresh') : t('taskManager.pauseRefresh')}
             aria-label={manualPaused ? t('taskManager.resumeRefresh') : t('taskManager.pauseRefresh')}
@@ -926,50 +1029,52 @@ export const TaskManagerApp: FC = () => {
             </button>
           </nav>
 
-          <div className={`tm-sidebar-footer ${sidebarCollapsed ? 'tm-sidebar-footer--collapsed' : ''}`}>
-            <button
-              type="button"
-              className="tm-sidebar-stat"
-              onClick={() => { setPerfCategory('cpu'); setActiveTab('performance'); }}
-              title={`${t('taskManager.cpu')}: ${(perf?.cpu.usagePct ?? 0).toFixed(1)}%`}
-              aria-label={`${t('taskManager.cpu')}: ${(perf?.cpu.usagePct ?? 0).toFixed(1)}%`}
-            >
-              <div className="tm-sidebar-stat-head">
-                <span className="tm-sidebar-stat-label">
-                  <Cpu size={13} className="tm-sidebar-stat-icon tm-sidebar-stat-icon--cpu" />
-                  {!sidebarCollapsed && <span>{t('taskManager.cpu')}</span>}
-                </span>
-                <span className="tm-td-mono">{(perf?.cpu.usagePct ?? 0).toFixed(0)}%</span>
-              </div>
-              <div className="tm-sidebar-bar">
-                <div
-                  className="tm-sidebar-bar-fill"
-                  style={{ width: `${Math.min(100, perf?.cpu.usagePct ?? 0)}%` }}
-                />
-              </div>
-            </button>
-            <button
-              type="button"
-              className="tm-sidebar-stat"
-              onClick={() => { setPerfCategory('memory'); setActiveTab('performance'); }}
-              title={`${t('taskManager.memory')}: ${(perf?.memory.usagePct ?? 0).toFixed(1)}%`}
-              aria-label={`${t('taskManager.memory')}: ${(perf?.memory.usagePct ?? 0).toFixed(1)}%`}
-            >
-              <div className="tm-sidebar-stat-head">
-                <span className="tm-sidebar-stat-label">
-                  <MemoryStick size={13} className="tm-sidebar-stat-icon tm-sidebar-stat-icon--mem" />
-                  {!sidebarCollapsed && <span>{t('taskManager.memory')}</span>}
-                </span>
-                <span className="tm-td-mono">{(perf?.memory.usagePct ?? 0).toFixed(0)}%</span>
-              </div>
-              <div className="tm-sidebar-bar">
-                <div
-                  className="tm-sidebar-bar-fill tm-sidebar-bar-fill--mem"
-                  style={{ width: `${Math.min(100, perf?.memory.usagePct ?? 0)}%` }}
-                />
-              </div>
-            </button>
-          </div>
+          {activeTab !== 'processes' && activeTab !== 'performance' && (
+            <div className={`tm-sidebar-footer ${sidebarCollapsed ? 'tm-sidebar-footer--collapsed' : ''}`}>
+              <button
+                type="button"
+                className="tm-sidebar-stat"
+                onClick={() => { setPerfCategory('cpu'); setActiveTab('performance'); }}
+                title={`${t('taskManager.cpu')}: ${(perf?.cpu.usagePct ?? 0).toFixed(1)}%`}
+                aria-label={`${t('taskManager.cpu')}: ${(perf?.cpu.usagePct ?? 0).toFixed(1)}%`}
+              >
+                <div className="tm-sidebar-stat-head">
+                  <span className="tm-sidebar-stat-label">
+                    <Cpu size={13} className="tm-sidebar-stat-icon tm-sidebar-stat-icon--cpu" />
+                    {!sidebarCollapsed && <span>{t('taskManager.cpu')}</span>}
+                  </span>
+                  <span className="tm-td-mono">{(perf?.cpu.usagePct ?? 0).toFixed(1)}%</span>
+                </div>
+                <div className="tm-sidebar-bar">
+                  <div
+                    className="tm-sidebar-bar-fill"
+                    style={{ width: `${Math.min(100, perf?.cpu.usagePct ?? 0)}%` }}
+                  />
+                </div>
+              </button>
+              <button
+                type="button"
+                className="tm-sidebar-stat"
+                onClick={() => { setPerfCategory('memory'); setActiveTab('performance'); }}
+                title={`${t('taskManager.memory')}: ${(perf?.memory.usagePct ?? 0).toFixed(1)}%`}
+                aria-label={`${t('taskManager.memory')}: ${(perf?.memory.usagePct ?? 0).toFixed(1)}%`}
+              >
+                <div className="tm-sidebar-stat-head">
+                  <span className="tm-sidebar-stat-label">
+                    <MemoryStick size={13} className="tm-sidebar-stat-icon tm-sidebar-stat-icon--mem" />
+                    {!sidebarCollapsed && <span>{t('taskManager.memory')}</span>}
+                  </span>
+                  <span className="tm-td-mono">{(perf?.memory.usagePct ?? 0).toFixed(1)}%</span>
+                </div>
+                <div className="tm-sidebar-bar">
+                  <div
+                    className="tm-sidebar-bar-fill tm-sidebar-bar-fill--mem"
+                    style={{ width: `${Math.min(100, perf?.memory.usagePct ?? 0)}%` }}
+                  />
+                </div>
+              </button>
+            </div>
+          )}
         </aside>
 
         <main className="app__main tm-body">
@@ -982,10 +1087,10 @@ export const TaskManagerApp: FC = () => {
                 onClick={() => { setPerfCategory('cpu'); setActiveTab('performance'); }}
               >
                 <div className="tm-spark-head">
-                  <span className="tm-spark-label"><Cpu size={14} />{t('taskManager.cpu')}</span>
+                  <span className="tm-spark-label"><Cpu size={14} className="tm-spark-icon--cpu" />{t('taskManager.cpu')}</span>
                   <span className="tm-spark-value">{(perf?.cpu.usagePct ?? 0).toFixed(1)}%</span>
                 </div>
-                <SparklineChart values={history.cpu} height={36} showGrid={false} colorVar="var(--primary)" />
+                <SparklineChart values={history.cpu} height={36} showGrid={false} colorVar="var(--tm-chart-cpu)" />
                 <span className="tm-spark-sub">
                   {perf ? `${(perf.cpu.currentMhz / 1000).toFixed(2)} GHz · ${perf.cpu.logicalCores}T` : '--'}
                 </span>
@@ -996,10 +1101,10 @@ export const TaskManagerApp: FC = () => {
                 onClick={() => { setPerfCategory('memory'); setActiveTab('performance'); }}
               >
                 <div className="tm-spark-head">
-                  <span className="tm-spark-label"><MemoryStick size={14} />{t('taskManager.memory')}</span>
+                  <span className="tm-spark-label"><MemoryStick size={14} className="tm-spark-icon--mem" />{t('taskManager.memory')}</span>
                   <span className="tm-spark-value">{(perf?.memory.usagePct ?? 0).toFixed(1)}%</span>
                 </div>
-                <SparklineChart values={history.memory} height={36} showGrid={false} colorVar="var(--info)" />
+                <SparklineChart values={history.memory} height={36} showGrid={false} colorVar="var(--tm-chart-mem)" />
                 <span className="tm-spark-sub">
                   {perf ? `${formatBytes(perf.memory.usedBytes)} / ${formatBytes(perf.memory.totalBytes)}` : '--'}
                 </span>
@@ -1010,8 +1115,8 @@ export const TaskManagerApp: FC = () => {
                 onClick={() => { setPerfCategory('disk'); setActiveTab('performance'); }}
               >
                 <div className="tm-spark-head">
-                  <span className="tm-spark-label"><HardDrive size={14} />{t('taskManager.disk')}</span>
-                  <span className="tm-spark-value">{(perf?.disk.activeTimePct ?? 0).toFixed(0)}%</span>
+                  <span className="tm-spark-label"><HardDrive size={14} className="tm-spark-icon--disk" />{t('taskManager.disk')}</span>
+                  <span className="tm-spark-value">{(perf?.disk.activeTimePct ?? 0).toFixed(1)}%</span>
                 </div>
                 <SparklineChart
                   values={history.diskRead}
@@ -1019,11 +1124,18 @@ export const TaskManagerApp: FC = () => {
                   maxValue={maxDiskRate}
                   height={36}
                   showGrid={false}
-                  colorVar="var(--success)"
-                  secondaryColorVar="var(--warning)"
+                  colorVar="var(--tm-chart-disk-read)"
+                  secondaryColorVar="var(--tm-chart-disk-write)"
                 />
-                <span className="tm-spark-sub">
-                  {perf ? `${formatRate(perf.disk.readBytesPerSec)} / ${formatRate(perf.disk.writeBytesPerSec)}` : '--'}
+                <span className="tm-spark-sub-row">
+                  <span className="tm-spark-legend-item" title={t('taskManager.readSpeed')}>
+                    <span className="tm-legend-dot tm-legend-dot--sm tm-legend-dot--read" />
+                    {perf ? formatRate(perf.disk.readBytesPerSec) : '--'}
+                  </span>
+                  <span className="tm-spark-legend-item" title={t('taskManager.writeSpeed')}>
+                    <span className="tm-legend-dot tm-legend-dot--sm tm-legend-dot--write" />
+                    {perf ? formatRate(perf.disk.writeBytesPerSec) : '--'}
+                  </span>
                 </span>
               </div>
 
@@ -1032,8 +1144,11 @@ export const TaskManagerApp: FC = () => {
                 onClick={() => { setPerfCategory('network'); setActiveTab('performance'); }}
               >
                 <div className="tm-spark-head">
-                  <span className="tm-spark-label"><Network size={14} />{t('taskManager.network')}</span>
-                  <span className="tm-spark-value">{formatRate(perf?.network.recvBytesPerSec ?? 0)}</span>
+                  <span className="tm-spark-label"><Network size={14} className="tm-spark-icon--net" />{t('taskManager.network')}</span>
+                  <span className="tm-spark-value tm-spark-value--with-dot" title={t('taskManager.receiveRate')}>
+                    <span className="tm-legend-dot tm-legend-dot--sm tm-legend-dot--recv" />
+                    {formatRate(perf?.network.recvBytesPerSec ?? 0)}
+                  </span>
                 </div>
                 <SparklineChart
                   values={history.netRecv}
@@ -1041,11 +1156,14 @@ export const TaskManagerApp: FC = () => {
                   maxValue={maxNetRate}
                   height={36}
                   showGrid={false}
-                  colorVar="var(--primary-hover)"
-                  secondaryColorVar="var(--warning)"
+                  colorVar="var(--tm-chart-net-recv)"
+                  secondaryColorVar="var(--tm-chart-net-send)"
                 />
-                <span className="tm-spark-sub">
-                  {perf ? `${t('taskManager.sendShort')} ${formatRate(perf.network.sendBytesPerSec)}` : '--'}
+                <span className="tm-spark-sub-row">
+                  <span className="tm-spark-legend-item" title={t('taskManager.sendRate')}>
+                    <span className="tm-legend-dot tm-legend-dot--sm tm-legend-dot--send" />
+                    {perf ? `${t('taskManager.sendShort')} ${formatRate(perf.network.sendBytesPerSec)}` : '--'}
+                  </span>
                 </span>
               </div>
             </section>
@@ -1059,9 +1177,9 @@ export const TaskManagerApp: FC = () => {
                     className="tm-search-input"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={t('taskManager.searchProcessPlaceholder')}
+                    placeholder={t('taskManager.searchProcessPlaceholder').replace(/\s*[（(]Ctrl\+F[）)]\s*$/i, '')}
                   />
-                  {searchQuery && (
+                  {searchQuery ? (
                     <button
                       type="button"
                       className="tm-tree-toggle"
@@ -1070,6 +1188,8 @@ export const TaskManagerApp: FC = () => {
                     >
                       <X size={14} />
                     </button>
+                  ) : (
+                    <kbd className="tm-search-kbd" aria-hidden="true">Ctrl+F</kbd>
                   )}
                 </div>
 
@@ -1129,32 +1249,32 @@ export const TaskManagerApp: FC = () => {
               <div ref={procScrollRef} className="tm-table-scroll">
                 <table className="tm-table">
                   <colgroup>
-                    <col style={{ width: '37%' }} />
+                    <col style={{ width: '41%' }} />
+                    <col style={{ width: '7%' }} />
                     <col style={{ width: '8%' }} />
-                    <col style={{ width: '9%' }} />
+                    <col style={{ width: '11%' }} />
                     <col style={{ width: '12%' }} />
-                    <col style={{ width: '12%' }} />
-                    <col style={{ width: '10%' }} />
-                    <col style={{ width: '12%' }} />
+                    <col style={{ width: '8%' }} />
+                    <col style={{ width: '13%' }} />
                   </colgroup>
                   <thead>
                     <tr>
                       <th className="tm-th-sortable" onClick={() => handleSortClick('name')}>
                         {t('taskManager.colName')} {sortField === 'name' ? (sortDesc ? '↓' : '↑') : ''}
                       </th>
-                      <th className="tm-th-sortable" onClick={() => handleSortClick('pid')}>
+                      <th className="tm-th-sortable tm-th-num" onClick={() => handleSortClick('pid')}>
                         PID {sortField === 'pid' ? (sortDesc ? '↓' : '↑') : ''}
                       </th>
-                      <th className="tm-th-sortable" onClick={() => handleSortClick('cpu')}>
+                      <th className="tm-th-sortable tm-th-num" onClick={() => handleSortClick('cpu')}>
                         CPU {sortField === 'cpu' ? (sortDesc ? '↓' : '↑') : ''}
                       </th>
-                      <th className="tm-th-sortable" onClick={() => handleSortClick('memory')}>
+                      <th className="tm-th-sortable tm-th-num" onClick={() => handleSortClick('memory')}>
                         {t('taskManager.colMemory')} {sortField === 'memory' ? (sortDesc ? '↓' : '↑') : ''}
                       </th>
-                      <th className="tm-th-sortable" onClick={() => handleSortClick('disk')}>
+                      <th className="tm-th-sortable tm-th-num" onClick={() => handleSortClick('disk')}>
                         {t('taskManager.colDisk')} {sortField === 'disk' ? (sortDesc ? '↓' : '↑') : ''}
                       </th>
-                      <th className="tm-th-sortable" onClick={() => handleSortClick('gpu')}>
+                      <th className="tm-th-sortable tm-th-num" onClick={() => handleSortClick('gpu')}>
                         GPU {sortField === 'gpu' ? (sortDesc ? '↓' : '↑') : ''}
                       </th>
                       <th>{t('taskManager.colPriority')}</th>
@@ -1170,7 +1290,10 @@ export const TaskManagerApp: FC = () => {
                       row.kind === 'group' ? (
                         <tr key={`grp-${row.key}`} className="tm-group-row">
                           <td colSpan={7}>
-                            {row.label} ({row.count})
+                            <span className="tm-group-label-wrap">
+                              <span>{row.label}</span>
+                              <span className="tm-group-count">{row.count}</span>
+                            </span>
                           </td>
                         </tr>
                       ) : (
@@ -1199,10 +1322,10 @@ export const TaskManagerApp: FC = () => {
                 onClick={() => setPerfCategory('cpu')}
               >
                 <div className="tm-spark-head">
-                  <span className="tm-spark-label"><Cpu size={14} />{t('taskManager.cpu')}</span>
+                  <span className="tm-spark-label"><Cpu size={14} className="tm-spark-icon--cpu" />{t('taskManager.cpu')}</span>
                   <span className="tm-spark-value">{(perf?.cpu.usagePct ?? 0).toFixed(1)}%</span>
                 </div>
-                <SparklineChart values={history.cpu} height={40} showGrid={false} colorVar="var(--primary)" />
+                <SparklineChart values={history.cpu} height={40} showGrid={false} colorVar="var(--tm-chart-cpu)" />
                 <span className="tm-spark-sub">{perf?.cpu.name || '--'}</span>
               </button>
 
@@ -1212,10 +1335,10 @@ export const TaskManagerApp: FC = () => {
                 onClick={() => setPerfCategory('memory')}
               >
                 <div className="tm-spark-head">
-                  <span className="tm-spark-label"><MemoryStick size={14} />{t('taskManager.memory')}</span>
+                  <span className="tm-spark-label"><MemoryStick size={14} className="tm-spark-icon--mem" />{t('taskManager.memory')}</span>
                   <span className="tm-spark-value">{(perf?.memory.usagePct ?? 0).toFixed(1)}%</span>
                 </div>
-                <SparklineChart values={history.memory} height={40} showGrid={false} colorVar="var(--info)" />
+                <SparklineChart values={history.memory} height={40} showGrid={false} colorVar="var(--tm-chart-mem)" />
                 <span className="tm-spark-sub">
                   {perf ? `${formatBytes(perf.memory.usedBytes)} / ${formatBytes(perf.memory.totalBytes)}` : '--'}
                 </span>
@@ -1227,8 +1350,8 @@ export const TaskManagerApp: FC = () => {
                 onClick={() => setPerfCategory('disk')}
               >
                 <div className="tm-spark-head">
-                  <span className="tm-spark-label"><HardDrive size={14} />{t('taskManager.disk')}</span>
-                  <span className="tm-spark-value">{(perf?.disk.activeTimePct ?? 0).toFixed(0)}%</span>
+                  <span className="tm-spark-label"><HardDrive size={14} className="tm-spark-icon--disk" />{t('taskManager.disk')}</span>
+                  <span className="tm-spark-value">{(perf?.disk.activeTimePct ?? 0).toFixed(1)}%</span>
                 </div>
                 <SparklineChart
                   values={history.diskRead}
@@ -1236,8 +1359,8 @@ export const TaskManagerApp: FC = () => {
                   maxValue={maxDiskRate}
                   height={40}
                   showGrid={false}
-                  colorVar="var(--success)"
-                  secondaryColorVar="var(--warning)"
+                  colorVar="var(--tm-chart-disk-read)"
+                  secondaryColorVar="var(--tm-chart-disk-write)"
                 />
                 <span className="tm-spark-sub">
                   {perf ? `${formatRate(perf.disk.readBytesPerSec)} / ${formatRate(perf.disk.writeBytesPerSec)}` : '--'}
@@ -1250,7 +1373,7 @@ export const TaskManagerApp: FC = () => {
                 onClick={() => setPerfCategory('network')}
               >
                 <div className="tm-spark-head">
-                  <span className="tm-spark-label"><Network size={14} />{t('taskManager.network')}</span>
+                  <span className="tm-spark-label"><Network size={14} className="tm-spark-icon--net" />{t('taskManager.network')}</span>
                   <span className="tm-spark-value">{formatRate(perf?.network.recvBytesPerSec ?? 0)}</span>
                 </div>
                 <SparklineChart
@@ -1259,8 +1382,8 @@ export const TaskManagerApp: FC = () => {
                   maxValue={maxNetRate}
                   height={40}
                   showGrid={false}
-                  colorVar="var(--primary-hover)"
-                  secondaryColorVar="var(--warning)"
+                  colorVar="var(--tm-chart-net-recv)"
+                  secondaryColorVar="var(--tm-chart-net-send)"
                 />
                 <span className="tm-spark-sub">
                   {perf?.network.adapters[0]?.name || t('taskManager.noActiveAdapter')}
@@ -1273,13 +1396,13 @@ export const TaskManagerApp: FC = () => {
                 onClick={() => setPerfCategory('gpu')}
               >
                 <div className="tm-spark-head">
-                  <span className="tm-spark-label"><Monitor size={14} />GPU</span>
+                  <span className="tm-spark-label"><Monitor size={14} className="tm-spark-icon--gpu" />GPU</span>
                   <span className="tm-spark-value">
                     {perf?.gpu.usageAvailable ? `${perf.gpu.usagePct.toFixed(1)}%` : '--'}
                     {perf?.gpu.tempAvailable ? ` · ${perf.gpu.tempC}°C` : ''}
                   </span>
                 </div>
-                <SparklineChart values={history.gpu} height={40} showGrid={false} colorVar="var(--warning)" />
+                <SparklineChart values={history.gpu} height={40} showGrid={false} colorVar="var(--tm-chart-gpu)" />
                 <span className="tm-spark-sub">{perf?.gpu.name || '--'}</span>
               </button>
             </aside>
@@ -1317,7 +1440,7 @@ export const TaskManagerApp: FC = () => {
                         <span className="tm-td-mono">100%</span>
                       </div>
                       <div className="tm-chart-canvas-fill">
-                        <SparklineChart values={history.cpu} fillContainer colorVar="var(--primary)" />
+                        <SparklineChart values={history.cpu} fillContainer colorVar="var(--tm-chart-cpu)" />
                       </div>
                       <div className="tm-chart-axis-foot">
                         <span>60s</span>
@@ -1342,7 +1465,7 @@ export const TaskManagerApp: FC = () => {
                               values={history.perCore[idx] || [val]}
                               fillContainer
                               showGrid={false}
-                              colorVar="var(--primary)"
+                              colorVar="var(--tm-chart-cpu)"
                             />
                           </div>
                         </div>
@@ -1439,7 +1562,7 @@ export const TaskManagerApp: FC = () => {
                       <span className="tm-td-mono">{formatBytes(perf.memory.totalBytes)}</span>
                     </div>
                     <div className="tm-chart-canvas-fill">
-                      <SparklineChart values={history.memory} fillContainer colorVar="var(--info)" />
+                      <SparklineChart values={history.memory} fillContainer colorVar="var(--tm-chart-mem)" />
                     </div>
                     <div className="tm-chart-axis-foot">
                       <span>60s</span>
@@ -1539,7 +1662,7 @@ export const TaskManagerApp: FC = () => {
                         {perf.disk.disks[0]?.model || t('taskManager.diskThroughputHint')}
                       </div>
                     </div>
-                    <span className="tm-perf-hero-val">{perf.disk.activeTimePct.toFixed(0)}%</span>
+                    <span className="tm-perf-hero-val">{perf.disk.activeTimePct.toFixed(1)}%</span>
                   </div>
 
                   <div className="tm-chart-frame tm-chart-frame--fill">
@@ -1558,8 +1681,8 @@ export const TaskManagerApp: FC = () => {
                         secondaryValues={history.diskWrite}
                         maxValue={maxDiskRate}
                         fillContainer
-                        colorVar="var(--success)"
-                        secondaryColorVar="var(--warning)"
+                        colorVar="var(--tm-chart-disk-read)"
+                        secondaryColorVar="var(--tm-chart-disk-write)"
                       />
                     </div>
                     <div className="tm-chart-axis-foot">
@@ -1669,7 +1792,7 @@ export const TaskManagerApp: FC = () => {
                       <span className="tm-chart-legend">
                         <span className="tm-legend-dot tm-legend-dot--recv" />
                         {t('taskManager.receiveRate')}
-                        <span className="tm-legend-dot tm-legend-dot--write" />
+                        <span className="tm-legend-dot tm-legend-dot--send" />
                         {t('taskManager.sendRate')}
                       </span>
                       <span className="tm-td-mono">{formatRate(maxNetRate)}</span>
@@ -1680,8 +1803,8 @@ export const TaskManagerApp: FC = () => {
                         secondaryValues={history.netSend}
                         maxValue={maxNetRate}
                         fillContainer
-                        colorVar="var(--primary-hover)"
-                        secondaryColorVar="var(--warning)"
+                        colorVar="var(--tm-chart-net-recv)"
+                        secondaryColorVar="var(--tm-chart-net-send)"
                       />
                     </div>
                     <div className="tm-chart-axis-foot">
@@ -1774,7 +1897,7 @@ export const TaskManagerApp: FC = () => {
                       <span className="tm-td-mono">100%</span>
                     </div>
                     <div className="tm-chart-canvas-fill">
-                      <SparklineChart values={history.gpu} fillContainer colorVar="var(--warning)" />
+                      <SparklineChart values={history.gpu} fillContainer colorVar="var(--tm-chart-gpu)" />
                     </div>
                     <div className="tm-chart-axis-foot">
                       <span>60s</span>
@@ -2240,9 +2363,11 @@ export const TaskManagerApp: FC = () => {
       <footer className="tm-statusbar">
         <div className="tm-status-items">
           <span>{t('taskManager.statusProcesses', { count: snapshot?.processes.length ?? 0 })}</span>
-          <span>CPU: {(perf?.cpu.usagePct ?? 0).toFixed(1)}%</span>
           <span>
-            {t('taskManager.memory')}: {(perf?.memory.usagePct ?? 0).toFixed(1)}%
+            {t('taskManager.threads')}: {perf?.cpu.threadCount ?? 0}
+          </span>
+          <span>
+            {t('taskManager.uptime')}: {perf ? formatUptime(perf.cpu.uptimeSeconds) : '--'}
           </span>
         </div>
         <span>{t('taskManager.holdCtrlHint')}</span>
