@@ -7077,3 +7077,50 @@ TEST(SearchTextMatcherTest, CrossLanguageDiacriticsAndTurkishDottedIFolding) {
     assertTopMatch("lodz", "Łódź Płatności");
     assertTopMatch("tieng viet", "Tiếng Việt Input");
 }
+
+TEST(DatabaseManagerTest, MigratesLegacyTools3000DirToFuyuKitWithoutOverwritingNewDb) {
+    const std::filesystem::path root =
+        std::filesystem::temp_directory_path() /
+        (L"t3k_db_migrate_test_" + std::to_wstring(GetCurrentProcessId()));
+    std::error_code ec;
+    std::filesystem::remove_all(root, ec);
+    struct Cleanup {
+        std::filesystem::path dir;
+        ~Cleanup() {
+            std::error_code e;
+            std::filesystem::remove_all(dir, e);
+        }
+    } cleanup{root};
+
+    auto readAll = [](const std::filesystem::path& p) -> std::string {
+        std::ifstream ifs(p, std::ios::binary);
+        return ifs ? std::string((std::istreambuf_iterator<char>(ifs)), std::istreambuf_iterator<char>()) : std::string{};
+    };
+
+    // 1. 仅存在旧版 %APPDATA%\Tools3000\FuyuKit.db 时，自动迁移至 FuyuKit\FuyuKit.db
+    const auto legacyDir = root / L"Tools3000";
+    const auto legacyDb = legacyDir / L"FuyuKit.db";
+    const auto targetDb = root / L"FuyuKit" / L"FuyuKit.db";
+    std::filesystem::create_directories(legacyDir, ec);
+    { std::ofstream(legacyDb, std::ios::binary) << "LEGACY_SNAPSHOT_BYTES"; }
+
+    const std::wstring resolved1 =
+        tools3000::service::db::DatabaseManager::resolveDefaultDbPathForAppData(root.wstring());
+    EXPECT_EQ(std::filesystem::path(resolved1), targetDb);
+    EXPECT_EQ(readAll(targetDb), "LEGACY_SNAPSHOT_BYTES");
+
+    // 2. 新目录 FuyuKit\FuyuKit.db 已存在且非空时，严禁被旧文件覆盖
+    { std::ofstream(targetDb, std::ios::binary) << "NEW_FUYUKIT_SNAPSHOT"; }
+    { std::ofstream(legacyDb, std::ios::binary) << "OLD_SHOULD_NOT_OVERWRITE"; }
+    const std::wstring resolved2 =
+        tools3000::service::db::DatabaseManager::resolveDefaultDbPathForAppData(root.wstring());
+    EXPECT_EQ(std::filesystem::path(resolved2), targetDb);
+    EXPECT_EQ(readAll(targetDb), "NEW_FUYUKIT_SNAPSHOT");
+
+    // 3. 新文件为 0 字节占位且旧文件非空时，安全替换迁移
+    { std::ofstream(targetDb, std::ios::binary | std::ios::trunc); }
+    const std::wstring resolved3 =
+        tools3000::service::db::DatabaseManager::resolveDefaultDbPathForAppData(root.wstring());
+    EXPECT_EQ(std::filesystem::path(resolved3), targetDb);
+    EXPECT_EQ(readAll(targetDb), "OLD_SHOULD_NOT_OVERWRITE");
+}

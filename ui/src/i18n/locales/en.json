@@ -169,7 +169,7 @@
     "portableMode": "Portable Mode",
     "portableModeActive": "Portable Mode Active",
     "portableModeStandard": "Standard System Mode",
-    "portableModeDesc": "If you prefer FuyuKit not to write data to the system user folder, manually create a folder named .tools3000 next to FuyuKit.exe and restart the program.\nWhen detected, all configurations, logs, stats, and WebView2 data will be stored inside .tools3000. Removing or renaming this folder restores default system AppData usage.",
+    "portableModeDesc": "If you prefer FuyuKit not to write data to the system user folder, manually create a folder named .fuyukit next to FuyuKit.exe and restart the program.\nWhen detected, all configurations, logs, stats, and WebView2 data will be stored inside .fuyukit. Removing or renaming this folder restores default system AppData usage.",
     "portableModePath": "Current data directory: {{path}}",
     "uiAndLang": "Interface & Language",
     "keycast": "Keycast Overlay",

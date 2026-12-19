@@ -169,7 +169,7 @@
     "portableMode": "可攜式模式",
     "portableModeActive": "可攜式模式已啟用",
     "portableModeStandard": "標準系統模式",
-    "portableModeDesc": "如果希望 FuyuKit 不把設定寫入系統使用者目錄，可以在 FuyuKit.exe 所在目錄手動建立一個名為 .tools3000 的資料夾，然後重新啟動程式。\n程式偵測到主程式目錄下存在 .tools3000 後，會直接將它作為資料目錄使用；config.json、紀錄、統計資料以及 WebView2 執行資料都會寫入這個資料夾。刪除或移走該資料夾後，程式會恢復使用預設使用者目錄。",
+    "portableModeDesc": "如果希望 FuyuKit 不把設定寫入系統使用者目錄，可以在 FuyuKit.exe 所在目錄手動建立一個名為 .fuyukit 的資料夾，然後重新啟動程式。\n程式偵測到主程式目錄下存在 .fuyukit 後，會直接將它作為資料目錄使用；config.json、紀錄、統計資料以及 WebView2 執行資料都會寫入這個資料夾。刪除或移走該資料夾後，程式會恢復使用預設使用者目錄。",
     "portableModePath": "目前資料儲存路徑: {{path}}",
     "uiAndLang": "介面與語言",
     "keycast": "螢幕按鍵顯示",

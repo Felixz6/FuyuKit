@@ -169,7 +169,7 @@
     "portableMode": "Modo portátil",
     "portableModeActive": "Modo portátil activo",
     "portableModeStandard": "Modo estándar del sistema",
-    "portableModeDesc": "Si prefieres que FuyuKit no escriba en la carpeta de usuario del sistema, crea manualmente una carpeta llamada .tools3000 junto a FuyuKit.exe y reinicia el programa.\nAl detectarla, toda la configuración, registros, estadísticas y datos de WebView2 se guardarán dentro de .tools3000. Al borrarla o renombrarla volverá al directorio AppData predeterminado.",
+    "portableModeDesc": "Si prefieres que FuyuKit no escriba en la carpeta de usuario del sistema, crea manualmente una carpeta llamada .fuyukit junto a FuyuKit.exe y reinicia el programa.\nAl detectarla, toda la configuración, registros, estadísticas y datos de WebView2 se guardarán dentro de .fuyukit. Al borrarla o renombrarla volverá al directorio AppData predeterminado.",
     "portableModePath": "Directorio de datos actual: {{path}}",
     "uiAndLang": "Interfaz e idioma",
     "keycast": "Indicador de teclas en pantalla",

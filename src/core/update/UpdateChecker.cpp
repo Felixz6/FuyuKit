@@ -1213,6 +1213,7 @@ uint64_t readLocalIndexTotalRecordsReadOnly() {
     wchar_t appDataBuf[MAX_PATH]{};
     if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_APPDATA, nullptr, 0, appDataBuf)) && appDataBuf[0] != L'\0') {
         candidates.emplace_back(std::filesystem::path(appDataBuf) / L"FuyuKit" / L"FuyuKit.db");
+        candidates.emplace_back(std::filesystem::path(appDataBuf) / L"Tools3000" / L"FuyuKit.db");
     }
     const auto appDir = WinUtils::getAppDataDirectory();
     if (!appDir.empty()) {
@@ -1224,6 +1225,9 @@ uint64_t readLocalIndexTotalRecordsReadOnly() {
         candidates.emplace_back(
             std::filesystem::path(winDirBuf) / L"System32" / L"config" / L"systemprofile" /
             L"AppData" / L"Roaming" / L"FuyuKit" / L"FuyuKit.db");
+        candidates.emplace_back(
+            std::filesystem::path(winDirBuf) / L"System32" / L"config" / L"systemprofile" /
+            L"AppData" / L"Roaming" / L"Tools3000" / L"FuyuKit.db");
     }
 
     uint64_t bestWriteTime = 0;
@@ -2039,6 +2043,7 @@ bool UpdateChecker::isPortableDirectory(const std::filesystem::path& exeDir) noe
         std::error_code ec;
         // 1. 显式便携标记或便携数据目录（与 WinUtils::isPortableMode 单一事实源完全对齐）
         if (std::filesystem::exists(exeDir / L"portable.flag", ec)) return true;
+        if (std::filesystem::is_directory(exeDir / L".fuyukit", ec)) return true;
         if (std::filesystem::is_directory(exeDir / L".tools3000", ec)) return true;
         if (std::filesystem::is_directory(exeDir / L"data", ec)) return true;
         if (std::filesystem::is_directory(exeDir / L"portable_data", ec)) return true;
@@ -2169,7 +2174,7 @@ try {
 
     # 4. In-place atomic-style copy while strictly preserving all user portable data directories
     $protectedTopDirs = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-    foreach ($d in @('.tools3000', 'data', 'portable_data', 'config', 'logs', 'screenshots', 'recordings', 'clipboard', 'updates')) {
+    foreach ($d in @('.fuyukit', '.tools3000', 'data', 'portable_data', 'config', 'logs', 'screenshots', 'recordings', 'clipboard', 'updates')) {
         [void]$protectedTopDirs.Add($d)
     }
 

@@ -3,8 +3,8 @@
 //
 // 优先级与主程序 WinUtils::getAppDataDirectory() + ConfigManager 严格一致:
 //   1. TOOLS3000_CONFIG_PATH（显式配置文件覆写）或 TOOLS3000_DATA_ROOT\config\config.json；
-//   2. 便携模式同目录 .tools3000\config\config.json / data\config\config.json / portable_data\config\config.json（兼容同目录 config.json）；
-//   3. 标准安装模式 %LOCALAPPDATA%\Tools3000\config\config.json。
+//   2. 便携模式同目录 .fuyukit\config\config.json / .tools3000\config\config.json / data\config\config.json / portable_data\config\config.json（兼容同目录 config.json）；
+//   3. 标准安装模式 %LOCALAPPDATA%\FuyuKit\config\config.json。
 // ─────────────────────────────────────────────────────────────────────────────
 
 use crate::json::{parse_json, JsonValue};
@@ -46,7 +46,7 @@ pub fn resolve_config_path_with_roots(
     }
 
     if let Some(dir) = exe_dir {
-        for portable_root in [".tools3000", "data", "portable_data"] {
+        for portable_root in [".fuyukit", ".tools3000", "data", "portable_data"] {
             let root_dir = dir.join(portable_root);
             if root_dir.is_dir() {
                 let cfg_path = root_dir.join("config").join("config.json");
@@ -287,6 +287,32 @@ mod tests {
         )
         .unwrap();
         assert_eq!(resolved_port, port_cfg);
+
+        // 旧版 .tools3000 便携目录仍保持兼容且优先于 data
+        let legacy_dot_cfg = exe_dir.join(".tools3000").join("config").join("config.json");
+        fs::create_dir_all(legacy_dot_cfg.parent().unwrap()).unwrap();
+        fs::write(&legacy_dot_cfg, r#"{"search":{"externalApiEnabled":true}}"#).unwrap();
+        let resolved_legacy_dot = resolve_config_path_with_roots(
+            None,
+            None,
+            Some(&exe_dir),
+            Some(lad.to_str().unwrap()),
+        )
+        .unwrap();
+        assert_eq!(resolved_legacy_dot, legacy_dot_cfg);
+
+        // 新版 .fuyukit 便携目录优先级高于旧版 .tools3000
+        let fuyukit_dot_cfg = exe_dir.join(".fuyukit").join("config").join("config.json");
+        fs::create_dir_all(fuyukit_dot_cfg.parent().unwrap()).unwrap();
+        fs::write(&fuyukit_dot_cfg, r#"{"search":{"externalApiEnabled":true}}"#).unwrap();
+        let resolved_fuyukit_dot = resolve_config_path_with_roots(
+            None,
+            None,
+            Some(&exe_dir),
+            Some(lad.to_str().unwrap()),
+        )
+        .unwrap();
+        assert_eq!(resolved_fuyukit_dot, fuyukit_dot_cfg);
 
         let _ = fs::remove_dir_all(&base);
     }

@@ -169,7 +169,7 @@
     "portableMode": "포터블 모드",
     "portableModeActive": "포터블 모드 활성",
     "portableModeStandard": "표준 시스템 모드",
-    "portableModeDesc": "FuyuKit이 시스템 사용자 폴더에 데이터를 기록하지 않게 하려면 FuyuKit.exe 옆에 .tools3000 폴더를 직접 만든 뒤 앱을 재시작하세요.\n폴더가 감지되면 config.json, 로그, 통계 및 WebView2 데이터가 모두 .tools3000 내부에 저장되며, 폴더를 삭제하거나 이름을 바꾸면 기본 AppData 경로로 복원됩니다.",
+    "portableModeDesc": "FuyuKit이 시스템 사용자 폴더에 데이터를 기록하지 않게 하려면 FuyuKit.exe 옆에 .fuyukit 폴더를 직접 만든 뒤 앱을 재시작하세요.\n폴더가 감지되면 config.json, 로그, 통계 및 WebView2 데이터가 모두 .fuyukit 내부에 저장되며, 폴더를 삭제하거나 이름을 바꾸면 기본 AppData 경로로 복원됩니다.",
     "portableModePath": "현재 데이터 저장 경로: {{path}}",
     "uiAndLang": "인터페이스 및 언어",
     "keycast": "화면 키 입력 표시",

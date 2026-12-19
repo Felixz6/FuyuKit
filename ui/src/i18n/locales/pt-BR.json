@@ -169,7 +169,7 @@
     "portableMode": "Modo Portátil",
     "portableModeActive": "Modo Portátil Ativo",
     "portableModeStandard": "Modo Padrão do Sistema",
-    "portableModeDesc": "Se preferir que o FuyuKit não grave dados na pasta de usuário do sistema, crie manualmente uma pasta chamada .tools3000 ao lado de FuyuKit.exe e reinicie o programa.\nAo detectá-la, todas as configurações, logs, estatísticas e dados do WebView2 ficarão dentro de .tools3000. Remover ou renomear essa pasta restaura o uso padrão de AppData.",
+    "portableModeDesc": "Se preferir que o FuyuKit não grave dados na pasta de usuário do sistema, crie manualmente uma pasta chamada .fuyukit ao lado de FuyuKit.exe e reinicie o programa.\nAo detectá-la, todas as configurações, logs, estatísticas e dados do WebView2 ficarão dentro de .fuyukit. Remover ou renomear essa pasta restaura o uso padrão de AppData.",
     "portableModePath": "Pasta de dados atual: {{path}}",
     "uiAndLang": "Interface e Idioma",
     "keycast": "Sobreposição de Teclas na Tela",

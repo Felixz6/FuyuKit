@@ -63,8 +63,11 @@ public:
     DatabaseManager();
     ~DatabaseManager();
 
-    // 初始化快照数据库路径 (默认 %APPDATA%\Tools3000\FuyuKit.db)
+    // 初始化快照数据库路径 (默认 %APPDATA%\FuyuKit\FuyuKit.db，自动无损迁移旧 %APPDATA%\Tools3000\FuyuKit.db)
     void init(const std::wstring& customDbPath = L"");
+
+    // 按指定 AppData 根目录解析默认快照路径，并在目标缺失/为空时安全无损迁移旧版 Tools3000\FuyuKit.db
+    static std::wstring resolveDefaultDbPathForAppData(const std::wstring& appDataDir);
 
     // 保存所有卷的索引快照至 FuyuKit.db
     bool saveSnapshot(const std::vector<MftParser*>& parsers);
