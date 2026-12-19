@@ -885,6 +885,8 @@ fn apply_i18n_and_theme_to_window(win: &ClipboardPopupWindow) {
     tr.set_tip_maximize_window(SharedString::from(locale.tr("maximizeWindow")));
     tr.set_tip_restore_window(SharedString::from(locale.tr("restoreWindow")));
     tr.set_tip_close_window(SharedString::from(locale.tr("closeWindow")));
+    tr.set_tip_expand_detail_pane(SharedString::from(locale.tr("expandDetailPane")));
+    tr.set_tip_collapse_detail_pane(SharedString::from(locale.tr("collapseDetailPane")));
     tr.set_tip_clear_search(SharedString::from(locale.tr("clearSearch")));
     tr.set_tip_hide_pinned(SharedString::from(locale.tr("hidePinnedTip")));
     tr.set_tip_show_pinned(SharedString::from(locale.tr("showPinnedTip")));

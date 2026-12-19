@@ -108,7 +108,7 @@ std::string accentIdToHex(const std::string& accentId) {
     if (accentId == "coral" || accentId == "rose") return "#f43f5e";
     if (accentId == "amber") return "#f59e0b";
     if (accentId == "cyan") return "#06b6d4";
-    if (accentId == "fuyukawa") return "#e07a9f";
+    if (accentId == "fuyukawa") return "#e882a6";
     return "#3b82f6";
 }
 

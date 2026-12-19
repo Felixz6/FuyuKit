@@ -527,25 +527,25 @@ void CaptureRenderer::drawToolbar(const D2D1_RECT_F& selectionRect, CaptureState
                     // 录制启动采用温润珊瑚绯红微晶胶囊，截图确认跟随主题强调色生成微晶立体胶囊
                     const D2D1_COLOR_F accentTop = isHovered
                         ? D2D1::ColorF(
-                            std::clamp(pal.accent.r * 0.96f + 0.04f, 0.0f, 1.0f),
-                            std::clamp(pal.accent.g * 0.96f + 0.04f, 0.0f, 1.0f),
-                            std::clamp(pal.accent.b * 0.96f + 0.04f, 0.0f, 1.0f),
-                            1.0f)
-                        : D2D1::ColorF(
                             std::clamp(pal.accent.r * 0.94f + 0.06f, 0.0f, 1.0f),
                             std::clamp(pal.accent.g * 0.94f + 0.06f, 0.0f, 1.0f),
                             std::clamp(pal.accent.b * 0.94f + 0.06f, 0.0f, 1.0f),
+                            1.0f)
+                        : D2D1::ColorF(
+                            std::clamp(pal.accent.r * 0.92f + 0.08f, 0.0f, 1.0f),
+                            std::clamp(pal.accent.g * 0.92f + 0.08f, 0.0f, 1.0f),
+                            std::clamp(pal.accent.b * 0.92f + 0.08f, 0.0f, 1.0f),
                             0.98f);
                     const D2D1_COLOR_F accentBot = isHovered
                         ? D2D1::ColorF(
-                            std::clamp(pal.accent.r * 0.82f, 0.0f, 1.0f),
-                            std::clamp(pal.accent.g * 0.82f, 0.0f, 1.0f),
-                            std::clamp(pal.accent.b * 0.82f, 0.0f, 1.0f),
+                            std::clamp(pal.accent.r * 0.90f, 0.0f, 1.0f),
+                            std::clamp(pal.accent.g * 0.90f, 0.0f, 1.0f),
+                            std::clamp(pal.accent.b * 0.90f, 0.0f, 1.0f),
                             1.0f)
                         : D2D1::ColorF(
-                            std::clamp(pal.accent.r * 0.88f, 0.0f, 1.0f),
-                            std::clamp(pal.accent.g * 0.88f, 0.0f, 1.0f),
-                            std::clamp(pal.accent.b * 0.88f, 0.0f, 1.0f),
+                            std::clamp(pal.accent.r * 0.96f, 0.0f, 1.0f),
+                            std::clamp(pal.accent.g * 0.96f, 0.0f, 1.0f),
+                            std::clamp(pal.accent.b * 0.96f, 0.0f, 1.0f),
                             0.98f);
                     D2D1_GRADIENT_STOP cStops[2] = {
                         {0.0f, isRecordStart

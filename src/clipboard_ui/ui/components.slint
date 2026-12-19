@@ -116,6 +116,7 @@ export component FilterPill inherits Rectangle {
     in property <bool> active: false;
     in property <bool> recording: false;
     in property <bool> dashed: false;
+    in property <bool> compact: false;
     in property <string> tooltip-text: "";
     callback clicked();
     callback hover-tooltip(string, length, length);
@@ -143,9 +144,9 @@ export component FilterPill inherits Rectangle {
     animate border-color { duration: 180ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
 
     HorizontalLayout {
-        padding-left: root.has-icon ? 8px : 11px;
-        padding-right: 11px;
-        spacing: 4px;
+        padding-left: root.has-icon ? (root.compact ? 6px : 8px) : (root.compact ? 7px : 11px);
+        padding-right: root.compact ? 7px : 11px;
+        spacing: root.compact ? 3px : 4px;
         alignment: center;
 
         if root.has-icon : VectorIcon {

@@ -25,7 +25,7 @@ inline AccentColorRGB getAccentColorRGB(const std::string& accent) noexcept {
     if (accent == "mint")   return { 0.063f, 0.725f, 0.506f }; // #10b981 薄荷绿
     if (accent == "coral")  return { 0.957f, 0.247f, 0.369f }; // #f43f5e 暮霞珊瑚
     if (accent == "violet")   return { 0.545f, 0.361f, 0.965f }; // #8b5cf6 经典魅紫
-    if (accent == "fuyukawa") return { 0.878f, 0.478f, 0.624f }; // #e07a9f 冬川粉蓝
+    if (accent == "fuyukawa") return { 0.910f, 0.510f, 0.651f }; // #e882a6 冬川粉蓝
     return { 0.231f, 0.510f, 0.965f };                           // #3b82f6 深海蓝 (默认)
 }
 
