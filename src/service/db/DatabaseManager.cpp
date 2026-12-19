@@ -53,12 +53,22 @@ wchar_t toUpperDriveChar(char ch) noexcept {
         std::towupper(static_cast<wint_t>(static_cast<unsigned char>(ch))));
 }
 
+bool tryGetRegularFileSize(const std::wstring& path, uint64_t& outSize) noexcept {
+    WIN32_FILE_ATTRIBUTE_DATA attr{};
+    if (!GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &attr)) {
+        return false;
+    }
+    if ((attr.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0) {
+        return false;
+    }
+    outSize = (static_cast<uint64_t>(attr.nFileSizeHigh) << 32) | static_cast<uint64_t>(attr.nFileSizeLow);
+    return true;
+}
+
 std::wstring getDefaultDbPath() {
     wchar_t appData[MAX_PATH]{};
     if (SUCCEEDED(SHGetFolderPathW(NULL, CSIDL_APPDATA, NULL, 0, appData))) {
-        std::wstring dir = std::wstring(appData) + L"\\Tools3000";
-        CreateDirectoryW(dir.c_str(), NULL);
-        return dir + L"\\FuyuKit.db";
+        return DatabaseManager::resolveDefaultDbPathForAppData(appData);
     }
     return L".\\FuyuKit.db";
 }
@@ -123,6 +133,46 @@ uint32_t computeHashSlotCapacityV3(uint32_t recordCount) noexcept {
 }
 
 }  // namespace
+
+std::wstring DatabaseManager::resolveDefaultDbPathForAppData(const std::wstring& appDataDir) {
+    std::wstring base = appDataDir;
+    while (!base.empty() && (base.back() == L'\\' || base.back() == L'/')) {
+        base.pop_back();
+    }
+    if (base.empty()) {
+        return L".\\FuyuKit.db";
+    }
+
+    const std::wstring targetDir = base + L"\\FuyuKit";
+    const std::wstring targetPath = targetDir + L"\\FuyuKit.db";
+    const std::wstring legacyPath = base + L"\\Tools3000\\FuyuKit.db";
+
+    // Reject symlink/junction redirection before creating or migrating snapshot files.
+    if (tools3000::common::pathContainsReparsePoint(targetDir) ||
+        tools3000::common::pathContainsReparsePoint(targetPath)) {
+        return targetPath;
+    }
+
+    CreateDirectoryW(targetDir.c_str(), NULL);
+
+    uint64_t targetSize = 0;
+    const bool targetExists = tryGetRegularFileSize(targetPath, targetSize);
+    if (!targetExists || targetSize == 0) {
+        uint64_t legacySize = 0;
+        const bool legacyExists = tryGetRegularFileSize(legacyPath, legacySize);
+        if (legacyExists && legacySize > 0 &&
+            !tools3000::common::pathContainsReparsePoint(legacyPath)) {
+            if (targetExists && targetSize == 0) {
+                DeleteFileW(targetPath.c_str());
+            }
+            if (!MoveFileExW(legacyPath.c_str(), targetPath.c_str(), MOVEFILE_COPY_ALLOWED)) {
+                CopyFileW(legacyPath.c_str(), targetPath.c_str(), TRUE);
+            }
+        }
+    }
+
+    return targetPath;
+}
 
 DatabaseManager& DatabaseManager::instance() {
     static DatabaseManager s_mgr;

@@ -243,6 +243,7 @@ std::filesystem::path WinUtils::getExeDirectory() {
 bool WinUtils::isPortableMode() {
     const auto exeDir = getExeDirectory();
     std::error_code ec;
+    if (std::filesystem::is_directory(exeDir / L".fuyukit", ec)) return true;
     if (std::filesystem::is_directory(exeDir / L".tools3000", ec)) return true;
     if (std::filesystem::is_directory(exeDir / L"data", ec)) return true;
     if (std::filesystem::is_directory(exeDir / L"portable_data", ec)) return true;
@@ -275,9 +276,12 @@ std::filesystem::path WinUtils::getAppDataDirectory() {
         }
     }
     
-    // 1. 便携模式检测：若主程序同级目录下存在 .tools3000 / data / portable_data 目录，优先作为数据根目录
+    // 1. 便携模式检测：若主程序同级目录下存在 .fuyukit / .tools3000 / data / portable_data 目录，优先作为数据根目录
     //    通过 resolveTrustedDirectoryPath 安全展开 Scoop persist\data 等合法目录联接，
     //    确保下游原子刷盘与安全校验均落于无重解析点的真实物理目录。
+    if (std::filesystem::is_directory(exeDir / L".fuyukit", ec)) {
+        return resolveTrustedDirectoryPath(exeDir / L".fuyukit");
+    }
     if (std::filesystem::is_directory(exeDir / L".tools3000", ec)) {
         return resolveTrustedDirectoryPath(exeDir / L".tools3000");
     }

@@ -8371,10 +8371,12 @@ TEST(UpdateCheckerTest, PortableDetectionAndRealInPlaceHotUpdateE2E) {
 
     // 1. 便携目录识别单一事实源全分支断言
     const auto dirWithFlag = root / L"case_flag";
+    const auto dirWithFuyuDot = root / L"case_dot_fuyukit";
     const auto dirWithDot = root / L"case_dot_tools3000";
     const auto dirBareUnzip = root / L"case_bare_unzip";
     const auto dirInstalled = root / L"case_inno_installed";
     std::filesystem::create_directories(dirWithFlag, ec);
+    std::filesystem::create_directories(dirWithFuyuDot / L".fuyukit", ec);
     std::filesystem::create_directories(dirWithDot / L".tools3000", ec);
     std::filesystem::create_directories(dirBareUnzip, ec);
     std::filesystem::create_directories(dirInstalled, ec);
@@ -8382,6 +8384,7 @@ TEST(UpdateCheckerTest, PortableDetectionAndRealInPlaceHotUpdateE2E) {
     { std::ofstream(dirInstalled / L"unins000.exe") << "inno"; }
 
     EXPECT_TRUE(UpdateChecker::isPortableDirectory(dirWithFlag));
+    EXPECT_TRUE(UpdateChecker::isPortableDirectory(dirWithFuyuDot));
     EXPECT_TRUE(UpdateChecker::isPortableDirectory(dirWithDot));
     EXPECT_TRUE(UpdateChecker::isPortableDirectory(dirBareUnzip));
     EXPECT_FALSE(UpdateChecker::isPortableDirectory(dirInstalled));

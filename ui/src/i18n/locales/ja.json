@@ -169,7 +169,7 @@
     "portableMode": "ポータブルモード",
     "portableModeActive": "ポータブルモード有効",
     "portableModeStandard": "標準システムモード",
-    "portableModeDesc": "FuyuKit のデータを Windows のユーザーフォルダーへ保存したくない場合は、FuyuKit.exe と同じ階層に .tools3000 フォルダーを手動作成して再起動してください。\n検出されると、設定・ログ・統計・WebView2 データがすべて .tools3000 内に保存されます。このフォルダーを削除または移動すると標準の AppData 保存に戻ります。",
+    "portableModeDesc": "FuyuKit のデータを Windows のユーザーフォルダーへ保存したくない場合は、FuyuKit.exe と同じ階層に .fuyukit フォルダーを手動作成して再起動してください。\n検出されると、設定・ログ・統計・WebView2 データがすべて .fuyukit 内に保存されます。このフォルダーを削除または移動すると標準の AppData 保存に戻ります。",
     "portableModePath": "現在のデータ保存先: {{path}}",
     "uiAndLang": "外観と言語",
     "keycast": "キー入力表示オーバーレイ",

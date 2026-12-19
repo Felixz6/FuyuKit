@@ -169,7 +169,7 @@
     "portableMode": "Mode Portabel",
     "portableModeActive": "Mode Portabel Aktif",
     "portableModeStandard": "Mode Sistem Standar",
-    "portableModeDesc": "Jika Anda tidak ingin FuyuKit menulis data ke folder pengguna sistem, buat folder bernama .tools3000 secara manual di sebelah FuyuKit.exe lalu mulai ulang program.\nSaat terdeteksi, semua konfigurasi, log, statistik, dan data WebView2 akan disimpan di dalam .tools3000. Menghapus atau mengganti nama folder ini akan mengembalikan penggunaan AppData sistem default.",
+    "portableModeDesc": "Jika Anda tidak ingin FuyuKit menulis data ke folder pengguna sistem, buat folder bernama .fuyukit secara manual di sebelah FuyuKit.exe lalu mulai ulang program.\nSaat terdeteksi, semua konfigurasi, log, statistik, dan data WebView2 akan disimpan di dalam .fuyukit. Menghapus atau mengganti nama folder ini akan mengembalikan penggunaan AppData sistem default.",
     "portableModePath": "Direktori data saat ini: {{path}}",
     "uiAndLang": "Antarmuka & Bahasa",
     "keycast": "Lapisan Tampilan Tombol",

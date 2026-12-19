@@ -169,7 +169,7 @@
     "portableMode": "Chế độ di động",
     "portableModeActive": "Chế độ di động đang bật",
     "portableModeStandard": "Chế độ hệ thống tiêu chuẩn",
-    "portableModeDesc": "Nếu bạn không muốn FuyuKit ghi dữ liệu vào thư mục người dùng hệ thống, hãy tạo thủ công một thư mục tên .tools3000 cạnh FuyuKit.exe và khởi động lại.\nKhi phát hiện, mọi cấu hình, nhật ký, thống kê và dữ liệu WebView2 sẽ được lưu trong .tools3000. Xóa hoặc đổi tên thư mục này để dùng lại AppData hệ thống mặc định.",
+    "portableModeDesc": "Nếu bạn không muốn FuyuKit ghi dữ liệu vào thư mục người dùng hệ thống, hãy tạo thủ công một thư mục tên .fuyukit cạnh FuyuKit.exe và khởi động lại.\nKhi phát hiện, mọi cấu hình, nhật ký, thống kê và dữ liệu WebView2 sẽ được lưu trong .fuyukit. Xóa hoặc đổi tên thư mục này để dùng lại AppData hệ thống mặc định.",
     "portableModePath": "Thư mục dữ liệu hiện tại: {{path}}",
     "uiAndLang": "Giao diện & Ngôn ngữ",
     "keycast": "Lớp phủ hiển thị phím bấm",

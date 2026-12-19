@@ -169,7 +169,7 @@
     "portableMode": "Taşınabilir Mod",
     "portableModeActive": "Taşınabilir Mod Etkin",
     "portableModeStandard": "Standart Sistem Modu",
-    "portableModeDesc": "FuyuKit'in sistem kullanıcı klasörüne veri yazmasını istemiyorsanız, FuyuKit.exe yanına .tools3000 adlı bir klasörü el ile oluşturun ve programı yeniden başlatın.\nAlgılandığında tüm yapılandırmalar, günlükler, istatistikler ve WebView2 verileri .tools3000 içinde depolanır. Bu klasörü kaldırmak veya yeniden adlandırmak varsayılan sistem AppData kullanımına geri döndürür.",
+    "portableModeDesc": "FuyuKit'in sistem kullanıcı klasörüne veri yazmasını istemiyorsanız, FuyuKit.exe yanına .fuyukit adlı bir klasörü el ile oluşturun ve programı yeniden başlatın.\nAlgılandığında tüm yapılandırmalar, günlükler, istatistikler ve WebView2 verileri .fuyukit içinde depolanır. Bu klasörü kaldırmak veya yeniden adlandırmak varsayılan sistem AppData kullanımına geri döndürür.",
     "portableModePath": "Geçerli veri dizini: {{path}}",
     "uiAndLang": "Arayüz ve Dil",
     "keycast": "Tuş Gösterici Katmanı",

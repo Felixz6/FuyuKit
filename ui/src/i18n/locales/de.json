@@ -169,7 +169,7 @@
     "portableMode": "Portabler Modus",
     "portableModeActive": "Portabler Modus aktiv",
     "portableModeStandard": "Standard-Systemmodus",
-    "portableModeDesc": "Wenn FuyuKit keine Daten im Systembenutzerordner speichern soll, erstellen Sie manuell einen Ordner namens .tools3000 neben FuyuKit.exe und starten Sie das Programm neu.\nWird dieser erkannt, werden alle Konfigurationen, Protokolle, Statistiken und WebView2-Daten in .tools3000 gespeichert. Durch Entfernen oder Umbenennen wird wieder das Standard-AppData-Verzeichnis verwendet.",
+    "portableModeDesc": "Wenn FuyuKit keine Daten im Systembenutzerordner speichern soll, erstellen Sie manuell einen Ordner namens .fuyukit neben FuyuKit.exe und starten Sie das Programm neu.\nWird dieser erkannt, werden alle Konfigurationen, Protokolle, Statistiken und WebView2-Daten in .fuyukit gespeichert. Durch Entfernen oder Umbenennen wird wieder das Standard-AppData-Verzeichnis verwendet.",
     "portableModePath": "Aktuelles Datenverzeichnis: {{path}}",
     "uiAndLang": "Oberfläche & Sprache",
     "keycast": "Tastenanzeige-Overlay",
