@@ -4,6 +4,7 @@
 
 /* ── 图表语义色令牌（随主题与强调色统一，避免绿/橙/粉撞色割裂） ────────────── */
 :root {
+  --tm-thead-bg: #1e2230;
   --tm-chart-cpu: var(--primary);
   --tm-chart-mem: var(--info);
   --tm-chart-disk-read: #59c3aa;
@@ -14,6 +15,7 @@
 }
 
 [data-theme="light"] {
+  --tm-thead-bg: #f4f5f8;
   --tm-chart-disk-read: #3f9c88;
   --tm-chart-disk-write: #cf8f54;
   --tm-chart-net-recv: #4886cc;
@@ -22,6 +24,7 @@
 }
 
 [data-accent="fuyukawa"] {
+  --tm-thead-bg: #202436;
   --tm-chart-cpu: var(--primary);
   --tm-chart-mem: var(--info);
   --tm-chart-disk-read: #63c7b4;
@@ -33,6 +36,7 @@
 
 [data-theme="light"][data-accent="fuyukawa"],
 [data-theme="light"] [data-accent="fuyukawa"] {
+  --tm-thead-bg: #f8f6fa;
   --tm-chart-cpu: var(--primary);
   --tm-chart-mem: var(--info);
   --tm-chart-disk-read: #4aa392;
@@ -646,9 +650,7 @@
   z-index: 2;
   padding: 10px 12px;
   text-align: left;
-  background: color-mix(in srgb, var(--bg-elevated) 92%, var(--well-bg));
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--tm-thead-bg);
   border-bottom: 1px solid var(--hairline);
   color: var(--text-secondary);
   font-size: 0.84rem;
@@ -700,6 +702,34 @@
 
 .tm-row--selected:hover {
   background: color-mix(in srgb, var(--primary) 26%, transparent);
+}
+
+.tm-table tbody tr.tm-row--child {
+  background: color-mix(in srgb, var(--well-bg) 52%, transparent);
+}
+
+.tm-table tbody tr.tm-row--child:hover {
+  background: var(--ghost-hover-bg);
+}
+
+.tm-table tbody tr.tm-row--child.tm-row--selected {
+  background: var(--primary-dim);
+}
+
+.tm-app-group-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  background: var(--well-bg);
+  border: 1px solid var(--hairline);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.83rem;
+  font-weight: 600;
+  line-height: 1.35;
+  flex-shrink: 0;
 }
 
 .tm-table td {
@@ -1261,7 +1291,7 @@
   min-width: 210px;
   padding: 6px;
   border-radius: var(--radius-md);
-  background: var(--bg-elevated);
+  background: color-mix(in srgb, var(--bg-elevated) 96%, var(--card-bg));
   border: 1px solid var(--card-border);
   box-shadow: var(--shadow-lg), var(--glass-specular);
   backdrop-filter: var(--glass-blur-strong);
@@ -1286,14 +1316,33 @@
   font-weight: 550;
   text-align: left;
   cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
 }
 
-.tm-ctx-item:hover {
-  background: var(--ghost-hover-bg);
+.tm-ctx-item:hover,
+.tm-ctx-item:focus-visible {
+  background: var(--primary-dim);
+  color: var(--text-primary);
+  outline: none !important;
+  outline-offset: 0 !important;
+}
+
+.tm-ctx-item:active {
+  background: color-mix(in srgb, var(--primary) 22%, transparent);
 }
 
 .tm-ctx-item--danger {
   color: var(--danger);
+}
+
+.tm-ctx-item--danger:hover,
+.tm-ctx-item--danger:focus-visible {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+}
+
+.tm-ctx-item--danger:active {
+  background: color-mix(in srgb, var(--danger) 20%, transparent);
 }
 
 .tm-ctx-sep {
