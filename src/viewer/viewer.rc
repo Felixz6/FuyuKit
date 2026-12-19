@@ -20,12 +20,12 @@ BEGIN
         BLOCK "040904B0"
         BEGIN
             VALUE "CompanyName",      "Yy1 (yuan278501381)"
-            VALUE "FileDescription",  "Tools3000 Picasa Viewer"
+            VALUE "FileDescription",  "FuyuKit Picasa Viewer"
             VALUE "FileVersion",      "1.6.30.0"
             VALUE "InternalName",     "FuyuKit_Picasa_Viewer"
             VALUE "LegalCopyright",   "Copyright (c) 2026 Yy1 (yuan278501381) & Tools3000 contributors"
             VALUE "OriginalFilename", "FuyuKit_Picasa_Viewer.exe"
-            VALUE "ProductName",      "Tools3000 Picasa Viewer"
+            VALUE "ProductName",      "FuyuKit Picasa Viewer"
             VALUE "ProductVersion",   "1.6.30"
         END
     END

@@ -164,7 +164,7 @@ set_property(SOURCE src/Tools3000.rc PROPERTY OBJECT_DEPENDS
 # ── 1. Tools3000Core (动态库) ───────────────────────────────────────────────────────
 add_library(Tools3000Core SHARED ${CORE_SOURCES} "${CMAKE_BINARY_DIR}/generated/Tools3000Version.cpp")
 set_target_properties(Tools3000Core PROPERTIES OUTPUT_NAME "FuyuKitCore")
-tools3000_add_version_resource(Tools3000Core "Tools3000 Core Runtime" "Tools3000Core.dll" VFT_DLL)
+tools3000_add_version_resource(Tools3000Core "FuyuKit Core Runtime" "FuyuKitCore.dll" VFT_DLL)
 target_compile_definitions(Tools3000Core PRIVATE TOOLS3000CORE_EXPORTS)
 target_include_directories(Tools3000Core PUBLIC
     ${CMAKE_SOURCE_DIR}/src
@@ -459,7 +459,7 @@ set(GESTURE_OTHER_SOURCES
     src/gesture/PluginEntry.cpp
 )
 add_library(Plugin_Gesture SHARED ${GESTURE_OTHER_SOURCES} $<TARGET_OBJECTS:gesture_objects>)
-tools3000_add_version_resource(Plugin_Gesture "Tools3000 Gesture Plugin" "Plugin_Gesture.dll" VFT_DLL)
+tools3000_add_version_resource(Plugin_Gesture "FuyuKit Gesture Plugin" "Plugin_Gesture.dll" VFT_DLL)
 tools3000_add_plugin_manifest(Plugin_Gesture)
 target_compile_definitions(Plugin_Gesture PRIVATE PLUGIN_EXPORTS)
 target_include_directories(Plugin_Gesture PRIVATE ${CMAKE_SOURCE_DIR}/src)
@@ -495,7 +495,7 @@ set(CAPTURE_OTHER_SOURCES
     src/capture/ScreenCapture.cpp
 )
 add_library(Plugin_Capture SHARED ${CAPTURE_OTHER_SOURCES} $<TARGET_OBJECTS:capture_objects> $<TARGET_OBJECTS:ocr_objects>)
-tools3000_add_version_resource(Plugin_Capture "Tools3000 Capture Plugin" "Plugin_Capture.dll" VFT_DLL)
+tools3000_add_version_resource(Plugin_Capture "FuyuKit Capture Plugin" "Plugin_Capture.dll" VFT_DLL)
 tools3000_add_plugin_manifest(Plugin_Capture)
 target_compile_definitions(Plugin_Capture PRIVATE PLUGIN_EXPORTS)
 target_include_directories(Plugin_Capture PRIVATE ${CMAKE_SOURCE_DIR}/src)
@@ -545,7 +545,7 @@ set_target_properties(Plugin_Capture PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAK
 
 # ── 3.5. Plugin_Keycast (动态库) ────────────────────────────────────────────────
 add_library(Plugin_Keycast SHARED src/keycast/PluginEntry.cpp $<TARGET_OBJECTS:keycast_objects>)
-tools3000_add_version_resource(Plugin_Keycast "Tools3000 Keycast Plugin" "Plugin_Keycast.dll" VFT_DLL)
+tools3000_add_version_resource(Plugin_Keycast "FuyuKit Keycast Plugin" "Plugin_Keycast.dll" VFT_DLL)
 tools3000_add_plugin_manifest(Plugin_Keycast)
 target_compile_definitions(Plugin_Keycast PRIVATE PLUGIN_EXPORTS)
 target_include_directories(Plugin_Keycast PRIVATE ${CMAKE_SOURCE_DIR}/src)
@@ -560,7 +560,7 @@ set(SEARCH_PLUGIN_OTHER_SOURCES
     src/search/SearchInteractionHandlers.cpp
 )
 add_library(Plugin_Search SHARED ${SEARCH_PLUGIN_OTHER_SOURCES} $<TARGET_OBJECTS:search_objects>)
-tools3000_add_version_resource(Plugin_Search "Tools3000 Search Plugin" "Plugin_Search.dll" VFT_DLL)
+tools3000_add_version_resource(Plugin_Search "FuyuKit Search Plugin" "Plugin_Search.dll" VFT_DLL)
 tools3000_add_plugin_manifest(Plugin_Search)
 target_compile_definitions(Plugin_Search PRIVATE PLUGIN_EXPORTS)
 target_include_directories(Plugin_Search PRIVATE ${CMAKE_SOURCE_DIR}/src)
@@ -574,7 +574,7 @@ set(DIALOG_OTHER_SOURCES
     src/dialog/PluginEntry.cpp
 )
 add_library(Plugin_DialogEnhancer SHARED ${DIALOG_OTHER_SOURCES} $<TARGET_OBJECTS:dialog_objects>)
-tools3000_add_version_resource(Plugin_DialogEnhancer "Tools3000 Dialog Enhancer Plugin" "Plugin_DialogEnhancer.dll" VFT_DLL)
+tools3000_add_version_resource(Plugin_DialogEnhancer "FuyuKit Dialog Enhancer Plugin" "Plugin_DialogEnhancer.dll" VFT_DLL)
 tools3000_add_plugin_manifest(Plugin_DialogEnhancer)
 target_compile_definitions(Plugin_DialogEnhancer PRIVATE PLUGIN_EXPORTS)
 target_include_directories(Plugin_DialogEnhancer PRIVATE ${CMAKE_SOURCE_DIR}/src)
@@ -588,7 +588,7 @@ add_library(Plugin_Downloader SHARED
     src/downloader/DownloaderBridge.cpp
     src/downloader/PluginEntry.cpp
 )
-tools3000_add_version_resource(Plugin_Downloader "Tools3000 Download Manager Plugin" "Plugin_Downloader.dll" VFT_DLL)
+tools3000_add_version_resource(Plugin_Downloader "FuyuKit Download Manager Plugin" "Plugin_Downloader.dll" VFT_DLL)
 tools3000_add_plugin_manifest(Plugin_Downloader)
 target_compile_definitions(Plugin_Downloader PRIVATE PLUGIN_EXPORTS)
 target_include_directories(Plugin_Downloader PRIVATE ${CMAKE_SOURCE_DIR}/src)
@@ -663,7 +663,7 @@ set(HOST_OTHER_SOURCES
 add_executable(Tools3000 WIN32 ${HOST_OTHER_SOURCES} $<TARGET_OBJECTS:ui_objects>)
 add_dependencies(Tools3000 tools3000_clipboard_rs_target tools3000_kbd_remap_rs_target)
 set_target_properties(Tools3000 PROPERTIES OUTPUT_NAME "FuyuKit")
-tools3000_add_version_resource(Tools3000 "Tools3000 Desktop Productivity Toolkit" "Tools3000.exe" VFT_APP)
+tools3000_add_version_resource(Tools3000 "FuyuKit Desktop Productivity Toolkit" "FuyuKit.exe" VFT_APP)
 target_include_directories(Tools3000 PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(Tools3000 PRIVATE "${RUST_CLIPBOARD_LIB}" "${RUST_KBD_REMAP_LIB}" Tools3000Core
     shlwapi shell32 user32 gdi32 ole32 oleaut32 advapi32 comctl32 comdlg32 shcore d2d1 dwrite wtsapi32 dwmapi windowscodecs version ${TOOLS3000_RUST_STD_WIN_LIBS}
@@ -725,7 +725,7 @@ endif()
 add_executable(Tools3000_Service src/service/main.cpp $<TARGET_OBJECTS:service_objects>)
 add_dependencies(Tools3000_Service tools3000_content_rs_target)
 set_target_properties(Tools3000_Service PROPERTIES OUTPUT_NAME "FuyuKit_Service")
-tools3000_add_version_resource(Tools3000_Service "Tools3000 File Index Service" "Tools3000_Service.exe" VFT_APP)
+tools3000_add_version_resource(Tools3000_Service "FuyuKit File Index Service" "FuyuKit_Service.exe" VFT_APP)
 target_compile_definitions(Tools3000_Service PRIVATE UNICODE _UNICODE)
 target_link_libraries(Tools3000_Service PRIVATE "${RUST_CONTENT_LIB}" spdlog::spdlog fmt::fmt nlohmann_json::nlohmann_json ZLIB::ZLIB advapi32 user32 shell32 ole32 wtsapi32 dbghelp ${TOOLS3000_RUST_STD_WIN_LIBS})
 
