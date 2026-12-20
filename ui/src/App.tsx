@@ -70,6 +70,7 @@ const RemoteBoostPage = lazy(() => import('./pages/RemoteBoostPage').then((modul
 const PicasaViewerPage = lazy(() => import('./pages/PicasaViewerPage').then((module) => ({ default: module.PicasaViewerPage })));
 const FileLocksmithPage = lazy(() => import('./pages/FileLocksmithPage').then((module) => ({ default: module.FileLocksmithPage })));
 const TaskManagerPage = lazy(() => import('./pages/TaskManagerPage').then((module) => ({ default: module.TaskManagerPage })));
+const AppUninstallerPage = lazy(() => import('./pages/AppUninstallerPage').then((module) => ({ default: module.AppUninstallerPage })));
 const DownloaderPage = lazy(() => import('./pages/DownloaderPage').then((module) => ({ default: module.DownloaderPage })));
 const TaskbarPage = lazy(() => import('./pages/TaskbarPage').then((module) => ({ default: module.TaskbarPage })));
 const WindowManagerPage = lazy(() => import('./pages/WindowManagerPage').then((module) => ({ default: module.WindowManagerPage })));
@@ -736,6 +737,7 @@ function App() {
       case 'dialog_enhancer': return <DialogEnhancerPage />;
       case 'file_locksmith':  return <FileLocksmithPage />;
       case 'task_manager':    return <TaskManagerPage />;
+      case 'app_uninstaller': return <AppUninstallerPage />;
       case 'downloader':      return <DownloaderPage />;
       case 'taskbar':         return <TaskbarPage />;
       case 'remote_boost':    return <RemoteBoostPage />;

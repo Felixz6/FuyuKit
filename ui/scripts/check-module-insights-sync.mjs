@@ -24,6 +24,7 @@ const ALIAS_TO_CANONICAL = new Map([
   ['keyboardremapper', 'keyboard_remapper'],
   ['filelocksmith', 'file_locksmith'],
   ['taskmanager', 'task_manager'],
+  ['appuninstaller', 'app_uninstaller'],
   ['quicklook', 'quick_look'],
 ]);
 

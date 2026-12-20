@@ -1365,5 +1365,7 @@
   "Workspaces": "Arbeitsbereiche",
   "Yellow Sticky Note": "Gelbe Haftnotiz",
   "Zoom %.2fx": "Zoom %.2fx",
-  "Zoom Frame %.1fx": "Zoom-Ausschnitt %.1fx"
+  "Zoom Frame %.1fx": "Zoom-Ausschnitt %.1fx",
+  "Select Installer to Trace": "Installer zum Verfolgen auswählen",
+  "Installers (*.exe;*.msi)": "Installer (*.exe;*.msi)"
 }

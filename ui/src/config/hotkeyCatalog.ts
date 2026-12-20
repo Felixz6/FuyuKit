@@ -37,6 +37,7 @@ export const HOTKEY_LABEL_KEYS: Readonly<Record<string, string>> = {
   'Dialog Inline Search': 'dialog.inlineSearchHotkeyLabel',
   'Toggle Spotlight': 'spotlight.triggerHotkeyLabel',
   'Toggle Task Manager': 'taskManager.hotkeyLabel',
+  'Toggle App Uninstaller': 'appUninstaller.hotkeyLabel',
   // WindowKit 窗口管理全局快捷键（与 src/core/ipc/WindowKitController.cpp 1:1 精确对齐）
   'WindowKit: Open Layout Editor': 'windowManager.hkOpenLayoutHub',
   'WindowKit: Open Workspace Hub': 'windowManager.hkOpenWorkspaceHub',
@@ -193,6 +194,7 @@ export const HOTKEY_DOMAIN_GROUPS: readonly HotkeyDomainGroupSpec[] = [
     defaultTitle: 'Input & Gesture Control',
     members: [
       'Toggle Spotlight',
+      'Toggle App Uninstaller',
       'Pause Gestures',
       'gesturePause',
     ],

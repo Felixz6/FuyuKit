@@ -1365,5 +1365,7 @@
   "Workspaces": "Рабочие папки",
   "Yellow Sticky Note": "Жёлтый стикер",
   "Zoom %.2fx": "Зум %.2fx",
-  "Zoom Frame %.1fx": "Кадр зума %.1fx"
+  "Zoom Frame %.1fx": "Кадр зума %.1fx",
+  "Select Installer to Trace": "Выберите установщик для отслеживания",
+  "Installers (*.exe;*.msi)": "Установщики (*.exe;*.msi)"
 }

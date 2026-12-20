@@ -1365,5 +1365,7 @@
   "Workspaces": "Obszary robocze",
   "Yellow Sticky Note": "Żółta karteczka",
   "Zoom %.2fx": "Powiększenie %.2fx",
-  "Zoom Frame %.1fx": "Kadr powiększenia %.1fx"
+  "Zoom Frame %.1fx": "Kadr powiększenia %.1fx",
+  "Select Installer to Trace": "Wybierz instalator do śledzenia",
+  "Installers (*.exe;*.msi)": "Instalatory (*.exe;*.msi)"
 }

@@ -17,7 +17,7 @@ import {
   Keyboard, Highlighter, ChevronRight, ChevronLeft, Check, Zap,
   Cast, RotateCcw, Languages, ClipboardList, Video, Image as ImageIcon,
   Pin, SlidersHorizontal, Layers, TextCursorInput, Cloud, LayoutGrid,
-  ListOrdered, AppWindow, Play, Columns2,
+  ListOrdered, AppWindow, Play, Columns2, Trash2,
 } from 'lucide-react';
 import './OnboardingModal.css';
 
@@ -657,6 +657,10 @@ export const OnboardingModal: FC<Props> = ({ onComplete }) => {
               <div className="onboarding__complete-tip">
                 <Cloud size={15} className="onboarding__complete-tip-icon" aria-hidden="true" />
                 <span>{t('onboarding.completeTipCloudSync' as never, 'Enable E2E-encrypted cloud backup (OneDrive / WebDAV / S3) in General Settings to sync configs & shortcuts across PCs')}</span>
+              </div>
+              <div className="onboarding__complete-tip">
+                <Trash2 size={15} className="onboarding__complete-tip-icon" aria-hidden="true" />
+                <span>{t('onboarding.completeTipAppUninstaller' as never, 'Open "App Uninstaller" to remove Win32/Store apps, trace installers, and clean leftovers safely with Recycle Bin & .reg backups')}</span>
               </div>
               <div className="onboarding__complete-tip">
                 <Layers size={15} className="onboarding__complete-tip-icon" aria-hidden="true" />

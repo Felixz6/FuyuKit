@@ -647,6 +647,7 @@ set_target_properties(Plugin_Taskbar PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAK
 # ── 4. Tools3000 Host (可执行文件) ─────────────────────────────────────────────
 set(HOST_OTHER_SOURCES
     src/main.cpp
+    src/ui/AppUninstallerWindow.cpp
     src/ui/SlintClipboardWindow.cpp
     src/ui/DownloaderWindow.cpp
     src/ui/FileLocksmithWindow.cpp
@@ -916,6 +917,7 @@ if(BUILD_TESTING)
             tests/unit/test_core_suite.cpp
             tests/unit/test_industry_preview_suite.cpp
             tests/unit/test_task_manager_engine.cpp
+            tests/unit/test_app_uninstaller_engine.cpp
         OBJECT_LIBS ui_objects gesture_objects service_objects dialog_objects
         CMAKE_DEPS tools3000_content_rs_target tools3000_clipboard_rs_target tools3000_kbd_remap_rs_target
         LINK_LIBS

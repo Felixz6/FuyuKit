@@ -91,6 +91,11 @@ bool configuredEnabled(const std::string& id) {
         if (config.has("/taskManager/enabled")) return config.get<bool>("/taskManager/enabled", true);
         return true;
     }
+    if (id == "app_uninstaller" || id == "appuninstaller") {
+        if (config.has("/plugins/app_uninstaller/enabled")) return config.get<bool>("/plugins/app_uninstaller/enabled", true);
+        if (config.has("/appUninstaller/enabled")) return config.get<bool>("/appUninstaller/enabled", true);
+        return true;
+    }
     if (id == "gesture") {
         // 手势插件加载状态仅受 /plugins/gesture/enabled 控制，绝不受运行期临时暂停 (/gesture/paused) 影响
         if (config.has("/plugins/gesture/enabled")) return config.get<bool>("/plugins/gesture/enabled", true);
@@ -319,6 +324,16 @@ void PluginManager::reconcilePluginConfigs() {
         taskbarEnabled = cfg.get<bool>("/plugins/taskbar/enabled", false);
     }
     patch["plugins"]["taskbar"]["enabled"] = taskbarEnabled;
+
+    // 17. app_uninstaller: 软件卸载器默认开启（零后台常驻，按需呼出液态玻璃独立窗口）
+    bool appUninstallerEnabled = true;
+    if (cfg.has("/plugins/app_uninstaller/enabled")) {
+        appUninstallerEnabled = cfg.get<bool>("/plugins/app_uninstaller/enabled", true);
+    } else if (cfg.has("/appUninstaller/enabled")) {
+        appUninstallerEnabled = cfg.get<bool>("/appUninstaller/enabled", true);
+    }
+    patch["appUninstaller"]["enabled"] = appUninstallerEnabled;
+    patch["plugins"]["app_uninstaller"]["enabled"] = appUninstallerEnabled;
 
     cfg.mergePatch(patch, "/plugins");
 }

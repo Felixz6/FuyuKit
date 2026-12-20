@@ -1365,5 +1365,7 @@
   "Workspaces": "مساحات العمل",
   "Yellow Sticky Note": "ملاحظة لاصقة صفراء",
   "Zoom %.2fx": "تكبير %.2fx",
-  "Zoom Frame %.1fx": "إطار التكبير %.1fx"
+  "Zoom Frame %.1fx": "إطار التكبير %.1fx",
+  "Select Installer to Trace": "اختر المثبت لتتبعه",
+  "Installers (*.exe;*.msi)": "برامج التثبيت (*.exe;*.msi)"
 }
