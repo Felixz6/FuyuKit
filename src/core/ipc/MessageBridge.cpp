@@ -24,6 +24,8 @@
 #include "core/utils/FileLocksmithEngine.h"
 #include "core/taskmanager/TaskManagerEngine.h"
 #include "core/taskmanager/TaskManagerSystemOps.h"
+#include "core/uninstaller/AppUninstallerEngine.h"
+#include "core/uninstaller/AppUninstallerMonitor.h"
 #include "core/stats/StatsManager.h"
 #include "core/stats/PerformanceMonitor.h"
 #include "core/update/UpdateChecker.h"
@@ -1923,6 +1925,7 @@ bool isCoreBuiltinPlugin(const std::string& id) {
            id == "keyboard_remapper" || id == "keyboardremapper" ||
            id == "file_locksmith" || id == "filelocksmith" ||
            id == "task_manager" || id == "taskmanager" ||
+           id == "app_uninstaller" || id == "appuninstaller" ||
            id == "quick_look" || id == "quicklook";
 }
 
@@ -2735,6 +2738,28 @@ void MessageBridge::registerBuiltinHandlers() {
         });
         existingIds.insert("task_manager");
 
+        // 内置零常驻模块：软件卸载器 (app_uninstaller，按需独立液态玻璃窗口 + Win32/MSIX 卸载与残留清理)
+        const bool appUninstallerEnabled = ConfigManager::instance().has("/plugins/app_uninstaller/enabled")
+            ? ConfigManager::instance().get<bool>("/plugins/app_uninstaller/enabled", true)
+            : ConfigManager::instance().get<bool>("/appUninstaller/enabled", true);
+        plugins.push_back({
+            {"id", "app_uninstaller"},
+            {"name", "软件卸载器"},
+            {"version", tools3000::version::string()},
+            {"fileName", "FuyuKit.exe"},
+            {"abiVersion", 1},
+            {"capabilities", {"app-uninstaller", "leftover-scanner", "msix-removal", "file-locks", "zero-resident"}},
+            {"permissions", {}},
+            {"executionModel", "trusted-native-in-process"},
+            {"enabled", appUninstallerEnabled},
+            {"active", appUninstallerEnabled},
+            {"restartRequired", false},
+            {"state", appUninstallerEnabled ? "running" : "disabled"},
+            {"error", ""},
+            {"isExtension", false}
+        });
+        existingIds.insert("app_uninstaller");
+
         // 内置核心模块：空格快速预览 (quick_look，默认关闭，关闭后底层钩子 0ms 原生放行空格键，与第三方预览工具零冲突)
         const bool quickLookEnabled = ConfigManager::instance().has("/plugins/quick_look/enabled")
             ? ConfigManager::instance().get<bool>("/plugins/quick_look/enabled", false)
@@ -2945,6 +2970,29 @@ void MessageBridge::registerBuiltinHandlers() {
             });
             MessageBridge::instance().pushEvent("plugins:changed", {
                 {"id", "task_manager"},
+                {"enabled", enabled}
+            });
+            releasePluginResourcesAndTrim();
+            return {{"success", true}, {"restartRequired", false}};
+        }
+
+        if (id == "app_uninstaller" || id == "appuninstaller") {
+            auto& cfg = ConfigManager::instance();
+            cfg.set<bool>("/appUninstaller/enabled", enabled);
+            cfg.set<bool>("/plugins/app_uninstaller/enabled", enabled);
+            if (MessageBridge::instance().hasHandler("appUninstaller.syncHotkey")) {
+                MessageBridge::instance().invokeHandler("appUninstaller.syncHotkey", json::object());
+            }
+            if (!enabled) {
+                if (MessageBridge::instance().hasHandler("appUninstaller.closeWindow")) {
+                    MessageBridge::instance().invokeHandler("appUninstaller.closeWindow", json::object());
+                }
+            }
+            MessageBridge::instance().pushEvent("appUninstaller:stateChanged", {
+                {"enabled", enabled}
+            });
+            MessageBridge::instance().pushEvent("plugins:changed", {
+                {"id", "app_uninstaller"},
                 {"enabled", enabled}
             });
             releasePluginResourcesAndTrim();
@@ -5223,6 +5271,268 @@ void MessageBridge::registerBuiltinHandlers() {
         const bool runAsAdmin = params.value("runAsAdmin", false);
         std::string err;
         const bool ok = TaskManagerSystemOps::instance().runNewTask(commandLine, runAsAdmin, err);
+        return {{"success", ok}, {"error", err}};
+    });
+
+    // ── 软件卸载器 (App Uninstaller) 异步 IPC 处理器 ────────────────────────
+    auto buildAppUninstallerConfigJson = []() -> json {
+        auto& cfg = ConfigManager::instance();
+        const bool enabled = cfg.has("/plugins/app_uninstaller/enabled")
+            ? cfg.get<bool>("/plugins/app_uninstaller/enabled", true)
+            : cfg.get<bool>("/appUninstaller/enabled", true);
+        return {
+            {"enabled", enabled},
+            {"hotkey", cfg.get<std::string>("/appUninstaller/hotkey", "")},
+            {"useRecycleBin", cfg.get<bool>("/appUninstaller/useRecycleBin", true)},
+            {"createRegBackup", cfg.get<bool>("/appUninstaller/createRegBackup", true)},
+            {"showSystemComponents", cfg.get<bool>("/appUninstaller/showSystemComponents", false)},
+            {"showUpdates", cfg.get<bool>("/appUninstaller/showUpdates", false)},
+        };
+    };
+
+    registerHostHandler("appUninstaller.getConfig", [buildAppUninstallerConfigJson](const json&) -> json {
+        return buildAppUninstallerConfigJson();
+    });
+
+    registerHostHandler("appUninstaller.updateConfig", [buildAppUninstallerConfigJson](const json& params) -> json {
+        if (!params.is_object()) {
+            return {{"success", false}, {"error", "invalid params"}};
+        }
+        auto& cfg = ConfigManager::instance();
+        json patch = json::object();
+        if (params.contains("enabled") && params["enabled"].is_boolean()) {
+            const bool en = params["enabled"].get<bool>();
+            patch["appUninstaller"]["enabled"] = en;
+            patch["plugins"]["app_uninstaller"]["enabled"] = en;
+        }
+        if (params.contains("hotkey") && params["hotkey"].is_string()) {
+            patch["appUninstaller"]["hotkey"] = params["hotkey"].get<std::string>();
+        }
+        if (params.contains("useRecycleBin") && params["useRecycleBin"].is_boolean()) {
+            patch["appUninstaller"]["useRecycleBin"] = params["useRecycleBin"].get<bool>();
+        }
+        if (params.contains("createRegBackup") && params["createRegBackup"].is_boolean()) {
+            patch["appUninstaller"]["createRegBackup"] = params["createRegBackup"].get<bool>();
+        }
+        if (params.contains("showSystemComponents") && params["showSystemComponents"].is_boolean()) {
+            patch["appUninstaller"]["showSystemComponents"] = params["showSystemComponents"].get<bool>();
+        }
+        if (params.contains("showUpdates") && params["showUpdates"].is_boolean()) {
+            patch["appUninstaller"]["showUpdates"] = params["showUpdates"].get<bool>();
+        }
+        if (!patch.empty()) {
+            cfg.mergePatch(patch, "/appUninstaller");
+        }
+        const json nextCfg = buildAppUninstallerConfigJson();
+        const bool enabledChanged = params.contains("enabled") && params["enabled"].is_boolean();
+        const bool hotkeyChanged = params.contains("hotkey") && params["hotkey"].is_string();
+        if ((enabledChanged || hotkeyChanged) &&
+            MessageBridge::instance().hasHandler("appUninstaller.syncHotkey")) {
+            MessageBridge::instance().invokeHandler("appUninstaller.syncHotkey", json::object());
+        }
+        if (enabledChanged && !nextCfg["enabled"].get<bool>() &&
+            MessageBridge::instance().hasHandler("appUninstaller.closeWindow")) {
+            MessageBridge::instance().invokeHandler("appUninstaller.closeWindow", json::object());
+        }
+        MessageBridge::instance().pushEvent("appUninstaller:configChanged", nextCfg);
+        if (enabledChanged) {
+            MessageBridge::instance().pushEvent("plugins:changed", {
+                {"id", "app_uninstaller"},
+                {"enabled", nextCfg["enabled"].get<bool>()}
+            });
+        }
+        return {{"success", true}, {"config", nextCfg}};
+    });
+
+    registerAsyncHostHandler("appUninstaller.listApps", [](const json& params) -> json {
+        const auto start = GetTickCount64();
+        const bool includeSys = params.is_object() && params.value("includeSystemComponents", false);
+        const bool includeUpdates = params.is_object() && params.value("includeUpdates", false);
+        const auto apps = AppUninstallerEngine::instance().enumerateApps(includeSys, includeUpdates);
+        return {
+            {"apps", AppUninstallerEngine::appsToJson(apps)},
+            {"isElevated", WinUtils::isCurrentProcessElevated()},
+            {"elapsedMs", GetTickCount64() - start},
+        };
+    });
+
+    registerAsyncHostHandler("appUninstaller.computeSizes", [](const json& params) -> json {
+        std::vector<std::string> ids;
+        if (params.is_object() && params.contains("ids") && params["ids"].is_array()) {
+            for (const auto& item : params["ids"]) {
+                if (item.is_string()) ids.push_back(item.get<std::string>());
+            }
+        }
+        const auto pairs = AppUninstallerEngine::instance().computeAppSizes(ids);
+        json sizes = json::object();
+        for (const auto& [id, bytes] : pairs) {
+            sizes[id] = bytes;
+        }
+        return {{"sizes", std::move(sizes)}};
+    });
+
+    registerAsyncHostHandler("appUninstaller.batchGetIcons", [](const json& params) -> json {
+        const json ids = (params.is_object() && params.contains("ids")) ? params["ids"] : json::array();
+        return {
+            {"success", true},
+            {"icons", AppUninstallerEngine::instance().batchGetIcons(ids)},
+        };
+    });
+
+    registerAsyncHostHandler("appUninstaller.runUninstall", [](const json& params) -> json {
+        const std::string appId = params.value("id", std::string{});
+        const bool quiet = params.value("quiet", false);
+        const auto res = AppUninstallerEngine::instance().runUninstall(appId, quiet);
+        return AppUninstallerEngine::uninstallResultToJson(res);
+    });
+
+    registerAsyncHostHandler("appUninstaller.scanLeftovers", [](const json& params) -> json {
+        const std::string appId = params.value("id", std::string{});
+        const auto res = AppUninstallerEngine::instance().scanLeftoversById(appId);
+        return AppUninstallerEngine::scanResultToJson(res);
+    });
+
+    registerAsyncHostHandler("appUninstaller.cleanupLeftovers", [](const json& params) -> json {
+        std::vector<LeftoverItem> items;
+        if (params.is_object() && params.contains("items") && params["items"].is_array()) {
+            for (const auto& raw : params["items"]) {
+                LeftoverItem item;
+                if (AppUninstallerEngine::leftoverFromJson(raw, item)) {
+                    items.push_back(std::move(item));
+                }
+            }
+        }
+        const bool useRecycleBin = params.is_object() ? params.value("useRecycleBin", true) : true;
+        const bool createRegBackup = params.is_object() ? params.value("createRegBackup", true) : true;
+        const auto res = AppUninstallerEngine::instance().cleanupLeftovers(items, useRecycleBin, createRegBackup);
+        return AppUninstallerEngine::cleanupResultToJson(res);
+    });
+
+    registerAsyncHostHandler("appUninstaller.scheduleRebootDelete", [](const json& params) -> json {
+        const std::string path = params.value("path", std::string{});
+        std::string err;
+        const bool ok = AppUninstallerEngine::instance().scheduleDeleteOnReboot(path, err);
+        return {{"success", ok}, {"error", err}};
+    });
+
+    registerAsyncHostHandler("appUninstaller.terminateLockProcess", [](const json& params) -> json {
+        const uint32_t pid = params.value("pid", uint32_t{0});
+        std::string err;
+        const bool ok = FileLocksmithEngine::terminateProcessSafely(static_cast<DWORD>(pid), err);
+        return {{"success", ok}, {"error", err}};
+    });
+
+    registerAsyncHostHandler("appUninstaller.restartExplorer", [](const json&) -> json {
+        std::string err;
+        const bool ok = FileLocksmithEngine::restartExplorerSafely(err);
+        return {{"success", ok}, {"error", err}};
+    });
+
+    registerAsyncHostHandler("appUninstaller.openFolder", [](const json& params) -> json {
+        const std::string path = params.value("path", std::string{});
+        std::string err;
+        const bool ok = AppUninstallerEngine::instance().openInstallFolder(path, err);
+        return {{"success", ok}, {"error", err}};
+    });
+
+    registerAsyncHostHandler("appUninstaller.openRegistryKey", [](const json& params) -> json {
+        const std::string keyPath = params.value("keyPath", std::string{});
+        std::string err;
+        const bool ok = AppUninstallerEngine::instance().openRegistryKey(keyPath, err);
+        return {{"success", ok}, {"error", err}};
+    });
+
+    registerAsyncHostHandler("appUninstaller.searchOnline", [](const json& params) -> json {
+        const std::string name = params.value("name", std::string{});
+        const std::string publisher = params.value("publisher", std::string{});
+        std::string err;
+        const bool ok = AppUninstallerEngine::instance().searchOnline(name, publisher, err);
+        return {{"success", ok}, {"error", err}};
+    });
+
+    registerAsyncHostHandler("appUninstaller.removeEntry", [](const json& params) -> json {
+        const std::string appId = params.value("id", std::string{});
+        std::string backupPath, err;
+        const bool ok = AppUninstallerEngine::instance().removeBrokenEntry(appId, backupPath, err);
+        return {{"success", ok}, {"backupRegPath", backupPath}, {"error", err}};
+    });
+
+    registerAsyncHostHandler("appUninstaller.exportReport", [](const json& params) -> json {
+        const std::string format = params.value("format", std::string{"html"});
+        const bool includeSys = params.value("includeSystemComponents", false);
+        const bool includeUpdates = params.value("includeUpdates", false);
+        const auto apps = AppUninstallerEngine::instance().enumerateApps(includeSys, includeUpdates);
+        std::string filePath, err;
+        const bool ok = AppUninstallerEngine::instance().exportReport(apps, format, filePath, err);
+        return {{"success", ok}, {"filePath", filePath}, {"error", err}};
+    });
+
+    registerAsyncHostHandler("appUninstaller.openBackupFolder", [](const json&) -> json {
+        std::string err;
+        const bool ok = AppUninstallerEngine::instance().openBackupFolder(err);
+        return {{"success", ok}, {"error", err}};
+    });
+
+    registerAsyncHostHandler("appUninstaller.pickInstallerAndMonitor", [](const json& params) -> json {
+        std::string installerPath = params.is_object() ? params.value("installerPath", std::string{}) : std::string{};
+        const std::string extraWatchDir = params.is_object() ? params.value("extraWatchDir", std::string{}) : std::string{};
+        if (installerPath.empty()) {
+            const bool isZh = tools3000::core::isUiLanguageChinese();
+            tools3000::core::FileDialogRequest req;
+            req.mode = tools3000::core::FileDialogMode::OpenFile;
+            req.title = tools3000::core::trWCstrFor(isZh, L"选择要追踪的安装包", L"Select Installer to Trace");
+            req.filters = {
+                {tools3000::core::trWCstrFor(isZh, L"安装程序 (*.exe;*.msi)", L"Installers (*.exe;*.msi)"), L"*.exe;*.msi"},
+                {tools3000::core::trWCstrFor(isZh, L"所有文件 (*.*)", L"All Files (*.*)"), L"*.*"},
+            };
+            const auto dlgRes = tools3000::core::OutOfProcessFileDialog::show(req);
+            if (!dlgRes.accepted || dlgRes.selectedPath.empty()) {
+                return {{"started", false}, {"cancelled", true}, {"state", AppUninstallerMonitor::stateToJson(AppUninstallerMonitor::instance().getState())}};
+            }
+            installerPath = WinUtils::pathToUtf8(dlgRes.selectedPath);
+        }
+        std::string err;
+        const bool ok = AppUninstallerMonitor::instance().start(installerPath, extraWatchDir, err);
+        return {
+            {"started", ok},
+            {"cancelled", false},
+            {"error", err},
+            {"state", AppUninstallerMonitor::stateToJson(AppUninstallerMonitor::instance().getState())},
+        };
+    });
+
+    registerHostHandler("appUninstaller.getMonitorState", [](const json&) -> json {
+        return AppUninstallerMonitor::stateToJson(AppUninstallerMonitor::instance().getState());
+    });
+
+    registerAsyncHostHandler("appUninstaller.finishInstallMonitor", [](const json&) -> json {
+        const auto st = AppUninstallerMonitor::instance().finishAndSave();
+        return AppUninstallerMonitor::stateToJson(st);
+    });
+
+    registerAsyncHostHandler("appUninstaller.cancelInstallMonitor", [](const json&) -> json {
+        const auto st = AppUninstallerMonitor::instance().cancel();
+        return AppUninstallerMonitor::stateToJson(st);
+    });
+
+    registerAsyncHostHandler("appUninstaller.listTraces", [](const json&) -> json {
+        json arr = json::array();
+        for (const auto& tr : AppUninstallerMonitor::listTraces()) {
+            arr.push_back(AppUninstallerMonitor::summaryToJson(tr));
+        }
+        return {{"traces", std::move(arr)}};
+    });
+
+    registerAsyncHostHandler("appUninstaller.deleteTrace", [](const json& params) -> json {
+        const std::string traceId = params.is_object() ? params.value("traceId", std::string{}) : std::string{};
+        std::string err;
+        const bool ok = AppUninstallerMonitor::deleteTrace(traceId, err);
+        return {{"success", ok}, {"error", err}};
+    });
+
+    registerAsyncHostHandler("appUninstaller.openTracesFolder", [](const json&) -> json {
+        std::string err;
+        const bool ok = AppUninstallerMonitor::openTracesFolder(err);
         return {{"success", ok}, {"error", err}};
     });
 

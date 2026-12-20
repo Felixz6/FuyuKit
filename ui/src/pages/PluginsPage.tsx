@@ -22,6 +22,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   TextCursorInput,
+  Trash2,
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -82,6 +83,8 @@ const ICONS = {
   filelocksmith: LockOpen,
   task_manager: Activity,
   taskmanager: Activity,
+  app_uninstaller: Trash2,
+  appuninstaller: Trash2,
   downloader: Download,
   taskbar: PanelBottom,
   remote_boost: Cast,
@@ -294,6 +297,13 @@ export const PluginsPage: FC<PluginsPageProps> = ({ initialPlugins = [], onNavig
     const payload = data && typeof data === 'object' ? (data as { enabled?: boolean }) : null;
     if (payload && typeof payload.enabled === 'boolean') {
       updatePluginState('task_manager', payload.enabled);
+    }
+  });
+
+  useBridgeEvent('appUninstaller:stateChanged', (data: unknown) => {
+    const payload = data && typeof data === 'object' ? (data as { enabled?: boolean }) : null;
+    if (payload && typeof payload.enabled === 'boolean') {
+      updatePluginState('app_uninstaller', payload.enabled);
     }
   });
 

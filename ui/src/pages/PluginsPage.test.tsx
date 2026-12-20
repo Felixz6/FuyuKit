@@ -181,6 +181,7 @@ describe('PluginsPage', () => {
       'window_manager',
       'dialogenhancer',
       'task_manager',
+      'app_uninstaller',
       'taskbar',
       'remote_boost',
       'text_expander',
@@ -275,6 +276,7 @@ describe('PluginsPage', () => {
       'dialog_enhancer',
       'file_locksmith',
       'task_manager',
+      'app_uninstaller',
       'downloader',
       'taskbar',
       'picasa_viewer',
@@ -288,7 +290,7 @@ describe('PluginsPage', () => {
     expect(trayPluginOrder).toEqual(
       PLUGIN_DOMAIN_GROUPS.flatMap((group) =>
         group.pluginIds.map((id) => normalizeBuiltinPluginId(id)),
-      ).filter((id) => id !== 'picasa_viewer' && id !== 'downloader' && id !== 'taskbar'),
+      ).filter((id) => id !== 'picasa_viewer' && id !== 'downloader' && id !== 'taskbar' && id !== 'app_uninstaller'),
     );
   });
 

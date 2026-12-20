@@ -27,6 +27,7 @@ import {
   TextCursorInput,
   LockOpen,
   Activity,
+  Trash2,
   Download,
   LayoutGrid,
   Command,
@@ -55,6 +56,7 @@ export type BuiltinNavId =
   | 'dialog_enhancer'
   | 'file_locksmith'
   | 'task_manager'
+  | 'app_uninstaller'
   | 'downloader'
   | 'taskbar'
   | 'remote_boost'
@@ -79,7 +81,7 @@ export interface RouteItemConfig {
   toneEnd: string;       // 精工 Squircle 模块徽标渐变终止色
   canvasWidth?: PageCanvasWidth; // 内容画布语义天花板: reading (960px) / workspace (1280px)
   fallbackLabel?: string;
-  requiresPlugin?: 'gesture' | 'capture' | 'search' | 'clipboard' | 'text_expander' | 'window_manager' | 'keyboard_remapper' | 'dialogenhancer' | 'dialog_enhancer' | 'file_locksmith' | 'task_manager' | 'downloader' | 'taskbar' | 'keycast' | 'spotlight' | 'remote_boost' | 'picasa_viewer';
+  requiresPlugin?: 'gesture' | 'capture' | 'search' | 'clipboard' | 'text_expander' | 'window_manager' | 'keyboard_remapper' | 'dialogenhancer' | 'dialog_enhancer' | 'file_locksmith' | 'task_manager' | 'app_uninstaller' | 'downloader' | 'taskbar' | 'keycast' | 'spotlight' | 'remote_boost' | 'picasa_viewer';
 }
 
 export const APP_ROUTES: readonly RouteItemConfig[] = [
@@ -105,6 +107,7 @@ export const APP_ROUTES: readonly RouteItemConfig[] = [
   { id: 'dialog_enhancer', labelKey: 'nav.dialog_enhancer', subtitleKey: 'navSubtitle.dialog_enhancer', category: 'core_tools', icon: FolderSymlink, toneStart: '#3b82f6', toneEnd: '#2563eb', canvasWidth: 'reading', requiresPlugin: 'dialogenhancer' },
   { id: 'file_locksmith', labelKey: 'nav.file_locksmith', subtitleKey: 'navSubtitle.file_locksmith', category: 'core_tools', icon: LockOpen, toneStart: '#f59e0b', toneEnd: '#ea580c', canvasWidth: 'reading', requiresPlugin: 'file_locksmith' },
   { id: 'task_manager', labelKey: 'nav.task_manager', subtitleKey: 'navSubtitle.task_manager', category: 'core_tools', icon: Activity, toneStart: '#0ea5e9', toneEnd: '#2563eb', canvasWidth: 'reading', requiresPlugin: 'task_manager' },
+  { id: 'app_uninstaller', labelKey: 'nav.app_uninstaller', subtitleKey: 'navSubtitle.app_uninstaller', category: 'core_tools', icon: Trash2, toneStart: '#ef4444', toneEnd: '#f97316', canvasWidth: 'reading', requiresPlugin: 'app_uninstaller' },
   { id: 'downloader', labelKey: 'nav.downloader', subtitleKey: 'navSubtitle.downloader', category: 'core_tools', icon: Download, toneStart: '#10b981', toneEnd: '#0ea5e9', canvasWidth: 'reading', requiresPlugin: 'downloader' },
   { id: 'taskbar', labelKey: 'nav.taskbar', subtitleKey: 'navSubtitle.taskbar', category: 'core_tools', icon: PanelBottom, toneStart: '#38bdf8', toneEnd: '#6366f1', canvasWidth: 'reading', requiresPlugin: 'taskbar' },
   { id: 'picasa_viewer', labelKey: 'nav.picasa_viewer', subtitleKey: 'navSubtitle.picasa_viewer', category: 'core_tools', icon: ImageIcon, toneStart: '#f97316', toneEnd: '#ea580c', canvasWidth: 'reading', requiresPlugin: 'picasa_viewer' },
@@ -144,7 +147,7 @@ export const PLUGIN_DOMAIN_GROUPS: readonly PluginDomainGroupMeta[] = [
   {
     id: 'file_system',
     titleKey: 'plugins.domainFileSystem',
-    pluginIds: ['search', 'dialog_enhancer', 'file_locksmith', 'task_manager', 'downloader', 'taskbar', 'picasa_viewer', 'quick_look'],
+    pluginIds: ['search', 'dialog_enhancer', 'file_locksmith', 'task_manager', 'app_uninstaller', 'downloader', 'taskbar', 'picasa_viewer', 'quick_look'],
   },
   {
     id: 'present_remote',
@@ -162,6 +165,8 @@ const BUILTIN_PLUGIN_ALIAS_TO_CANONICAL: Readonly<Record<string, string>> = {
   file_locksmith: 'file_locksmith',
   taskmanager: 'task_manager',
   task_manager: 'task_manager',
+  appuninstaller: 'app_uninstaller',
+  app_uninstaller: 'app_uninstaller',
   textexpander: 'text_expander',
   text_expander: 'text_expander',
   remote: 'remote_boost',
@@ -180,6 +185,7 @@ const BUILTIN_PLUGIN_ALIAS_GROUPS: Readonly<Record<string, readonly string[]>> =
   dialog_enhancer: ['dialogenhancer', 'dialog_enhancer'],
   file_locksmith: ['file_locksmith', 'filelocksmith'],
   task_manager: ['task_manager', 'taskmanager'],
+  app_uninstaller: ['app_uninstaller', 'appuninstaller'],
   text_expander: ['text_expander', 'textexpander'],
   remote_boost: ['remote_boost', 'remote'],
   picasa_viewer: ['picasa_viewer', 'picasaviewer'],

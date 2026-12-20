@@ -1365,5 +1365,7 @@
   "Workspaces": "Çalışma Alanları",
   "Yellow Sticky Note": "Sarı Yapışkan Not",
   "Zoom %.2fx": "Yakınlaştırma %.2fx",
-  "Zoom Frame %.1fx": "Yakınlaştırma Çerçevesi %.1fx"
+  "Zoom Frame %.1fx": "Yakınlaştırma Çerçevesi %.1fx",
+  "Select Installer to Trace": "İzlenecek yükleyiciyi seçin",
+  "Installers (*.exe;*.msi)": "Yükleyiciler (*.exe;*.msi)"
 }

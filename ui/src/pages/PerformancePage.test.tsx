@@ -220,6 +220,7 @@ describe('PerformancePage (Hardware-Adaptive Memory Governance Matrix)', () => {
     expect(
       screen.getByText('performancePage.itemQuickLookVal(suspendSec=15,destroySec=90)'),
     ).toBeDefined();
+    expect(screen.getByText('performancePage.itemAppUninstallerVal')).toBeDefined();
     expect(
       screen.getByText('performancePage.itemOcrWorkerValMin(softSec=45,exitMin=4)'),
     ).toBeDefined();
@@ -239,9 +240,9 @@ describe('PerformancePage (Hardware-Adaptive Memory Governance Matrix)', () => {
     // Kernel-locked anti-thrash guard badges displayed (watermark + heap guard)
     expect(screen.getAllByText('performancePage.badgeKernelLocked').length).toBe(2);
 
-    // Filter count total equals 22 policies
+    // Filter count total equals 23 policies
     const tabs = screen.getAllByRole('tab');
-    expect(tabs[0].textContent).toContain('22');
+    expect(tabs[0].textContent).toContain('23');
 
     // Jump to linked settings
     const jumpBtns = screen.getAllByText('performancePage.jumpToSetting');

@@ -87,6 +87,8 @@
 #include "ui/NativeUiHost.h"
 #include "ui/DownloaderWindow.h"
 #include "ui/TaskManagerWindow.h"
+#include "ui/AppUninstallerWindow.h"
+#include "core/uninstaller/AppUninstallerMonitor.h"
 #include "core/taskmanager/TaskManagerSystemOps.h"
 #include "ui/IClipboardPopupHost.h"
 #include "ui/SlintClipboardWindow.h"
@@ -116,6 +118,13 @@ static bool isTaskManagerModuleEnabled() {
         : cfg.get<bool>("/taskManager/enabled", true);
 }
 
+static bool isAppUninstallerModuleEnabled() {
+    auto& cfg = tools3000::core::ConfigManager::instance();
+    return cfg.has("/plugins/app_uninstaller/enabled")
+        ? cfg.get<bool>("/plugins/app_uninstaller/enabled", true)
+        : cfg.get<bool>("/appUninstaller/enabled", true);
+}
+
 static void restoreAndLaunchNativeTaskManager() {
     auto& sysOps = tools3000::core::TaskManagerSystemOps::instance();
     if (sysOps.isSystemTaskManagerReplaced()) {
@@ -137,6 +146,7 @@ static constexpr const wchar_t* WINDOW_TITLE      = L"Tools3000MessageWindow";
 static constexpr const wchar_t* MUTEX_NAME        = L"Local\\FuyuKit_SingleInstance_Mutex";
 static constexpr UINT WM_TOOLS3000_SHOW_SETTINGS    = WM_APP + 101;
 static constexpr UINT WM_FUYUKIT_SHOW_TASK_MANAGER = WM_APP + 102;
+static constexpr UINT WM_FUYUKIT_SHOW_APP_UNINSTALLER = WM_APP + 103;
 static constexpr UINT WM_TOOLS3000_TEST_INJECT_KEY  = WM_APP + 190;
 static constexpr UINT WM_TOOLS3000_TEST_CLIPBOARD_CTRL = WM_APP + 191;
 static constexpr UINT_PTR TIMER_ID_QUICKLOOK_REFRESH = 0x4551;
@@ -700,6 +710,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/,
     ChangeWindowMessageFilter(tools3000::tray::TrayIcon::WM_TRAYICON, MSGFLT_ADD);
     ChangeWindowMessageFilter(WM_TOOLS3000_SHOW_SETTINGS, MSGFLT_ADD);
     ChangeWindowMessageFilter(WM_FUYUKIT_SHOW_TASK_MANAGER, MSGFLT_ADD);
+    ChangeWindowMessageFilter(WM_FUYUKIT_SHOW_APP_UNINSTALLER, MSGFLT_ADD);
     const UINT msgShowSettingsEarly = RegisterWindowMessageW(L"Tools3000_ShowSettings_Broadcast");
     if (msgShowSettingsEarly != 0) {
         ChangeWindowMessageFilter(msgShowSettingsEarly, MSGFLT_ADD);
@@ -707,6 +718,10 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/,
     const UINT msgShowTaskMgrEarly = RegisterWindowMessageW(L"FuyuKit_ShowTaskManager_Broadcast");
     if (msgShowTaskMgrEarly != 0) {
         ChangeWindowMessageFilter(msgShowTaskMgrEarly, MSGFLT_ADD);
+    }
+    const UINT msgShowUninstEarly = RegisterWindowMessageW(L"FuyuKit_ShowAppUninstaller_Broadcast");
+    if (msgShowUninstEarly != 0) {
+        ChangeWindowMessageFilter(msgShowUninstEarly, MSGFLT_ADD);
     }
     const auto startupBeganAt = std::chrono::steady_clock::now();
 
@@ -1236,6 +1251,24 @@ bool checkSingleInstance() {
         return false;
     }
 
+    if (hasCommandLineFlag(L"--uninstaller")) {
+        HWND existing = FindWindowW(WINDOW_CLASS_NAME, nullptr);
+        if (existing) {
+            DWORD targetPid = 0;
+            GetWindowThreadProcessId(existing, &targetPid);
+            if (targetPid > 0) {
+                AllowSetForegroundWindow(targetPid);
+            }
+            PostMessageW(existing, WM_FUYUKIT_SHOW_APP_UNINSTALLER, 0, 0);
+        } else {
+            const UINT msgShowAu = RegisterWindowMessageW(L"FuyuKit_ShowAppUninstaller_Broadcast");
+            if (msgShowAu != 0) {
+                PostMessageW(HWND_BROADCAST, msgShowAu, 0, 0);
+            }
+        }
+        return false;
+    }
+
     // 依然被占用时，通知已有实例唤醒并弹出设置窗口
     HWND existing = FindWindowW(WINDOW_CLASS_NAME, nullptr);
     if (existing) {
@@ -1352,6 +1385,7 @@ HWND createMessageWindow(HINSTANCE hInstance) {
         ChangeWindowMessageFilterEx(hwnd, WM_COMMAND, MSGFLT_ALLOW, nullptr);
         ChangeWindowMessageFilterEx(hwnd, WM_TOOLS3000_SHOW_SETTINGS, MSGFLT_ALLOW, nullptr);
         ChangeWindowMessageFilterEx(hwnd, WM_FUYUKIT_SHOW_TASK_MANAGER, MSGFLT_ALLOW, nullptr);
+        ChangeWindowMessageFilterEx(hwnd, WM_FUYUKIT_SHOW_APP_UNINSTALLER, MSGFLT_ALLOW, nullptr);
         const UINT msgShowBroadcast = RegisterWindowMessageW(L"Tools3000_ShowSettings_Broadcast");
         if (msgShowBroadcast != 0) {
             ChangeWindowMessageFilterEx(hwnd, msgShowBroadcast, MSGFLT_ALLOW, nullptr);
@@ -1359,6 +1393,10 @@ HWND createMessageWindow(HINSTANCE hInstance) {
         const UINT msgShowTaskMgrBroadcast = RegisterWindowMessageW(L"FuyuKit_ShowTaskManager_Broadcast");
         if (msgShowTaskMgrBroadcast != 0) {
             ChangeWindowMessageFilterEx(hwnd, msgShowTaskMgrBroadcast, MSGFLT_ALLOW, nullptr);
+        }
+        const UINT msgShowUninstBroadcast = RegisterWindowMessageW(L"FuyuKit_ShowAppUninstaller_Broadcast");
+        if (msgShowUninstBroadcast != 0) {
+            ChangeWindowMessageFilterEx(hwnd, msgShowUninstBroadcast, MSGFLT_ALLOW, nullptr);
         }
         g_wmWindowKitEditorResult = RegisterWindowMessageW(tools3000::core::kWindowKitEditorResultMsgName);
         if (g_wmWindowKitEditorResult != 0) {
@@ -1947,6 +1985,111 @@ void initializeSubsystems(HWND hwnd, bool preloadSettings) {
                 syncTaskManagerHotkey();
                 return {{"success", true}};
             });
+
+            // ── 软件卸载器独立液态玻璃窗口控制与可选全局热键接线 ─────────────
+            {
+                auto syncUninstallerHotkey = []() {
+                    auto& ucfg = tools3000::core::ConfigManager::instance();
+                    const bool enabled = isAppUninstallerModuleEnabled();
+                    const std::string hotkeyStr = ucfg.get<std::string>("/appUninstaller/hotkey", "");
+                    auto& uhm = tools3000::core::HotkeyManager::instance();
+                    uhm.setHotkeyFeatureEnabled("Toggle App Uninstaller", enabled);
+                    if (!enabled) {
+                        uhm.setHotkeyArmed("Toggle App Uninstaller", false);
+                        return;
+                    }
+                    if (hotkeyStr.empty()) {
+                        uhm.clearHotkey("Toggle App Uninstaller");
+                        uhm.setHotkeyArmed("Toggle App Uninstaller", false);
+                    } else if (auto parsed = tools3000::core::HotkeyDef::fromString(hotkeyStr)) {
+                        const auto conflict = uhm.checkConflict(*parsed, "Toggle App Uninstaller");
+                        if (!conflict.hasConflict) {
+                            uhm.rebindHotkey("Toggle App Uninstaller", *parsed);
+                            uhm.setHotkeyArmed("Toggle App Uninstaller", true);
+                        } else {
+                            uhm.setHotkeyArmed("Toggle App Uninstaller", false);
+                        }
+                    }
+                };
+
+                const bool auEnabled = isAppUninstallerModuleEnabled();
+                const std::string auHotkeyStr = cfg.get<std::string>("/appUninstaller/hotkey", "");
+                tools3000::core::HotkeyDef initialAuDef{};
+                if (!auHotkeyStr.empty()) {
+                    if (auto parsed = tools3000::core::HotkeyDef::fromString(auHotkeyStr)) {
+                        const auto conflict = hm.checkConflict(*parsed, "Toggle App Uninstaller");
+                        if (!conflict.hasConflict) initialAuDef = *parsed;
+                    }
+                }
+                hm.setHotkeyFeatureEnabled("Toggle App Uninstaller", auEnabled);
+                hm.registerHotkey("Toggle App Uninstaller", initialAuDef, []() {
+                    if (!isAppUninstallerModuleEnabled()) return;
+                    tools3000::core::MainThreadDispatcher::instance().post([]() {
+                        tools3000::ui::AppUninstallerWindow::instance().toggle(GetModuleHandleW(nullptr));
+                    });
+                });
+                hm.setHotkeyScope("Toggle App Uninstaller", "global");
+                hm.setHotkeyArmed("Toggle App Uninstaller", auEnabled && !initialAuDef.isEmpty());
+
+                bridge.registerHostHandler("appUninstaller.openWindow", [](const nlohmann::json&) -> nlohmann::json {
+                    tools3000::core::MainThreadDispatcher::instance().post([]() {
+                        tools3000::ui::AppUninstallerWindow::instance().show(GetModuleHandleW(nullptr));
+                    });
+                    return {{"success", true}};
+                });
+                bridge.registerHostHandler("appUninstaller.closeWindow", [](const nlohmann::json&) -> nlohmann::json {
+                    tools3000::core::MainThreadDispatcher::instance().post([]() {
+                        tools3000::ui::AppUninstallerWindow::instance().close();
+                    });
+                    return {{"success", true}};
+                });
+                bridge.registerHostHandler("appUninstaller.minimizeWindow", [](const nlohmann::json&) -> nlohmann::json {
+                    tools3000::core::MainThreadDispatcher::instance().post([]() {
+                        tools3000::ui::AppUninstallerWindow::instance().minimize();
+                    });
+                    return {{"success", true}};
+                });
+                bridge.registerHostHandler("appUninstaller.toggleMaximizeWindow", [](const nlohmann::json&) -> nlohmann::json {
+                    const bool next = !tools3000::ui::AppUninstallerWindow::instance().isMaximized();
+                    tools3000::core::MainThreadDispatcher::instance().post([]() {
+                        tools3000::ui::AppUninstallerWindow::instance().toggleMaximize();
+                    });
+                    return {{"success", true}, {"isMaximized", next}};
+                });
+                bridge.registerHostHandler("appUninstaller.getWindowState", [](const nlohmann::json&) -> nlohmann::json {
+                    return {
+                        {"isMaximized", tools3000::ui::AppUninstallerWindow::instance().isMaximized()},
+                        {"isVisible", tools3000::ui::AppUninstallerWindow::instance().isVisible()},
+                    };
+                });
+                bridge.registerHostHandler("appUninstaller.dragMove", [](const nlohmann::json&) -> nlohmann::json {
+                    tools3000::core::MainThreadDispatcher::instance().post([]() {
+                        tools3000::ui::AppUninstallerWindow::instance().dragMove();
+                    });
+                    return {{"success", true}};
+                });
+                bridge.registerHostHandler("appUninstaller.startResize", [](const nlohmann::json& params) -> nlohmann::json {
+                    const std::string edge = params.value("edge", std::string{});
+                    tools3000::core::MainThreadDispatcher::instance().post([edge]() {
+                        tools3000::ui::AppUninstallerWindow::instance().startResize(edge);
+                    });
+                    return {{"success", true}};
+                });
+                bridge.registerHostHandler("appUninstaller.showSystemMenu", [](const nlohmann::json& params) -> nlohmann::json {
+                    const int x = (params.is_object() && params.contains("x") && params["x"].is_number_integer())
+                        ? params["x"].get<int>() : -1;
+                    const int y = (params.is_object() && params.contains("y") && params["y"].is_number_integer())
+                        ? params["y"].get<int>() : -1;
+                    tools3000::core::MainThreadDispatcher::instance().post([x, y]() {
+                        tools3000::ui::AppUninstallerWindow::instance().showSystemMenu(x, y);
+                    });
+                    return {{"success", true}};
+                });
+                bridge.registerHostHandler("appUninstaller.syncHotkey", [syncUninstallerHotkey](const nlohmann::json&) -> nlohmann::json {
+                    syncUninstallerHotkey();
+                    return {{"success", true}};
+                });
+            }
 
             // ── Downloader Window IPC & Browser Takeover EventBus Wiring ──
             bridge.registerHostHandler("downloader.openWindow", [](const nlohmann::json&) -> nlohmann::json {
@@ -4519,6 +4662,8 @@ void shutdownSubsystems() {
     tools3000::ui::SettingsWindow::instance().destroy();
     tools3000::ui::SearchWindow::instance().destroy();
     tools3000::ui::TaskManagerWindow::instance().destroy();
+    tools3000::ui::AppUninstallerWindow::instance().destroy();
+    tools3000::core::AppUninstallerMonitor::instance().cancel();
     tools3000::ui::DownloaderWindow::instance().destroy();
     tools3000::ui::destroyAllClipboardPopupHosts();
     tools3000::ui::QuickLookWindow::instance().destroy();
@@ -4842,6 +4987,15 @@ LRESULT CALLBACK MessageWindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
             tools3000::ui::TaskManagerWindow::instance().show(GetModuleHandleW(nullptr));
         } else {
             restoreAndLaunchNativeTaskManager();
+        }
+        return 0;
+    }
+
+    static UINT msgShowUninstBroadcast = RegisterWindowMessageW(L"FuyuKit_ShowAppUninstaller_Broadcast");
+    if (msg == msgShowUninstBroadcast || msg == WM_FUYUKIT_SHOW_APP_UNINSTALLER) {
+        tools3000::tray::TrayIcon::instance().ensureCreated(hwnd);
+        if (isAppUninstallerModuleEnabled()) {
+            tools3000::ui::AppUninstallerWindow::instance().show(GetModuleHandleW(nullptr));
         }
         return 0;
     }

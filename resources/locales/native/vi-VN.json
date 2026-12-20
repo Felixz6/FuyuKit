@@ -1365,5 +1365,7 @@
   "Workspaces": "Không gian làm việc",
   "Yellow Sticky Note": "Giấy ghi chú vàng",
   "Zoom %.2fx": "Thu phóng %.2fx",
-  "Zoom Frame %.1fx": "Khung thu phóng %.1fx"
+  "Zoom Frame %.1fx": "Khung thu phóng %.1fx",
+  "Select Installer to Trace": "Chọn trình cài đặt cần theo dõi",
+  "Installers (*.exe;*.msi)": "Trình cài đặt (*.exe;*.msi)"
 }

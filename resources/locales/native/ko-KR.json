@@ -1365,5 +1365,7 @@
   "Workspaces": "작업 공간",
   "Yellow Sticky Note": "노란 메모지",
   "Zoom %.2fx": "줌 %.2fx",
-  "Zoom Frame %.1fx": "줌 프레임 %.1fx"
+  "Zoom Frame %.1fx": "줌 프레임 %.1fx",
+  "Select Installer to Trace": "추적할 설치 프로그램 선택",
+  "Installers (*.exe;*.msi)": "설치 프로그램 (*.exe;*.msi)"
 }

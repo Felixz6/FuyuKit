@@ -1365,5 +1365,7 @@
   "Workspaces": "工作區",
   "Yellow Sticky Note": "黃底黑字便籤",
   "Zoom %.2fx": "運鏡 %.2fx",
-  "Zoom Frame %.1fx": "運鏡特寫視野 %.1fx"
+  "Zoom Frame %.1fx": "運鏡特寫視野 %.1fx",
+  "Select Installer to Trace": "選擇要追蹤的安裝包",
+  "Installers (*.exe;*.msi)": "安裝程式 (*.exe;*.msi)"
 }

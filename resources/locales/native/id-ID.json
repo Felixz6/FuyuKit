@@ -1365,5 +1365,7 @@
   "Workspaces": "Ruang Kerja",
   "Yellow Sticky Note": "Catatan Tempel Kuning",
   "Zoom %.2fx": "Zoom %.2fx",
-  "Zoom Frame %.1fx": "Bingkai Zoom %.1fx"
+  "Zoom Frame %.1fx": "Bingkai Zoom %.1fx",
+  "Select Installer to Trace": "Pilih penginstal untuk dilacak",
+  "Installers (*.exe;*.msi)": "Penginstal (*.exe;*.msi)"
 }

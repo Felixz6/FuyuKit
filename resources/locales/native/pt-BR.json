@@ -1365,5 +1365,7 @@
   "Workspaces": "Espaços",
   "Yellow Sticky Note": "Nota adesiva amarela",
   "Zoom %.2fx": "Zoom %.2fx",
-  "Zoom Frame %.1fx": "Quadro de zoom %.1fx"
+  "Zoom Frame %.1fx": "Quadro de zoom %.1fx",
+  "Select Installer to Trace": "Selecionar instalador para rastrear",
+  "Installers (*.exe;*.msi)": "Instaladores (*.exe;*.msi)"
 }

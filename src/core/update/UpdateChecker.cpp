@@ -1347,6 +1347,11 @@ bool isBuiltinModuleEnabled(const ConfigManager& cfg, std::string_view code) {
             ? cfg.get<bool>("/plugins/task_manager/enabled", true)
             : cfg.get<bool>("/taskManager/enabled", true);
     }
+    if (code == "au") {
+        return cfg.has("/plugins/app_uninstaller/enabled")
+            ? cfg.get<bool>("/plugins/app_uninstaller/enabled", true)
+            : cfg.get<bool>("/appUninstaller/enabled", true);
+    }
     return false;
 }
 
@@ -1356,7 +1361,8 @@ struct BuiltinModuleInsightSpec {
 };
 
 // 单一事实源：内置模块 ID 与脱钩统计短码 1:1 映射表（按短码字典序；新增内置模块时同步追加此处与 Worker MODULE_CATALOG）
-constexpr std::array<BuiltinModuleInsightSpec, 15> kBuiltinModuleSpecs = {{
+constexpr std::array<BuiltinModuleInsightSpec, 16> kBuiltinModuleSpecs = {{
+    {"app_uninstaller", "au"},
     {"capture", "cap"},
     {"keyboard_remapper", "cl"},
     {"clipboard", "clp"},

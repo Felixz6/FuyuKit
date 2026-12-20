@@ -573,6 +573,14 @@ export const PerformancePage: FC<PerformancePageProps> = ({ onNavigate }) => {
           mechanism: 'timed_reclaim',
           jumpTarget: { navId: 'plugins' },
         },
+        {
+          id: 'app-uninstaller-wnd',
+          title: t('performancePage.itemAppUninstallerTitle'),
+          desc: t('performancePage.itemAppUninstallerDesc'),
+          value: t('performancePage.itemAppUninstallerVal'),
+          mechanism: 'timed_reclaim',
+          jumpTarget: { navId: 'app_uninstaller' },
+        },
       ],
     },
     {
