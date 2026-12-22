@@ -28,6 +28,11 @@ use crate::ocr_table::{
     reconstruct_from_tokens, sanitize_tsv_cell, CellToken,
 };
 use crate::pinyin;
+use crate::search_expr::{
+    days_in_month, find_fullwidth_operator_colon_u16, macro_extensions_nul,
+    match_category_macro_u16, parse_date_modifier_u16, parse_size_clause_u16,
+    tokenize_and_expand_query_u16, ParsedDateModifier, ParsedSizeClause, TokenSpan,
+};
 use crate::search_text::{
     compact_alpha_num_lower, extract_boundary_words_lower, fold_latin_char_to_ascii,
     hanzi_pinyin_initial, match_word_boundary_prefix, WordBoundaryMatch,
@@ -1223,6 +1228,139 @@ pub unsafe extern "C" fn fka_bm_score_entries(
         return ptr::null_mut();
     }
     Box::into_raw(boxed) as *mut BookmarkScoreHit
+}
+
+// ── SearchExpression (cold-path parser) ──────────────────────────────────────
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_se_find_fw_colon_u16(token: *const u16, len: usize) -> isize {
+    let Some(s) = (unsafe { slice_u16(token, len) }) else {
+        return -1;
+    };
+    match find_fullwidth_operator_colon_u16(s) {
+        Some(pos) => pos as isize,
+        None => -1,
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_se_match_category_macro_u16(
+    token: *const u16,
+    len: usize,
+    out_prefix_len: *mut usize,
+) -> i32 {
+    if !out_prefix_len.is_null() {
+        unsafe { *out_prefix_len = 0; }
+    }
+    let Some(s) = (unsafe { slice_u16(token, len) }) else {
+        return -1;
+    };
+    match match_category_macro_u16(s) {
+        Some((id, plen)) => {
+            if !out_prefix_len.is_null() {
+                unsafe { *out_prefix_len = plen; }
+            }
+            id
+        }
+        None => -1,
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_se_macro_extensions_nul(
+    macro_id: i32,
+    out_len: *mut usize,
+) -> *const c_char {
+    match macro_extensions_nul(macro_id) {
+        Some(bytes) => {
+            if !out_len.is_null() {
+                unsafe { *out_len = bytes.len(); }
+            }
+            bytes.as_ptr() as *const c_char
+        }
+        None => {
+            if !out_len.is_null() {
+                unsafe { *out_len = 0; }
+            }
+            ptr::null()
+        }
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_se_free_tokens(ptr: *mut TokenSpan, len: usize) {
+    if ptr.is_null() || len == 0 {
+        return;
+    }
+    unsafe {
+        let _ = Box::from_raw(slice::from_raw_parts_mut(ptr, len));
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_se_tokenize_query_u16(
+    query: *const u16,
+    len: usize,
+    out_text_buf: *mut *mut u16,
+    out_text_len: *mut usize,
+    out_tokens: *mut *mut TokenSpan,
+    out_token_count: *mut usize,
+) -> i32 {
+    unsafe {
+        if !out_text_buf.is_null() { *out_text_buf = ptr::null_mut(); }
+        if !out_text_len.is_null() { *out_text_len = 0; }
+        if !out_tokens.is_null() { *out_tokens = ptr::null_mut(); }
+        if !out_token_count.is_null() { *out_token_count = 0; }
+    }
+    let Some(q) = (unsafe { slice_u16(query, len) }) else {
+        return 0;
+    };
+    if q.is_empty() {
+        return 1;
+    }
+    let tok = tokenize_and_expand_query_u16(q);
+    if !out_text_buf.is_null() {
+        let tptr = leak_boxed_u16(tok.text_buf, out_text_len);
+        unsafe { *out_text_buf = tptr; }
+    }
+    if !out_tokens.is_null() {
+        let boxed = tok.spans.into_boxed_slice();
+        let sc = boxed.len();
+        if !out_token_count.is_null() {
+            unsafe { *out_token_count = sc; }
+        }
+        if sc > 0 {
+            unsafe { *out_tokens = Box::into_raw(boxed) as *mut TokenSpan; }
+        }
+    }
+    1
+}
+
+#[no_mangle]
+pub extern "C" fn fka_se_days_in_month(year: i32, month: i32) -> i32 {
+    days_in_month(year, month)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_se_parse_date_modifier_u16(
+    spec: *const u16,
+    len: usize,
+) -> ParsedDateModifier {
+    let Some(s) = (unsafe { slice_u16(spec, len) }) else {
+        return ParsedDateModifier::default();
+    };
+    parse_date_modifier_u16(s)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_se_parse_size_clause_u16(
+    spec: *const u16,
+    len: usize,
+) -> ParsedSizeClause {
+    let Some(s) = (unsafe { slice_u16(spec, len) }) else {
+        return ParsedSizeClause::default();
+    };
+    parse_size_clause_u16(s)
 }
 
 // ── GestureRecognizer ────────────────────────────────────────────────────────

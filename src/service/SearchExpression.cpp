@@ -1,4 +1,5 @@
 #include "SearchExpression.h"
+#include "algo_rs/FuyuKitAlgoFfi.h"
 #include "PinyinEngine.h"
 #include "SearchRequestLimits.h"
 #include "content/ContentSearchEngine.h"
@@ -111,77 +112,24 @@ uint64_t localSystemTimeToFileTime(const SYSTEMTIME& localSt) noexcept {
 }
 
 WORD daysInMonth(WORD year, WORD month) noexcept {
-    static constexpr WORD kDays[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-    if (month < 1 || month > 12) return 31;
-    if (month == 2) {
-        const bool leap = (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
-        return leap ? 29 : 28;
-    }
-    return kDays[month - 1];
+    return static_cast<WORD>(fka_se_days_in_month(static_cast<int32_t>(year), static_cast<int32_t>(month)));
 }
 
-bool parseExplicitDateSpan(std::wstring_view text, uint64_t& outStartFt, uint64_t& outEndFt) noexcept {
-    if (text.empty()) return false;
-
-    std::vector<int> parts;
-    parts.reserve(3);
-    size_t start = 0;
-    while (start < text.size()) {
-        size_t sep = text.find_first_of(L"-/.", start);
-        if (sep == std::wstring_view::npos) sep = text.size();
-        std::wstring_view segment = text.substr(start, sep - start);
-        if (segment.empty()) return false;
-        int val = 0;
-        for (wchar_t ch : segment) {
-            if (ch < L'0' || ch > L'9') return false;
-            val = val * 10 + static_cast<int>(ch - L'0');
-            if (val > 9999) return false;
-        }
-        parts.push_back(val);
-        if (parts.size() > 3) return false;
-        start = sep + 1;
-    }
-
-    if (parts.empty()) return false;
-    const int year = parts[0];
-    if (year < 1970 || year > 2100) return false;
-
+void dateSpanToFileTimeBounds(const FkaSeDateSpan& span, uint64_t& outStartFt, uint64_t& outEndFt) noexcept {
     SYSTEMTIME startSt{};
     SYSTEMTIME endSt{};
-    startSt.wYear = static_cast<WORD>(year);
-    endSt.wYear = static_cast<WORD>(year);
+    startSt.wYear = span.start_year;
+    startSt.wMonth = span.start_month;
+    startSt.wDay = span.start_day;
+    endSt.wYear = span.end_year;
+    endSt.wMonth = span.end_month;
+    endSt.wDay = span.end_day;
     endSt.wHour = 23;
     endSt.wMinute = 59;
     endSt.wSecond = 59;
     endSt.wMilliseconds = 999;
-
-    if (parts.size() == 1) {
-        startSt.wMonth = 1;
-        startSt.wDay = 1;
-        endSt.wMonth = 12;
-        endSt.wDay = 31;
-    } else if (parts.size() == 2) {
-        const int month = parts[1];
-        if (month < 1 || month > 12) return false;
-        startSt.wMonth = static_cast<WORD>(month);
-        startSt.wDay = 1;
-        endSt.wMonth = static_cast<WORD>(month);
-        endSt.wDay = daysInMonth(static_cast<WORD>(year), static_cast<WORD>(month));
-    } else {
-        const int month = parts[1];
-        const int day = parts[2];
-        if (month < 1 || month > 12) return false;
-        const WORD maxDay = daysInMonth(static_cast<WORD>(year), static_cast<WORD>(month));
-        if (day < 1 || day > static_cast<int>(maxDay)) return false;
-        startSt.wMonth = static_cast<WORD>(month);
-        startSt.wDay = static_cast<WORD>(day);
-        endSt.wMonth = static_cast<WORD>(month);
-        endSt.wDay = static_cast<WORD>(day);
-    }
-
     outStartFt = localSystemTimeToFileTime(startSt);
     outEndFt = localSystemTimeToFileTime(endSt);
-    return outStartFt > 0 && outEndFt >= outStartFt;
 }
 
 void parseDateModifiedClause(std::wstring s, SearchClause& clause) noexcept {
@@ -191,94 +139,94 @@ void parseDateModifiedClause(std::wstring s, SearchClause& clause) noexcept {
     clause.dateMaxFileTime = UINT64_MAX;
     if (s.empty()) return;
 
-    std::wstring lower = SearchExpression::normalize(s);
+    static_assert(sizeof(wchar_t) == sizeof(uint16_t), "Windows UTF-16 wchar_t expected");
+    const FkaSeParsedDateModifier parsed = fka_se_parse_date_modifier_u16(
+        reinterpret_cast<const uint16_t*>(s.data()), s.size());
+    if (parsed.kind == 0) return;
 
-    SYSTEMTIME nowLocal{};
-    GetLocalTime(&nowLocal);
-    SYSTEMTIME todayStartSt = nowLocal;
-    todayStartSt.wHour = 0;
-    todayStartSt.wMinute = 0;
-    todayStartSt.wSecond = 0;
-    todayStartSt.wMilliseconds = 0;
-    const uint64_t todayStartFt = localSystemTimeToFileTime(todayStartSt);
-    const uint64_t nowFt = localSystemTimeToFileTime(nowLocal);
+    if (parsed.kind >= 1 && parsed.kind <= 7) {
+        SYSTEMTIME nowLocal{};
+        GetLocalTime(&nowLocal);
+        SYSTEMTIME todayStartSt = nowLocal;
+        todayStartSt.wHour = 0;
+        todayStartSt.wMinute = 0;
+        todayStartSt.wSecond = 0;
+        todayStartSt.wMilliseconds = 0;
+        const uint64_t todayStartFt = localSystemTimeToFileTime(todayStartSt);
+        const uint64_t nowFt = localSystemTimeToFileTime(nowLocal);
 
-    if (lower == L"today") {
-        clause.dateMinFileTime = todayStartFt;
-        clause.dateMaxFileTime = todayStartFt + kOneDayFileTime - 1;
-        clause.hasValidDateRange = true;
-        return;
-    }
-    if (lower == L"yesterday") {
-        clause.dateMinFileTime = (todayStartFt >= kOneDayFileTime) ? (todayStartFt - kOneDayFileTime) : 1;
-        clause.dateMaxFileTime = (todayStartFt > 0) ? (todayStartFt - 1) : UINT64_MAX;
-        clause.hasValidDateRange = true;
-        return;
-    }
-    if (lower == L"thisweek" || lower == L"week") {
-        const uint64_t daysSinceMonday = (nowLocal.wDayOfWeek == 0) ? 6ULL : static_cast<uint64_t>(nowLocal.wDayOfWeek - 1);
-        const uint64_t weekStartFt = (todayStartFt >= daysSinceMonday * kOneDayFileTime)
-            ? (todayStartFt - daysSinceMonday * kOneDayFileTime)
-            : 1;
-        clause.dateMinFileTime = weekStartFt;
-        clause.dateMaxFileTime = weekStartFt + 7ULL * kOneDayFileTime - 1;
-        clause.hasValidDateRange = true;
-        return;
-    }
-    if (lower == L"thismonth" || lower == L"month") {
-        SYSTEMTIME monthStart = todayStartSt;
-        monthStart.wDay = 1;
-        SYSTEMTIME monthEnd = todayStartSt;
-        monthEnd.wDay = daysInMonth(nowLocal.wYear, nowLocal.wMonth);
-        monthEnd.wHour = 23;
-        monthEnd.wMinute = 59;
-        monthEnd.wSecond = 59;
-        monthEnd.wMilliseconds = 999;
-        clause.dateMinFileTime = localSystemTimeToFileTime(monthStart);
-        clause.dateMaxFileTime = localSystemTimeToFileTime(monthEnd);
-        clause.hasValidDateRange = clause.dateMinFileTime > 0;
-        return;
-    }
-    if (lower == L"thisyear" || lower == L"year") {
-        SYSTEMTIME yearStart = todayStartSt;
-        yearStart.wMonth = 1;
-        yearStart.wDay = 1;
-        SYSTEMTIME yearEnd = todayStartSt;
-        yearEnd.wMonth = 12;
-        yearEnd.wDay = 31;
-        yearEnd.wHour = 23;
-        yearEnd.wMinute = 59;
-        yearEnd.wSecond = 59;
-        yearEnd.wMilliseconds = 999;
-        clause.dateMinFileTime = localSystemTimeToFileTime(yearStart);
-        clause.dateMaxFileTime = localSystemTimeToFileTime(yearEnd);
-        clause.hasValidDateRange = clause.dateMinFileTime > 0;
-        return;
-    }
-    if (lower == L"last7days" || lower == L"pastweek" || lower == L"7d") {
-        clause.dateMinFileTime = (nowFt >= 7ULL * kOneDayFileTime) ? (nowFt - 7ULL * kOneDayFileTime) : 1;
-        clause.dateMaxFileTime = UINT64_MAX;
-        clause.hasValidDateRange = true;
-        return;
-    }
-    if (lower == L"last30days" || lower == L"pastmonth" || lower == L"30d") {
-        clause.dateMinFileTime = (nowFt >= 30ULL * kOneDayFileTime) ? (nowFt - 30ULL * kOneDayFileTime) : 1;
-        clause.dateMaxFileTime = UINT64_MAX;
-        clause.hasValidDateRange = true;
-        return;
+        switch (parsed.kind) {
+            case 1: // today
+                clause.dateMinFileTime = todayStartFt;
+                clause.dateMaxFileTime = todayStartFt + kOneDayFileTime - 1;
+                clause.hasValidDateRange = true;
+                return;
+            case 2: // yesterday
+                clause.dateMinFileTime = (todayStartFt >= kOneDayFileTime) ? (todayStartFt - kOneDayFileTime) : 1;
+                clause.dateMaxFileTime = (todayStartFt > 0) ? (todayStartFt - 1) : UINT64_MAX;
+                clause.hasValidDateRange = true;
+                return;
+            case 3: { // thisweek
+                const uint64_t daysSinceMonday = (nowLocal.wDayOfWeek == 0) ? 6ULL : static_cast<uint64_t>(nowLocal.wDayOfWeek - 1);
+                const uint64_t weekStartFt = (todayStartFt >= daysSinceMonday * kOneDayFileTime)
+                    ? (todayStartFt - daysSinceMonday * kOneDayFileTime)
+                    : 1;
+                clause.dateMinFileTime = weekStartFt;
+                clause.dateMaxFileTime = weekStartFt + 7ULL * kOneDayFileTime - 1;
+                clause.hasValidDateRange = true;
+                return;
+            }
+            case 4: { // thismonth
+                SYSTEMTIME monthStart = todayStartSt;
+                monthStart.wDay = 1;
+                SYSTEMTIME monthEnd = todayStartSt;
+                monthEnd.wDay = daysInMonth(nowLocal.wYear, nowLocal.wMonth);
+                monthEnd.wHour = 23;
+                monthEnd.wMinute = 59;
+                monthEnd.wSecond = 59;
+                monthEnd.wMilliseconds = 999;
+                clause.dateMinFileTime = localSystemTimeToFileTime(monthStart);
+                clause.dateMaxFileTime = localSystemTimeToFileTime(monthEnd);
+                clause.hasValidDateRange = clause.dateMinFileTime > 0;
+                return;
+            }
+            case 5: { // thisyear
+                SYSTEMTIME yearStart = todayStartSt;
+                yearStart.wMonth = 1;
+                yearStart.wDay = 1;
+                SYSTEMTIME yearEnd = todayStartSt;
+                yearEnd.wMonth = 12;
+                yearEnd.wDay = 31;
+                yearEnd.wHour = 23;
+                yearEnd.wMinute = 59;
+                yearEnd.wSecond = 59;
+                yearEnd.wMilliseconds = 999;
+                clause.dateMinFileTime = localSystemTimeToFileTime(yearStart);
+                clause.dateMaxFileTime = localSystemTimeToFileTime(yearEnd);
+                clause.hasValidDateRange = clause.dateMinFileTime > 0;
+                return;
+            }
+            case 6: // last7days
+                clause.dateMinFileTime = (nowFt >= 7ULL * kOneDayFileTime) ? (nowFt - 7ULL * kOneDayFileTime) : 1;
+                clause.dateMaxFileTime = UINT64_MAX;
+                clause.hasValidDateRange = true;
+                return;
+            case 7: // last30days
+                clause.dateMinFileTime = (nowFt >= 30ULL * kOneDayFileTime) ? (nowFt - 30ULL * kOneDayFileTime) : 1;
+                clause.dateMaxFileTime = UINT64_MAX;
+                clause.hasValidDateRange = true;
+                return;
+            default:
+                return;
+        }
     }
 
-    // Range syntax: dm:2026-09-01..2026-09-30 or dm:2026-09-01~2026-09-30
-    size_t rangePos = lower.find(L"..");
-    size_t rangeSepLen = 2;
-    if (rangePos == std::wstring::npos) {
-        rangePos = lower.find(L'~');
-        rangeSepLen = 1;
-    }
-    if (rangePos != std::wstring::npos) {
+    if (parsed.kind == 8) { // range
         uint64_t start1 = 0, end1 = 0, start2 = 0, end2 = 0;
-        const bool okLeft = parseExplicitDateSpan(std::wstring_view(lower).substr(0, rangePos), start1, end1);
-        const bool okRight = parseExplicitDateSpan(std::wstring_view(lower).substr(rangePos + rangeSepLen), start2, end2);
+        dateSpanToFileTimeBounds(parsed.span1, start1, end1);
+        dateSpanToFileTimeBounds(parsed.span2, start2, end2);
+        const bool okLeft = start1 > 0 && end1 >= start1;
+        const bool okRight = start2 > 0 && end2 >= start2;
         if (okLeft && okRight && end2 >= start1) {
             clause.dateMinFileTime = start1;
             clause.dateMaxFileTime = end2;
@@ -287,52 +235,37 @@ void parseDateModifiedClause(std::wstring s, SearchClause& clause) noexcept {
         return;
     }
 
-    SearchClause::SizeOp op = SearchClause::SizeOp::Equal;
-    std::wstring_view rest(lower);
-    if (rest.starts_with(L">=")) {
-        op = SearchClause::SizeOp::GreaterEqual;
-        rest.remove_prefix(2);
-    } else if (rest.starts_with(L"<=")) {
-        op = SearchClause::SizeOp::LessEqual;
-        rest.remove_prefix(2);
-    } else if (rest.starts_with(L">")) {
-        op = SearchClause::SizeOp::Greater;
-        rest.remove_prefix(1);
-    } else if (rest.starts_with(L"<")) {
-        op = SearchClause::SizeOp::Less;
-        rest.remove_prefix(1);
-    } else if (rest.starts_with(L"=")) {
-        op = SearchClause::SizeOp::Equal;
-        rest.remove_prefix(1);
-    }
+    if (parsed.kind == 9) { // compare
+        uint64_t spanStart = 0, spanEnd = 0;
+        dateSpanToFileTimeBounds(parsed.span1, spanStart, spanEnd);
+        if (spanStart == 0 || spanEnd < spanStart) return;
 
-    uint64_t spanStart = 0, spanEnd = 0;
-    if (!parseExplicitDateSpan(rest, spanStart, spanEnd)) {
-        return;
-    }
-
-    clause.hasValidDateRange = true;
-    switch (op) {
-        case SearchClause::SizeOp::Equal:
-            clause.dateMinFileTime = spanStart;
-            clause.dateMaxFileTime = spanEnd;
-            break;
-        case SearchClause::SizeOp::Greater:
-            clause.dateMinFileTime = spanEnd + 1;
-            clause.dateMaxFileTime = UINT64_MAX;
-            break;
-        case SearchClause::SizeOp::GreaterEqual:
-            clause.dateMinFileTime = spanStart;
-            clause.dateMaxFileTime = UINT64_MAX;
-            break;
-        case SearchClause::SizeOp::Less:
-            clause.dateMinFileTime = 1;
-            clause.dateMaxFileTime = (spanStart > 0) ? (spanStart - 1) : 0;
-            break;
-        case SearchClause::SizeOp::LessEqual:
-            clause.dateMinFileTime = 1;
-            clause.dateMaxFileTime = spanEnd;
-            break;
+        clause.hasValidDateRange = true;
+        switch (parsed.op) {
+            case 0: // Equal
+                clause.dateMinFileTime = spanStart;
+                clause.dateMaxFileTime = spanEnd;
+                break;
+            case 1: // Greater
+                clause.dateMinFileTime = spanEnd + 1;
+                clause.dateMaxFileTime = UINT64_MAX;
+                break;
+            case 2: // GreaterEqual
+                clause.dateMinFileTime = spanStart;
+                clause.dateMaxFileTime = UINT64_MAX;
+                break;
+            case 3: // Less
+                clause.dateMinFileTime = 1;
+                clause.dateMaxFileTime = (spanStart > 0) ? (spanStart - 1) : 0;
+                break;
+            case 4: // LessEqual
+                clause.dateMinFileTime = 1;
+                clause.dateMaxFileTime = spanEnd;
+                break;
+            default:
+                clause.hasValidDateRange = false;
+                break;
+        }
     }
 }
 
@@ -341,137 +274,24 @@ struct RawQueryToken {
     bool quotedLiteral = false;
 };
 
-struct CategoryMacroSpec {
-    std::wstring_view canonicalId;
-    const std::wstring_view* aliases;
-    size_t aliasCount;
-    const std::wstring_view* extensions;
-    size_t extensionCount;
-};
-
-constexpr std::wstring_view kDocMacroAliases[] = {L"doc:", L"docs:", L"document:", L"文档:"};
-constexpr std::wstring_view kDocMacroExtensions[] = {
-    L"doc", L"docx", L"docm", L"dot", L"dotx",
-    L"xls", L"xlsx", L"xlsm", L"xlsb", L"xlt", L"xltx",
-    L"ppt", L"pptx", L"pptm", L"pot", L"potx",
-    L"pdf", L"txt", L"md", L"markdown", L"rtf", L"csv", L"tsv",
-    L"wps", L"wpt", L"et", L"ett", L"dps", L"dpt",
-    L"ofd", L"xps", L"odt", L"ods", L"odp",
-    L"pages", L"numbers", L"key",
-    L"epub", L"mobi", L"azw3", L"chm",
-    L"eml", L"msg", L"one", L"xmind",
-    L"tex", L"bib", L"rst", L"adoc", L"org", L"log", L"diff", L"patch"
-};
-
-constexpr std::wstring_view kPicMacroAliases[] = {L"pic:", L"img:", L"image:", L"图片:"};
-constexpr std::wstring_view kPicMacroExtensions[] = {
-    L"jpg", L"jpeg", L"png", L"webp", L"gif", L"bmp", L"svg", L"ico", L"tif", L"tiff",
-    L"avif", L"heic", L"heif", L"jxl",
-    L"raw", L"dng", L"cr2", L"cr3", L"nef", L"arw", L"orf", L"rw2", L"raf",
-    L"psd", L"psb", L"ai", L"eps", L"cdr", L"xcf", L"sketch", L"fig",
-    L"tga", L"dds", L"exr", L"hdr", L"cur"
-};
-
-constexpr std::wstring_view kVideoMacroAliases[] = {L"video:", L"vid:", L"视频:"};
-constexpr std::wstring_view kVideoMacroExtensions[] = {
-    L"mp4", L"mkv", L"avi", L"mov", L"wmv", L"flv", L"webm", L"m4v",
-    L"mpg", L"mpeg", L"ts", L"m2ts", L"rm", L"rmvb", L"3gp", L"vob",
-    L"asf", L"f4v", L"ogv", L"mts", L"mp2", L"divx"
-};
-
-constexpr std::wstring_view kAudioMacroAliases[] = {L"audio:", L"音频:"};
-constexpr std::wstring_view kAudioMacroExtensions[] = {
-    L"mp3", L"wav", L"flac", L"aac", L"m4a", L"ogg", L"opus", L"wma",
-    L"ape", L"alac", L"aiff", L"aif", L"amr", L"mid", L"midi", L"wv",
-    L"dsf", L"dff", L"mka", L"ac3", L"m4b"
-};
-
-constexpr std::wstring_view kArchiveMacroAliases[] = {L"archive:", L"zip:", L"压缩包:"};
-constexpr std::wstring_view kArchiveMacroExtensions[] = {
-    L"zip", L"rar", L"7z", L"tar", L"gz", L"tgz", L"bz2", L"xz", L"zst", L"lz4",
-    L"cab", L"iso", L"img", L"dmg", L"wim", L"esd",
-    L"jar", L"war", L"ear", L"apk", L"ipa", L"crx", L"xpi", L"deb"
-};
-
-constexpr std::wstring_view kCodeMacroAliases[] = {L"code:", L"代码:"};
-constexpr std::wstring_view kCodeMacroExtensions[] = {
-    L"cpp", L"c", L"h", L"hpp", L"hxx", L"cc", L"cxx", L"inl", L"cs",
-    L"rs", L"go", L"zig", L"v", L"nim", L"odin", L"d",
-    L"java", L"kt", L"kts", L"scala", L"groovy", L"dart", L"swift", L"m", L"mm",
-    L"ts", L"tsx", L"mts", L"cts", L"js", L"jsx", L"mjs", L"cjs",
-    L"vue", L"svelte", L"astro", L"html", L"htm", L"css", L"scss", L"sass", L"less",
-    L"py", L"pyw", L"pyi", L"rb", L"php", L"pl", L"pm", L"lua",
-    L"sh", L"bash", L"zsh", L"ps1", L"psm1", L"psd1", L"bat", L"cmd", L"vbs", L"ahk", L"au3",
-    L"sql", L"prc", L"fnc", L"trg", L"pks", L"pkb", L"pls", L"ch", L"pld", L"abap",
-    L"asm", L"s", L"glsl", L"hlsl", L"wgsl",
-    L"json", L"jsonc", L"json5", L"yaml", L"yml", L"toml", L"xml", L"xaml",
-    L"ini", L"cfg", L"conf", L"proto", L"graphql", L"gql", L"cmake", L"gradle"
-};
-
-constexpr CategoryMacroSpec kCategoryMacros[] = {
-    {L"doc", kDocMacroAliases, std::size(kDocMacroAliases), kDocMacroExtensions, std::size(kDocMacroExtensions)},
-    {L"image", kPicMacroAliases, std::size(kPicMacroAliases), kPicMacroExtensions, std::size(kPicMacroExtensions)},
-    {L"video", kVideoMacroAliases, std::size(kVideoMacroAliases), kVideoMacroExtensions, std::size(kVideoMacroExtensions)},
-    {L"audio", kAudioMacroAliases, std::size(kAudioMacroAliases), kAudioMacroExtensions, std::size(kAudioMacroExtensions)},
-    {L"archive", kArchiveMacroAliases, std::size(kArchiveMacroAliases), kArchiveMacroExtensions, std::size(kArchiveMacroExtensions)},
-    {L"code", kCodeMacroAliases, std::size(kCodeMacroAliases), kCodeMacroExtensions, std::size(kCodeMacroExtensions)},
-};
-
-bool startsWithAsciiOrExactNoCase(std::wstring_view str, std::wstring_view prefix) noexcept {
-    if (str.size() < prefix.size()) return false;
-    for (size_t i = 0; i < prefix.size(); ++i) {
-        if (fastTowLower(str[i]) != fastTowLower(prefix[i])) return false;
-    }
-    return true;
-}
-
-// 将非引号词元中已知过滤前缀后的全角冒号 `：`（U+FF1A）归一化为半角 `:`，
-// 确保中文输入法下直接键入 `文档内容：update OWOR`、`内容：合同`、`doc：方案` 均无缝生效。
 void normalizeFullwidthOperatorColon(std::wstring& token) {
-    const size_t fwPos = token.find(L'\xFF1A');
-    if (fwPos == std::wstring::npos || fwPos == 0 || fwPos > 16) return;
-    const size_t asciiPos = token.find(L':');
-    if (asciiPos != std::wstring::npos && asciiPos < fwPos) return;
-
-    std::wstring probe = token.substr(0, fwPos);
-    probe.push_back(L':');
-    std::wstring_view pv(probe);
-    if (!pv.empty() && pv.front() == L'!') pv.remove_prefix(1);
-
-    static constexpr std::wstring_view kKnownPrefixes[] = {
-        L"content:", L"内容:", L"文档内容:", L"c:",
-        L"file:", L"folder:", L"dir:", L"文件夹:",
-        L"ext:", L"path:", L"parent:", L"p:",
-        L"regex:", L"r:", L"exact:", L"case:", L"cs:",
-        L"pinyin:", L"py:", L"nopy:", L"size:",
-        L"dm:", L"datemodified:", L"date:", L"modified:",
-        L"sort:", L"orderby:",
-        L"doc:", L"docs:", L"document:", L"文档:",
-        L"pic:", L"img:", L"image:", L"图片:",
-        L"video:", L"vid:", L"视频:",
-        L"audio:", L"音频:",
-        L"archive:", L"zip:", L"压缩包:",
-        L"code:", L"代码:"
-    };
-    for (std::wstring_view known : kKnownPrefixes) {
-        if (pv.size() == known.size() && startsWithAsciiOrExactNoCase(pv, known)) {
-            token[fwPos] = L':';
-            return;
-        }
+    if (token.empty()) return;
+    const ptrdiff_t fwPos = fka_se_find_fw_colon_u16(
+        reinterpret_cast<const uint16_t*>(token.data()), token.size());
+    if (fwPos >= 0 && static_cast<size_t>(fwPos) < token.size()) {
+        token[static_cast<size_t>(fwPos)] = L':';
     }
 }
 
-const CategoryMacroSpec* matchCategoryMacroToken(std::wstring_view token, size_t& outPrefixLen) noexcept {
-    for (const auto& spec : kCategoryMacros) {
-        for (size_t i = 0; i < spec.aliasCount; ++i) {
-            const std::wstring_view alias = spec.aliases[i];
-            if (startsWithAsciiOrExactNoCase(token, alias)) {
-                outPrefixLen = alias.size();
-                return &spec;
-            }
-        }
+int32_t matchCategoryMacroToken(std::wstring_view token, size_t& outPrefixLen) noexcept {
+    if (token.empty()) {
+        outPrefixLen = 0;
+        return -1;
     }
-    return nullptr;
+    return fka_se_match_category_macro_u16(
+        reinterpret_cast<const uint16_t*>(token.data()),
+        token.size(),
+        &outPrefixLen);
 }
 
 void stripOuterQuotes(std::wstring& value) {
@@ -604,11 +424,21 @@ SearchClause parseSingleToken(const RawQueryToken& rawTok, const SearchParseOpti
             start = end + 1;
         }
         return clause;
-    } else if (size_t macroPrefixLen = 0; const CategoryMacroSpec* macroSpec = matchCategoryMacroToken(token, macroPrefixLen)) {
+    } else if (size_t macroPrefixLen = 0; matchCategoryMacroToken(token, macroPrefixLen) >= 0) {
+        const int32_t macroId = matchCategoryMacroToken(token, macroPrefixLen);
         clause.filterType = SearchFilterType::Extension;
-        clause.extList.reserve(macroSpec->extensionCount);
-        for (size_t mi = 0; mi < macroSpec->extensionCount; ++mi) {
-            clause.extList.emplace_back(macroSpec->extensions[mi]);
+        size_t extLen = 0;
+        const char* extBuf = fka_se_macro_extensions_nul(macroId, &extLen);
+        if (extBuf && extLen > 0) {
+            size_t start = 0;
+            for (size_t ei = 0; ei <= extLen; ++ei) {
+                if (ei == extLen || extBuf[ei] == '\0') {
+                    if (ei > start) {
+                        clause.extList.emplace_back(extBuf + start, extBuf + ei);
+                    }
+                    start = ei + 1;
+                }
+            }
         }
         return clause;
     } else if (startsWithNoCase(token, L"path:")) {
@@ -719,106 +549,18 @@ SearchClause parseSingleToken(const RawQueryToken& rawTok, const SearchParseOpti
         clause.filterType = SearchFilterType::Size;
         std::wstring s = token.substr(5);
         stripOuterQuotes(s);
-        const auto parseSizeValue = [](const std::wstring& expr) -> uint64_t {
-            std::wstring clean = SearchExpression::normalize(expr);
-            if (clean == L"empty" || clean == L"0") return 0ULL;
-            if (clean == L"tiny") return 10ULL * 1024ULL;
-            if (clean == L"small") return 100ULL * 1024ULL;
-            if (clean == L"medium") return 1024ULL * 1024ULL;
-            if (clean == L"large") return 16ULL * 1024ULL * 1024ULL;
-            if (clean == L"huge" || clean == L"gigantic") return 128ULL * 1024ULL * 1024ULL;
-            double num = 0.0;
-            size_t idx = 0;
-            try {
-                num = std::stod(clean, &idx);
-            } catch (...) {
-                num = 0.0;
-            }
-            std::wstring unit = SearchExpression::normalize(clean.substr(idx));
-            uint64_t multiplier = 1ULL;
-            if (unit == L"kb" || unit == L"k") {
-                multiplier = 1024ULL;
-            } else if (unit == L"mb" || unit == L"m") {
-                multiplier = 1024ULL * 1024ULL;
-            } else if (unit == L"gb" || unit == L"g") {
-                multiplier = 1024ULL * 1024ULL * 1024ULL;
-            } else if (unit == L"tb" || unit == L"t") {
-                multiplier = 1024ULL * 1024ULL * 1024ULL * 1024ULL;
-            }
-            return static_cast<uint64_t>(num * static_cast<double>(multiplier));
-        };
-
-        const size_t rangeDots = s.find(L"..");
-        const size_t rangeDash = (rangeDots == std::wstring::npos && s.size() > 2 && s[0] != L'-')
-            ? s.find(L'-', 1)
-            : std::wstring::npos;
-        if (rangeDots != std::wstring::npos || rangeDash != std::wstring::npos) {
-            const size_t splitPos = (rangeDots != std::wstring::npos) ? rangeDots : rangeDash;
-            const size_t sepLen = (rangeDots != std::wstring::npos) ? 2 : 1;
-            clause.sizeOp = SearchClause::SizeOp::Range;
-            clause.sizeBytes = parseSizeValue(s.substr(0, splitPos));
-            clause.sizeMaxBytes = parseSizeValue(s.substr(splitPos + sepLen));
-            if (clause.sizeMaxBytes < clause.sizeBytes) {
-                std::swap(clause.sizeBytes, clause.sizeMaxBytes);
-            }
-            return clause;
+        const FkaSeParsedSizeClause sz = fka_se_parse_size_clause_u16(
+            reinterpret_cast<const uint16_t*>(s.data()), s.size());
+        switch (sz.op) {
+            case 1: clause.sizeOp = SearchClause::SizeOp::Greater; break;
+            case 2: clause.sizeOp = SearchClause::SizeOp::GreaterEqual; break;
+            case 3: clause.sizeOp = SearchClause::SizeOp::Less; break;
+            case 4: clause.sizeOp = SearchClause::SizeOp::LessEqual; break;
+            case 5: clause.sizeOp = SearchClause::SizeOp::Range; break;
+            default: clause.sizeOp = SearchClause::SizeOp::Equal; break;
         }
-
-        if (s.starts_with(L">=")) {
-            clause.sizeOp = SearchClause::SizeOp::GreaterEqual;
-            s = s.substr(2);
-        } else if (s.starts_with(L"<=")) {
-            clause.sizeOp = SearchClause::SizeOp::LessEqual;
-            s = s.substr(2);
-        } else if (s.starts_with(L">")) {
-            clause.sizeOp = SearchClause::SizeOp::Greater;
-            s = s.substr(1);
-        } else if (s.starts_with(L"<")) {
-            clause.sizeOp = SearchClause::SizeOp::Less;
-            s = s.substr(1);
-        } else if (s.starts_with(L"=")) {
-            clause.sizeOp = SearchClause::SizeOp::Equal;
-            s = s.substr(1);
-        } else {
-            const std::wstring cleanPreset = SearchExpression::normalize(s);
-            if (cleanPreset == L"empty") {
-                clause.sizeOp = SearchClause::SizeOp::Equal;
-                clause.sizeBytes = 0ULL;
-                return clause;
-            }
-            if (cleanPreset == L"tiny") {
-                clause.sizeOp = SearchClause::SizeOp::Range;
-                clause.sizeBytes = 1ULL;
-                clause.sizeMaxBytes = 10ULL * 1024ULL;
-                return clause;
-            }
-            if (cleanPreset == L"small") {
-                clause.sizeOp = SearchClause::SizeOp::Range;
-                clause.sizeBytes = 10ULL * 1024ULL;
-                clause.sizeMaxBytes = 100ULL * 1024ULL;
-                return clause;
-            }
-            if (cleanPreset == L"medium") {
-                clause.sizeOp = SearchClause::SizeOp::Range;
-                clause.sizeBytes = 100ULL * 1024ULL;
-                clause.sizeMaxBytes = 16ULL * 1024ULL * 1024ULL;
-                return clause;
-            }
-            if (cleanPreset == L"large") {
-                clause.sizeOp = SearchClause::SizeOp::Range;
-                clause.sizeBytes = 16ULL * 1024ULL * 1024ULL;
-                clause.sizeMaxBytes = 128ULL * 1024ULL * 1024ULL;
-                return clause;
-            }
-            if (cleanPreset == L"huge" || cleanPreset == L"gigantic") {
-                clause.sizeOp = SearchClause::SizeOp::GreaterEqual;
-                clause.sizeBytes = 128ULL * 1024ULL * 1024ULL;
-                return clause;
-            }
-            clause.sizeOp = SearchClause::SizeOp::Equal;
-        }
-
-        clause.sizeBytes = parseSizeValue(s);
+        clause.sizeBytes = sz.min_bytes;
+        clause.sizeMaxBytes = sz.max_bytes;
         return clause;
     }
 
@@ -1415,121 +1157,27 @@ SearchExpression SearchExpression::parse(const std::wstring& query, const Search
     expr.m_caseSensitive = options.caseSensitive;
 
     std::vector<RawQueryToken> rawTokens;
-    size_t i = 0;
-    while (i < workingQuery.size()) {
-        while (i < workingQuery.size() && iswspace(workingQuery[i])) ++i;
-        if (i >= workingQuery.size()) break;
-
-        if (workingQuery[i] == L'"') {
-            size_t start = ++i;
-            while (i < workingQuery.size() && workingQuery[i] != L'"') ++i;
-            std::wstring quoted = workingQuery.substr(start, i - start);
-            if (i < workingQuery.size()) ++i;
-            // If immediately followed by non-space characters (unlikely, e.g. "foo"bar), append them as unquoted
-            if (i < workingQuery.size() && !iswspace(workingQuery[i])) {
-                size_t tailStart = i;
-                bool inQuotes = false;
-                while (i < workingQuery.size() && (inQuotes || !iswspace(workingQuery[i]))) {
-                    if (workingQuery[i] == L'"') inQuotes = !inQuotes;
-                    ++i;
+    if (!workingQuery.empty()) {
+        uint16_t* textBuf = nullptr;
+        size_t textLen = 0;
+        FkaSeTokenSpan* spans = nullptr;
+        size_t spanCount = 0;
+        if (fka_se_tokenize_query_u16(
+                reinterpret_cast<const uint16_t*>(workingQuery.data()),
+                workingQuery.size(),
+                &textBuf, &textLen, &spans, &spanCount) != 0 && spans && spanCount > 0) {
+            rawTokens.reserve(spanCount);
+            for (size_t si = 0; si < spanCount; ++si) {
+                const auto& sp = spans[si];
+                std::wstring tokText;
+                if (textBuf && sp.len > 0 && static_cast<size_t>(sp.offset) + sp.len <= textLen) {
+                    tokText.assign(reinterpret_cast<const wchar_t*>(textBuf + sp.offset), sp.len);
                 }
-                quoted += workingQuery.substr(tailStart, i - tailStart);
-                rawTokens.push_back(RawQueryToken{std::move(quoted), false});
-            } else {
-                rawTokens.push_back(RawQueryToken{std::move(quoted), true});
-            }
-        } else {
-            size_t start = i;
-            bool inQuotes = false;
-            while (i < workingQuery.size() && (inQuotes || !iswspace(workingQuery[i]))) {
-                if (workingQuery[i] == L'"') {
-                    inQuotes = !inQuotes;
-                }
-                ++i;
-            }
-            rawTokens.push_back(RawQueryToken{workingQuery.substr(start, i - start), false});
-        }
-    }
-
-    // 展开非引号、非 ext:/regex: 词元中的紧凑管道符 '|' (如 "苏州|无锡" 或 "folder:A|B")
-    {
-        auto isInternalPipePrefix = [](const std::wstring& s) noexcept {
-            std::wstring_view sv(s);
-            if (!sv.empty() && sv.front() == L'!') sv.remove_prefix(1);
-            auto startsWithI = [](std::wstring_view text, std::wstring_view prefix) noexcept {
-                if (text.size() < prefix.size()) return false;
-                for (size_t k = 0; k < prefix.size(); ++k) {
-                    if (std::towlower(text[k]) != prefix[k]) return false;
-                }
-                return true;
-            };
-            return startsWithI(sv, L"ext:") || startsWithI(sv, L"regex:") || startsWithI(sv, L"r:");
-        };
-
-        std::vector<RawQueryToken> expandedTokens;
-        expandedTokens.reserve(rawTokens.size());
-        for (auto& tok : rawTokens) {
-            const bool isWildcardList =
-                tok.text.starts_with(L"*.") &&
-                (tok.text.find(L';') != std::wstring::npos || tok.text.find(L',') != std::wstring::npos);
-            if (tok.quotedLiteral || tok.text == L"|" ||
-                (tok.text.find(L'|') == std::wstring::npos && !isWildcardList) ||
-                isInternalPipePrefix(tok.text)) {
-                expandedTokens.push_back(std::move(tok));
-                continue;
-            }
-            size_t segStart = 0;
-            bool inQuotes = false;
-            for (size_t pos = 0; pos < tok.text.size(); ++pos) {
-                const wchar_t ch = tok.text[pos];
-                if (ch == L'"') {
-                    inQuotes = !inQuotes;
-                } else if (!inQuotes && (ch == L'|' || (isWildcardList && (ch == L';' || ch == L',')))) {
-                    if (pos > segStart) {
-                        expandedTokens.push_back(RawQueryToken{tok.text.substr(segStart, pos - segStart), false});
-                    }
-                    expandedTokens.push_back(RawQueryToken{L"|", false});
-                    segStart = pos + 1;
-                }
-            }
-            if (segStart < tok.text.size()) {
-                expandedTokens.push_back(RawQueryToken{tok.text.substr(segStart), false});
+                rawTokens.push_back(RawQueryToken{std::move(tokText), sp.quoted != 0});
             }
         }
-        rawTokens = std::move(expandedTokens);
-    }
-
-    // 展开紧贴分类语义宏的关键词（如 `doc:合同`、`文档：合同`、`code:update` -> `doc:` + `合同`），
-    // 同时保持独立分类宏 `doc: 合同` 与 `!doc:` 取反语义完全一致。
-    {
-        std::vector<RawQueryToken> splitMacroTokens;
-        splitMacroTokens.reserve(rawTokens.size());
-        for (auto& tok : rawTokens) {
-            if (!tok.quotedLiteral && !tok.text.empty()) {
-                std::wstring normalized = tok.text;
-                normalizeFullwidthOperatorColon(normalized);
-                const bool hasNeg = normalized.front() == L'!';
-                const std::wstring_view body = hasNeg ? std::wstring_view(normalized).substr(1) : std::wstring_view(normalized);
-                size_t macroLen = 0;
-                if (matchCategoryMacroToken(body, macroLen) != nullptr && macroLen < body.size()) {
-                    std::wstring macroPart;
-                    if (hasNeg) macroPart.push_back(L'!');
-                    macroPart.append(body.substr(0, macroLen));
-                    std::wstring remainder(body.substr(macroLen));
-                    splitMacroTokens.push_back(RawQueryToken{std::move(macroPart), false});
-                    if (!remainder.empty()) {
-                        const bool remQuoted = remainder.size() >= 2 && remainder.front() == L'"' && remainder.back() == L'"';
-                        if (remQuoted) {
-                            stripOuterQuotes(remainder);
-                        }
-                        splitMacroTokens.push_back(RawQueryToken{std::move(remainder), remQuoted});
-                    }
-                    continue;
-                }
-            }
-            splitMacroTokens.push_back(std::move(tok));
-        }
-        rawTokens = std::move(splitMacroTokens);
+        if (spans) fka_se_free_tokens(spans, spanCount);
+        if (textBuf) fka_free_u16(textBuf, textLen);
     }
 
     bool nextIsOr = false;

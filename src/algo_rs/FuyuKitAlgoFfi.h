@@ -335,6 +335,51 @@ FkaBookmarkScoreHit* fka_bm_score_entries(
     size_t limit, int32_t min_score,
     size_t* out_hit_count);
 
+// ── SearchExpression (cold-path parser) ──────────────────────────────────────
+typedef struct FkaSeTokenSpan {
+    uint32_t offset;
+    uint32_t len;
+    uint8_t quoted;
+    uint8_t _pad[3];
+} FkaSeTokenSpan;
+
+typedef struct FkaSeDateSpan {
+    uint16_t start_year;
+    uint16_t start_month;
+    uint16_t start_day;
+    uint16_t end_year;
+    uint16_t end_month;
+    uint16_t end_day;
+} FkaSeDateSpan;
+
+typedef struct FkaSeParsedDateModifier {
+    int32_t kind;
+    int32_t op;
+    FkaSeDateSpan span1;
+    FkaSeDateSpan span2;
+} FkaSeParsedDateModifier;
+
+typedef struct FkaSeParsedSizeClause {
+    int32_t op;
+    uint64_t min_bytes;
+    uint64_t max_bytes;
+} FkaSeParsedSizeClause;
+
+// Returns index of U+FF1A to fold to ':', or -1.
+ptrdiff_t fka_se_find_fw_colon_u16(const uint16_t* token, size_t len);
+// Returns macro ID (0..5) or -1.
+int32_t fka_se_match_category_macro_u16(const uint16_t* token, size_t len, size_t* out_prefix_len);
+// Returns static NUL-separated lowercase ASCII extension list (never freed), or NULL.
+const char* fka_se_macro_extensions_nul(int32_t macro_id, size_t* out_len);
+void fka_se_free_tokens(FkaSeTokenSpan* ptr, size_t len);
+int32_t fka_se_tokenize_query_u16(
+    const uint16_t* query, size_t len,
+    uint16_t** out_text_buf, size_t* out_text_len,
+    FkaSeTokenSpan** out_tokens, size_t* out_token_count);
+int32_t fka_se_days_in_month(int32_t year, int32_t month);
+FkaSeParsedDateModifier fka_se_parse_date_modifier_u16(const uint16_t* spec, size_t len);
+FkaSeParsedSizeClause fka_se_parse_size_clause_u16(const uint16_t* spec, size_t len);
+
 #ifdef __cplusplus
 }
 #endif

@@ -9,6 +9,7 @@ pub mod ocr_layout;
 pub mod ocr_table;
 pub mod pinyin;
 pub mod pinyin_data;
+pub mod search_expr;
 pub mod search_text;
 pub mod text_expander;
 
