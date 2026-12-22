@@ -448,7 +448,7 @@ void NativeUiHost::executeSearchQueryAsync(
 }
 
 void NativeUiHost::refreshSearchHistoryAsync() {
-    json req = {{"id", 0}, {"method", "search.getHistory"}, {"params", json::object()}};
+    json req = {{"id", 0}, {"method", "search.getSearchHistory"}, {"params", json::object()}};
     tools3000::core::MessageBridge::instance().handleMessageAsync(
         req.dump(),
         [this](const std::string& respRaw) {
@@ -797,7 +797,7 @@ void NativeUiHost::handleSearchAction(const std::string& type, const std::string
     } else if (type == "openItem") {
         json req = {
             {"id", 0},
-            {"method", "search.open"},
+            {"method", "search.openFile"},
             {"params", {{"path", obj.value("path", "")}, {"resultType", obj.value("resultType", "")}}},
         };
         bridge.handleMessageAsync(req.dump(), [](const std::string&) {});
@@ -805,13 +805,22 @@ void NativeUiHost::handleSearchAction(const std::string& type, const std::string
         json req = {{"id", 0}, {"method", "search.openFolder"}, {"params", {{"path", obj.value("path", "")}}}};
         bridge.handleMessageAsync(req.dump(), [](const std::string&) {});
     } else if (type == "openAsAdmin") {
-        json req = {{"id", 0}, {"method", "search.openAsAdmin"}, {"params", {{"path", obj.value("path", "")}}}};
+        json req = {
+            {"id", 0},
+            {"method", "search.openFileAsAdmin"},
+            {"params", {{"path", obj.value("path", "")}, {"resultType", obj.value("resultType", "")}}},
+        };
         bridge.handleMessageAsync(req.dump(), [](const std::string&) {});
     } else if (type == "copyPath") {
         const std::string path = obj.value("path", "");
-        json req = {{"id", 0}, {"method", "search.copyPath"}, {"params", {{"path", path}}}};
-        bridge.handleMessageAsync(req.dump(), [this](const std::string&) {
-            if (m_api.searchShowToast) m_api.searchShowToast("Copied");
+        json req = {{"id", 0}, {"method", "system.copyText"}, {"params", {{"text", path}}}};
+        bridge.handleMessageAsync(req.dump(), [this](const std::string& respRaw) {
+            if (!m_initialized.load(std::memory_order_acquire) || !m_api.searchShowToast) return;
+            const json parsed = json::parse(respRaw, nullptr, false);
+            const json& result = (parsed.is_object() && parsed.contains("result")) ? parsed["result"] : parsed;
+            if (result.is_object() && result.value("success", false)) {
+                m_api.searchShowToast("Copied");
+            }
         });
     } else if (type == "copyFile") {
         json req = {{"id", 0}, {"method", "search.copyFile"}, {"params", {{"path", obj.value("path", "")}}}};
@@ -819,35 +828,26 @@ void NativeUiHost::handleSearchAction(const std::string& type, const std::string
             if (m_api.searchShowToast) m_api.searchShowToast("Copied");
         });
     } else if (type == "copyText") {
-        const std::wstring wtext = tools3000::core::WinUtils::utf8ToWstring(obj.value("text", ""));
-        if (!wtext.empty() && OpenClipboard(nullptr)) {
-            EmptyClipboard();
-            const size_t bytes = (wtext.size() + 1) * sizeof(wchar_t);
-            if (HGLOBAL hMem = GlobalAlloc(GMEM_MOVEABLE, bytes)) {
-                if (void* ptr = GlobalLock(hMem)) {
-                    memcpy(ptr, wtext.c_str(), bytes);
-                    GlobalUnlock(hMem);
-                    if (!SetClipboardData(CF_UNICODETEXT, hMem)) GlobalFree(hMem);
-                } else {
-                    GlobalFree(hMem);
-                }
-            }
-            CloseClipboard();
+        if (tools3000::core::WinUtils::copyToClipboard(obj.value("text", ""))) {
             if (m_api.searchShowToast) m_api.searchShowToast("Copied");
         }
     } else if (type == "quickLook") {
-        json req = {{"id", 0}, {"method", "quicklook.preview"}, {"params", {{"path", obj.value("path", "")}}}};
+        json req = {{"id", 0}, {"method", "search.quickLook"}, {"params", {{"path", obj.value("path", "")}}}};
         bridge.handleMessageAsync(req.dump(), [](const std::string&) {});
     } else if (type == "deleteItem") {
         json req = {{"id", 0}, {"method", "search.deleteFile"}, {"params", {{"path", obj.value("path", "")}}}};
-        bridge.handleMessageAsync(req.dump(), [this](const std::string&) {
-            executeSearchQueryAsync(m_currentQuery, m_currentCategory, m_currentFolderScope);
+        bridge.handleMessageAsync(req.dump(), [this](const std::string& respRaw) {
+            const json parsed = json::parse(respRaw, nullptr, false);
+            const json& result = (parsed.is_object() && parsed.contains("result")) ? parsed["result"] : parsed;
+            if (result.is_object() && result.value("success", false)) {
+                executeSearchQueryAsync(m_currentQuery, m_currentCategory, m_currentFolderScope);
+            }
         });
     } else if (type == "rebuildIndex") {
         json req = {{"id", 0}, {"method", "search.rebuildIndex"}, {"params", json::object()}};
         bridge.handleMessageAsync(req.dump(), [](const std::string&) {});
     } else if (type == "clearHistory") {
-        json req = {{"id", 0}, {"method", "search.clearHistory"}, {"params", json::object()}};
+        json req = {{"id", 0}, {"method", "search.clearSearchHistory"}, {"params", json::object()}};
         bridge.handleMessageAsync(req.dump(), [this](const std::string&) {
             refreshSearchHistoryAsync();
         });
