@@ -1,37 +1,9 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// core/pinyin.rs — 零依赖轻量中文拼音首字母与多词模糊子序列搜索引擎
-//                  基于 GB2312 一级字库严格拼音序区间 + 高频多音字/二级字精确表
+// core/pinyin.rs — 轻量中文拼音首字母与多词模糊子序列搜索引擎
+//                  复用统一零依赖 Rust 内核 fuyukit_algo_rs::pinyin 单一事实源
+//                  + 高频多音字/二级字双读音覆写表
 //                  支持 "wx" -> "微信"、"sz" -> "设置"、"vsc" -> "Visual Studio Code"
 // ─────────────────────────────────────────────────────────────────────────────
-
-use windows::Win32::Globalization::WideCharToMultiByte;
-
-/// GB2312 一级汉字（3755 常用简体汉字）23 组拼音首字母严格起始编码表
-const GB2312_INITIAL_BOUNDS: &[(u16, char)] = &[
-    (0xB0A1, 'a'),
-    (0xB0C5, 'b'),
-    (0xB2C1, 'c'),
-    (0xB4EE, 'd'),
-    (0xB6EA, 'e'),
-    (0xB7A2, 'f'),
-    (0xB8C1, 'g'),
-    (0xB9FE, 'h'),
-    (0xBBF7, 'j'),
-    (0xBFA6, 'k'),
-    (0xC0AC, 'l'),
-    (0xC2E8, 'm'),
-    (0xC4C3, 'n'),
-    (0xC5B6, 'o'),
-    (0xC5BE, 'p'),
-    (0xC6DA, 'q'),
-    (0xC8BB, 'r'),
-    (0xC8F6, 's'),
-    (0xCBFA, 't'),
-    (0xCDDA, 'w'),
-    (0xCEF4, 'x'),
-    (0xD1B9, 'y'),
-    (0xD4D1, 'z'),
-];
 
 /// 高频桌面软件标题汉字、多音字与 GB2312 二级常见字精确映射表（支持双读音首字母）
 const SPECIAL_HANZI_INITIALS: &[(char, &'static str)] = &[
@@ -221,45 +193,12 @@ pub fn hanzi_initials(ch: char) -> &'static str {
     if !('\u{4E00}'..='\u{9FFF}').contains(&ch) {
         return "";
     }
-    if let Some(gb_code) = char_to_gb2312_code(ch) {
-        if let Some(initial) = gb2312_code_to_initial(gb_code) {
-            return static_letter_str(initial);
+    if let Some(py) = fuyukit_algo_rs::pinyin::lookup_syllable_bytes(ch as u16) {
+        if let Some(&b0) = py.first() {
+            return static_letter_str(b0 as char);
         }
     }
     ""
-}
-
-fn char_to_gb2312_code(ch: char) -> Option<u16> {
-    let mut utf16 = [0u16; 2];
-    let slice = ch.encode_utf16(&mut utf16);
-    if slice.len() != 1 {
-        return None;
-    }
-    let mut out = [0u8; 4];
-    let written = unsafe {
-        WideCharToMultiByte(936, 0, slice, Some(&mut out), None, None)
-    };
-    if written == 2 {
-        let code = ((out[0] as u16) << 8) | (out[1] as u16);
-        Some(code)
-    } else {
-        None
-    }
-}
-
-fn gb2312_code_to_initial(code: u16) -> Option<char> {
-    if !(0xB0A1..=0xD7F9).contains(&code) {
-        return None;
-    }
-    let mut best = None;
-    for &(bound, letter) in GB2312_INITIAL_BOUNDS {
-        if code >= bound {
-            best = Some(letter);
-        } else {
-            break;
-        }
-    }
-    best
 }
 
 fn static_letter_str(c: char) -> &'static str {

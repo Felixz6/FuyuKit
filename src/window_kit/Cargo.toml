@@ -10,6 +10,7 @@ name = "FuyuKit_WindowKit"
 path = "src/main.rs"
 
 [dependencies]
+fuyukit_algo_rs = { path = "../algo_rs" }
 slint = { version = "1.19.1", default-features = false, features = [
     "std",
     "compat-1-2",

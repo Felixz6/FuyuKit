@@ -1223,9 +1223,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "fuyukit_algo_rs"
+version = "0.1.0"
+
+[[package]]
 name = "fuyukit_window_kit"
 version = "1.6.30"
 dependencies = [
+ "fuyukit_algo_rs",
  "raw-window-handle",
  "slint",
  "slint-build",

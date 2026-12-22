@@ -141,6 +141,85 @@ uint8_t* fka_ocr_reconstruct_table_packed(
     size_t* out_cols,
     size_t* out_len);
 
+// ── GestureRecognizer ────────────────────────────────────────────────────────
+typedef struct FkaTrackPoint {
+    int32_t x;
+    int32_t y;
+} FkaTrackPoint;
+
+typedef struct FkaDirectionSegment {
+    uint8_t dir;
+    uint8_t _pad[7];
+    double length;
+    double dx;
+    double dy;
+} FkaDirectionSegment;
+
+typedef struct FkaShapeSamplePoint {
+    double x;
+    double y;
+} FkaShapeSamplePoint;
+
+typedef struct FkaCompiledPrototype {
+    FkaShapeSamplePoint norm_poly[32];
+    FkaShapeSamplePoint norm_arc[32];
+    double template_straightness;
+    uint8_t has_poly;
+    uint8_t has_arc;
+    uint8_t _pad[6];
+} FkaCompiledPrototype;
+
+typedef struct FkaCompiledTemplateInfo {
+    size_t segment_count;
+    double template_abs_turn_deg;
+    FkaCompiledPrototype prototypes[4];
+    size_t prototype_count;
+} FkaCompiledTemplateInfo;
+
+typedef struct FkaShapeMatchDiag {
+    int32_t top1_index;
+    int32_t top1_percent;
+    int32_t top2_index;
+    int32_t top2_percent;
+    uint8_t rejected_by_ambiguity;
+    uint8_t _pad[3];
+} FkaShapeMatchDiag;
+
+double fka_ges_clamp_dpi(double dpi_scale);
+double fka_ges_scaled_min_seg_px(int32_t min_seg_dp, double dpi_scale);
+uint8_t fka_ges_angle_to_dir(double angle_rad, double angle_tol_deg, uint8_t active_diag_mask);
+int32_t fka_ges_is_advancing(
+    uint8_t dir, int32_t peak_x, int32_t peak_y, int32_t cur_x, int32_t cur_y,
+    double angle_tol_deg, uint8_t active_diag_mask);
+int32_t fka_ges_is_adjacent_45(uint8_t a, uint8_t b);
+void fka_ges_free_segments(FkaDirectionSegment* ptr, size_t count);
+FkaDirectionSegment* fka_ges_simplify_segments(
+    const FkaDirectionSegment* segs, size_t seg_count,
+    const FkaTrackPoint* pts, size_t pt_count,
+    double dpi_scale, double angle_tol_deg, uint8_t active_diag_mask,
+    size_t* out_count);
+char* fka_ges_refine_code(
+    const char* code, size_t code_len,
+    const FkaTrackPoint* pts, size_t pt_count,
+    int32_t min_seg_dist, double dpi_scale, uint8_t active_diag_mask,
+    size_t* out_len);
+int32_t fka_ges_is_scribble_canceled(
+    const uint8_t* dirs, size_t dir_count,
+    const FkaTrackPoint* pts, size_t pt_count,
+    double dpi_scale);
+int32_t fka_ges_compile_shape_template(
+    const char* bare_dir, size_t bare_len,
+    FkaCompiledTemplateInfo* out_info);
+int32_t fka_ges_compute_shape_similarity(
+    const FkaTrackPoint* pts, size_t pt_count,
+    const char* bare_dir, size_t bare_len);
+int32_t fka_ges_match_compiled_shapes(
+    const FkaTrackPoint* pts, size_t pt_count,
+    const FkaCompiledTemplateInfo* infos,
+    const char* const* bare_ptrs, const size_t* bare_lens, size_t count,
+    int32_t threshold_percent, int32_t min_seg_dist, double dpi_scale,
+    FkaShapeMatchDiag* out_diag);
+
 #ifdef __cplusplus
 }
 #endif

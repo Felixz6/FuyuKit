@@ -5,6 +5,12 @@ use std::ffi::c_char;
 use std::ptr;
 use std::slice;
 
+use crate::gesture::{
+    angle_rad_to_dir, clamp_dpi_scale, compile_single_shape_template,
+    compute_scaled_min_segment_px, compute_shape_similarity, is_adjacent_45, is_advancing,
+    is_scribble_canceled, match_compiled_shapes, refine_code_with_path,
+    simplify_segments_detailed, CompiledTemplateInfo, DirectionSegment, ShapeMatchDiag, TrackPoint,
+};
 use crate::ocr_table::{
     build_cf_html_clipboard_payload, escape_html, is_pure_separator_noise_token,
     reconstruct_from_tokens, sanitize_tsv_cell, CellToken,
@@ -728,4 +734,217 @@ pub unsafe extern "C" fn fka_ocr_reconstruct_table_packed(
         if !out_cols.is_null() { *out_cols = grid.col_count; }
     }
     leak_boxed_bytes(packed, out_len)
+}
+
+// ── GestureRecognizer ────────────────────────────────────────────────────────
+
+#[no_mangle]
+pub extern "C" fn fka_ges_clamp_dpi(dpi_scale: f64) -> f64 {
+    clamp_dpi_scale(dpi_scale)
+}
+
+#[no_mangle]
+pub extern "C" fn fka_ges_scaled_min_seg_px(min_seg_dp: i32, dpi_scale: f64) -> f64 {
+    compute_scaled_min_segment_px(min_seg_dp, dpi_scale)
+}
+
+#[no_mangle]
+pub extern "C" fn fka_ges_angle_to_dir(
+    angle_rad: f64,
+    angle_tol_deg: f64,
+    active_diag_mask: u8,
+) -> u8 {
+    angle_rad_to_dir(angle_rad, angle_tol_deg, active_diag_mask)
+}
+
+#[no_mangle]
+pub extern "C" fn fka_ges_is_advancing(
+    dir: u8,
+    peak_x: i32,
+    peak_y: i32,
+    cur_x: i32,
+    cur_y: i32,
+    angle_tol_deg: f64,
+    active_diag_mask: u8,
+) -> i32 {
+    if is_advancing(dir, peak_x, peak_y, cur_x, cur_y, angle_tol_deg, active_diag_mask) {
+        1
+    } else {
+        0
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn fka_ges_is_adjacent_45(a: u8, b: u8) -> i32 {
+    if is_adjacent_45(a, b) { 1 } else { 0 }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_ges_free_segments(ptr: *mut DirectionSegment, count: usize) {
+    if ptr.is_null() || count == 0 {
+        return;
+    }
+    unsafe {
+        let _ = Box::from_raw(slice::from_raw_parts_mut(ptr, count));
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_ges_simplify_segments(
+    segs_ptr: *const DirectionSegment,
+    seg_count: usize,
+    pts_ptr: *const TrackPoint,
+    pt_count: usize,
+    dpi_scale: f64,
+    angle_tol_deg: f64,
+    active_diag_mask: u8,
+    out_count: *mut usize,
+) -> *mut DirectionSegment {
+    if !out_count.is_null() {
+        unsafe { *out_count = 0 };
+    }
+    if segs_ptr.is_null() || seg_count == 0 || seg_count > 65_536 {
+        return ptr::null_mut();
+    }
+    let segs = unsafe { slice::from_raw_parts(segs_ptr, seg_count) }.to_vec();
+    let pts = if !pts_ptr.is_null() && pt_count > 0 && pt_count <= 65_536 {
+        Some(unsafe { slice::from_raw_parts(pts_ptr, pt_count) })
+    } else {
+        None
+    };
+    let out = simplify_segments_detailed(segs, pts, dpi_scale, angle_tol_deg, active_diag_mask);
+    let boxed = out.into_boxed_slice();
+    let len = boxed.len();
+    if !out_count.is_null() {
+        unsafe { *out_count = len };
+    }
+    if len == 0 {
+        ptr::null_mut()
+    } else {
+        Box::into_raw(boxed) as *mut DirectionSegment
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_ges_refine_code(
+    code_ptr: *const c_char,
+    code_len: usize,
+    pts_ptr: *const TrackPoint,
+    pt_count: usize,
+    min_seg_dist: i32,
+    dpi_scale: f64,
+    active_diag_mask: u8,
+    out_len: *mut usize,
+) -> *mut c_char {
+    let Some(bytes) = (unsafe { slice_bytes(code_ptr as *const u8, code_len) }) else {
+        if !out_len.is_null() { unsafe { *out_len = 0 }; }
+        return ptr::null_mut();
+    };
+    let code = core::str::from_utf8(bytes).unwrap_or("");
+    let pts = if !pts_ptr.is_null() && pt_count > 0 && pt_count <= 65_536 {
+        unsafe { slice::from_raw_parts(pts_ptr, pt_count) }
+    } else {
+        &[]
+    };
+    let refined = refine_code_with_path(code, pts, min_seg_dist, dpi_scale, active_diag_mask);
+    leak_boxed_bytes(refined.into_bytes(), out_len) as *mut c_char
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_ges_is_scribble_canceled(
+    dirs_ptr: *const u8,
+    dir_count: usize,
+    pts_ptr: *const TrackPoint,
+    pt_count: usize,
+    dpi_scale: f64,
+) -> i32 {
+    if pts_ptr.is_null() || pt_count == 0 || pt_count > 65_536 {
+        return 0;
+    }
+    let dirs = if !dirs_ptr.is_null() && dir_count > 0 && dir_count <= 65_536 {
+        unsafe { slice::from_raw_parts(dirs_ptr, dir_count) }
+    } else {
+        &[]
+    };
+    let pts = unsafe { slice::from_raw_parts(pts_ptr, pt_count) };
+    if is_scribble_canceled(dirs, pts, dpi_scale) { 1 } else { 0 }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_ges_compile_shape_template(
+    bare_ptr: *const c_char,
+    bare_len: usize,
+    out_info: *mut CompiledTemplateInfo,
+) -> i32 {
+    if out_info.is_null() {
+        return 0;
+    }
+    let Some(bytes) = (unsafe { slice_bytes(bare_ptr as *const u8, bare_len) }) else {
+        return 0;
+    };
+    let bare = core::str::from_utf8(bytes).unwrap_or("");
+    let info = compile_single_shape_template(bare);
+    unsafe { *out_info = info };
+    if info.segment_count > 0 && info.prototype_count > 0 { 1 } else { 0 }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_ges_compute_shape_similarity(
+    pts_ptr: *const TrackPoint,
+    pt_count: usize,
+    bare_ptr: *const c_char,
+    bare_len: usize,
+) -> i32 {
+    if pts_ptr.is_null() || pt_count < 2 || pt_count > 65_536 {
+        return 0;
+    }
+    let Some(bytes) = (unsafe { slice_bytes(bare_ptr as *const u8, bare_len) }) else {
+        return 0;
+    };
+    let bare = core::str::from_utf8(bytes).unwrap_or("");
+    let pts = unsafe { slice::from_raw_parts(pts_ptr, pt_count) };
+    compute_shape_similarity(pts, bare)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_ges_match_compiled_shapes(
+    pts_ptr: *const TrackPoint,
+    pt_count: usize,
+    infos_ptr: *const CompiledTemplateInfo,
+    bare_ptrs: *const *const c_char,
+    bare_lens: *const usize,
+    count: usize,
+    threshold_percent: i32,
+    min_seg_dist: i32,
+    dpi_scale: f64,
+    out_diag: *mut ShapeMatchDiag,
+) -> i32 {
+    if !out_diag.is_null() {
+        unsafe { *out_diag = ShapeMatchDiag::default() };
+    }
+    if pts_ptr.is_null()
+        || pt_count < 2
+        || pt_count > 65_536
+        || infos_ptr.is_null()
+        || bare_ptrs.is_null()
+        || bare_lens.is_null()
+        || count == 0
+        || count > 4096
+    {
+        return 0;
+    }
+    let pts = unsafe { slice::from_raw_parts(pts_ptr, pt_count) };
+    let infos = unsafe { slice::from_raw_parts(infos_ptr, count) };
+    let mut bare_strs: Vec<&str> = Vec::with_capacity(count);
+    for i in 0..count {
+        let bp = unsafe { *bare_ptrs.add(i) };
+        let bl = unsafe { *bare_lens.add(i) };
+        let bs = unsafe { slice_bytes(bp as *const u8, bl) }.unwrap_or(&[]);
+        bare_strs.push(core::str::from_utf8(bs).unwrap_or(""));
+    }
+    let (matched, diag) = match_compiled_shapes(pts, infos, &bare_strs, threshold_percent, min_seg_dist, dpi_scale);
+    if !out_diag.is_null() {
+        unsafe { *out_diag = diag };
+    }
+    if matched { 1 } else { 0 }
 }

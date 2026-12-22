@@ -3,6 +3,7 @@
 //!
 //! All algorithm modules forbid `unsafe`; only `ffi` crosses the C ABI boundary.
 
+pub mod gesture;
 pub mod ocr_table;
 pub mod pinyin;
 pub mod pinyin_data;
@@ -101,5 +102,25 @@ mod tests {
         let cf = ocr_table::build_cf_html_clipboard_payload("<b>hi</b>");
         assert!(cf.starts_with("Version:0.9\r\nStartHTML:"));
         assert!(cf.contains("<!--StartFragment--><b>hi</b><!--EndFragment-->"));
+    }
+
+    #[test]
+    fn gesture_simplify_refine_shape_and_scribble() {
+        let mut pts = Vec::new();
+        for i in 0..=10 { pts.push(gesture::TrackPoint { x: 0, y: i * 12 }); }
+        for i in 1..=10 { pts.push(gesture::TrackPoint { x: i * 12, y: 120 }); }
+        let sim = gesture::compute_shape_similarity(&pts, "D-R");
+        assert!(sim >= 85, "expected high similarity for D-R, got {}", sim);
+        let refined = gesture::refine_code_with_path("D", &pts, 14, 1.0, 0);
+        assert_eq!(refined, "D-R");
+        let segs = vec![
+            gesture::DirectionSegment { dir: gesture::DIR_DOWN, _pad: [0; 7], length: 1.0, dx: 0.0, dy: 0.0 },
+            gesture::DirectionSegment { dir: gesture::DIR_DOWN_RIGHT, _pad: [0; 7], length: 1.0, dx: 0.0, dy: 0.0 },
+        ];
+        let simp = gesture::simplify_segments_detailed(segs, None, 1.0, 22.5, 0);
+        assert_eq!(simp.len(), 2);
+        assert_eq!(simp[0].dir, gesture::DIR_DOWN);
+        assert_eq!(simp[1].dir, gesture::DIR_RIGHT);
+        assert!(!gesture::is_scribble_canceled(&[gesture::DIR_DOWN, gesture::DIR_RIGHT], &pts, 1.0));
     }
 }

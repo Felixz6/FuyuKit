@@ -994,9 +994,9 @@ if(BUILD_TESTING)
         SOURCES
             tests/unit/test_gesture_suite.cpp
         OBJECT_LIBS gesture_objects ui_objects
-        CMAKE_DEPS tools3000_clipboard_rs_target tools3000_kbd_remap_rs_target Plugin_Gesture
+        CMAKE_DEPS tools3000_clipboard_rs_target tools3000_kbd_remap_rs_target fuyukit_algo_rs_target Plugin_Gesture
         LINK_LIBS
-            "${RUST_CLIPBOARD_LIB}" "${RUST_KBD_REMAP_LIB}"
+            "${RUST_CLIPBOARD_LIB}" "${RUST_KBD_REMAP_LIB}" "${RUST_ALGO_LIB}"
             user32 shell32 gdi32 dwmapi dcomp windowscodecs d3d11 dxgi
             ole32 oleaut32 wbemuuid shcore advapi32 shlwapi d2d1 dwrite winmm
             windowsapp version ${TOOLS3000_RUST_STD_WIN_LIBS}
