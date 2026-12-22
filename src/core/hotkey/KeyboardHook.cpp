@@ -31,6 +31,18 @@ constexpr uint64_t kHookSlowCallbackWarnMs = 50;
 constexpr uint64_t kHookSlowCallbackLogThrottleMs = 2000;
 constexpr uint64_t kAutoReinstallCooldownMs = 5000;
 
+thread_local bool g_inTestInjectedKeyEvent = false;
+
+struct ScopedTestInjectFlag {
+    bool prev;
+    ScopedTestInjectFlag() noexcept : prev(g_inTestInjectedKeyEvent) {
+        g_inTestInjectedKeyEvent = true;
+    }
+    ~ScopedTestInjectFlag() noexcept {
+        g_inTestInjectedKeyEvent = prev;
+    }
+};
+
 uint8_t physicalBitForVk(DWORD vk) noexcept {
     switch (vk) {
         case VK_LCONTROL: return kPhysBitLCtrl;
@@ -461,9 +473,7 @@ bool KeyboardHook::isAnyCaptureOverlayVisible() const noexcept {
 }
 
 bool KeyboardHook::injectTestKeyEvent(DWORD vkCode, UINT scanCode, bool isKeyUp, DWORD flags) {
-    static const bool s_allowInjectedKeyboard =
-        (GetEnvironmentVariableW(L"TOOLS3000_ALLOW_INJECTED_KEYBOARD", nullptr, 0) > 0);
-    if (!s_allowInjectedKeyboard) {
+    if (GetEnvironmentVariableW(L"TOOLS3000_ALLOW_INJECTED_KEYBOARD", nullptr, 0) == 0) {
         return false;
     }
 
@@ -489,6 +499,7 @@ bool KeyboardHook::injectTestKeyEvent(DWORD vkCode, UINT scanCode, bool isKeyUp,
     kbd.dwExtraInfo = 0x54455354u;
 
     const WPARAM wParam = isKeyUp ? WM_KEYUP : WM_KEYDOWN;
+    ScopedTestInjectFlag injectGuard;
     lowLevelKeyboardProc(HC_ACTION, wParam, reinterpret_cast<LPARAM>(&kbd));
     return true;
 }
@@ -891,7 +902,7 @@ LRESULT CALLBACK KeyboardHook::lowLevelKeyboardProc(int nCode, WPARAM wParam, LP
         auto* data = reinterpret_cast<KBDLLHOOKSTRUCT*>(lParam);
         static const bool s_allowInjectedResidual =
             (GetEnvironmentVariableW(L"TOOLS3000_ALLOW_INJECTED_KEYBOARD", nullptr, 0) > 0);
-        if (data && (!(data->flags & LLKHF_INJECTED) || s_allowInjectedResidual)) {
+        if (data && (!(data->flags & LLKHF_INJECTED) || s_allowInjectedResidual || g_inTestInjectedKeyEvent)) {
             const uint64_t nowMs = GetTickCount64();
             bool consumed = false;
             {
@@ -935,7 +946,8 @@ LRESULT CALLBACK KeyboardHook::lowLevelKeyboardProc(int nCode, WPARAM wParam, LP
         auto* data = reinterpret_cast<KBDLLHOOKSTRUCT*>(lParam);
         static const bool s_allowInjectedCapture =
             (GetEnvironmentVariableW(L"TOOLS3000_ALLOW_INJECTED_KEYBOARD", nullptr, 0) > 0);
-        if (data && (!(data->flags & LLKHF_INJECTED) || s_allowInjectedCapture)) {
+        const bool allowInjectedCapture = s_allowInjectedCapture || g_inTestInjectedKeyEvent;
+        if (data && (!(data->flags & LLKHF_INJECTED) || allowInjectedCapture)) {
             const DWORD vk = data->vkCode;
             const bool isKeyDown = (wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN);
             const bool isKeyUp = (wParam == WM_KEYUP || wParam == WM_SYSKEYUP);
@@ -957,7 +969,7 @@ LRESULT CALLBACK KeyboardHook::lowLevelKeyboardProc(int nCode, WPARAM wParam, LP
                 }
             };
 
-            const uint8_t testMods = s_allowInjectedCapture
+            const uint8_t testMods = allowInjectedCapture
                 ? self.m_testModifierMask.load(std::memory_order_relaxed)
                 : 0;
             const bool hasCtrl  = ((GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0) || ((testMods & 0x01) != 0);
@@ -1074,8 +1086,9 @@ LRESULT CALLBACK KeyboardHook::lowLevelKeyboardProc(int nCode, WPARAM wParam, LP
 
             // 忽略外部模拟注入按键，仅在当前进程显式开启受控测试环境变量时放行，
             // 杜绝后台正式版进程被自动化 E2E 测试脚本误触发或抢占拦截。
-            static const bool s_allowInjectedKeyboard =
+            static const bool s_allowInjectedKeyboardEnv =
                 (GetEnvironmentVariableW(L"TOOLS3000_ALLOW_INJECTED_KEYBOARD", nullptr, 0) > 0);
+            const bool s_allowInjectedKeyboard = s_allowInjectedKeyboardEnv || g_inTestInjectedKeyEvent;
             if (data && (!(data->flags & LLKHF_INJECTED) || s_allowInjectedKeyboard)) {
                 // 统一维护欧洲键盘布局 AltGr 合成 Left-Ctrl (scanCode 0x21D / 0x02xx) 与物理修饰键位图状态机，
                 // 消除 Keycast 插件在主线程重复安装第二条 WH_KEYBOARD_LL 的系统钩子开销，并支撑粘贴队列按住 Alt 连敲 Q 无缝连射。

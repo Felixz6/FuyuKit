@@ -3725,7 +3725,7 @@ TEST(SlintClipboardUiDllFfiContractTest, LoadsAllExportsAndGuardsNullInputsWitho
 
     const auto exeDir = tools3000::core::WinUtils::getExeDirectory();
     std::error_code ec;
-    std::filesystem::path dllPath = exeDir / L"Tools3000_ClipboardUi.dll";
+    std::filesystem::path dllPath = exeDir / L"FuyuKit_ClipboardUi.dll";
     if (!std::filesystem::is_regular_file(dllPath, ec)) {
 #if defined(_M_ARM64)
         constexpr const wchar_t* kTriple = L"aarch64-pc-windows-msvc";
@@ -3734,7 +3734,7 @@ TEST(SlintClipboardUiDllFfiContractTest, LoadsAllExportsAndGuardsNullInputsWitho
 #endif
         std::filesystem::path cur = exeDir;
         for (int depth = 0; depth < 6; ++depth) {
-            const auto relCand = cur / L"src" / L"clipboard_ui" / L"target" / kTriple / L"release" / L"Tools3000_ClipboardUi.dll";
+            const auto relCand = cur / L"src" / L"clipboard_ui" / L"target" / kTriple / L"release" / L"FuyuKit_ClipboardUi.dll";
             if (std::filesystem::is_regular_file(relCand, ec)) {
                 dllPath = relCand;
                 break;
@@ -3744,7 +3744,7 @@ TEST(SlintClipboardUiDllFfiContractTest, LoadsAllExportsAndGuardsNullInputsWitho
         }
     }
     ASSERT_TRUE(std::filesystem::is_regular_file(dllPath, ec))
-        << "Tools3000_ClipboardUi.dll must be built and discoverable for FFI contract verification";
+        << "FuyuKit_ClipboardUi.dll must be built and discoverable for FFI contract verification";
 
     ClipboardUiDllApi api{};
     ASSERT_TRUE(api.load(dllPath.c_str()));
@@ -3794,7 +3794,7 @@ TEST(SlintClipboardUiLiveWindowContractTest, DispatchesSameThreadDragTriggerAndI
 
     const auto exeDir = tools3000::core::WinUtils::getExeDirectory();
     std::error_code ec;
-    std::filesystem::path dllPath = exeDir / L"Tools3000_ClipboardUi.dll";
+    std::filesystem::path dllPath = exeDir / L"FuyuKit_ClipboardUi.dll";
     if (!std::filesystem::is_regular_file(dllPath, ec)) {
 #if defined(_M_ARM64)
         constexpr const wchar_t* kTriple = L"aarch64-pc-windows-msvc";
@@ -3803,7 +3803,7 @@ TEST(SlintClipboardUiLiveWindowContractTest, DispatchesSameThreadDragTriggerAndI
 #endif
         std::filesystem::path cur = exeDir;
         for (int depth = 0; depth < 6; ++depth) {
-            const auto relCand = cur / L"src" / L"clipboard_ui" / L"target" / kTriple / L"release" / L"Tools3000_ClipboardUi.dll";
+            const auto relCand = cur / L"src" / L"clipboard_ui" / L"target" / kTriple / L"release" / L"FuyuKit_ClipboardUi.dll";
             if (std::filesystem::is_regular_file(relCand, ec)) {
                 dllPath = relCand;
                 break;

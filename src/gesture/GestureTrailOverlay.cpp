@@ -2887,7 +2887,8 @@ bool GestureTrailOverlay::render() {
         const float lastPtY = points.back().y;
         if (gestureShouldInterpolateCursorTip(m_fading.load(std::memory_order_relaxed), true,
                                               static_cast<float>(cursor.x), static_cast<float>(cursor.y),
-                                              lastPtX, lastPtY)) {
+                                              lastPtX, lastPtY,
+                                              1.0f, 256.0f * 256.0f)) {
             points.push_back({static_cast<float>(cursor.x), static_cast<float>(cursor.y), GetTickCount()});
         }
     }

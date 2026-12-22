@@ -1099,12 +1099,12 @@ TEST(UpdateCheckerTest, ZeroPiiGatewayPingAndDomainExpiryResilience) {
     const std::string validGatewayJson = R"({
         "gateway": "tools3000-api",
         "tag_name": "v1.5.9",
-        "html_url": "https://github.com/yuan278501381/Tools3000/releases/tag/v1.5.9",
+        "html_url": "https://github.com/Felixz6/FuyuKit/releases/tag/v1.5.9",
         "assets": [
             {
-                "name": "Tools3000-v1.5.9-Setup.exe",
+                "name": "FuyuKit-v1.5.9-Setup.exe",
                 "size": 16800000,
-                "browser_download_url": "https://github.com/yuan278501381/Tools3000/releases/download/v1.5.9/Tools3000-v1.5.9-Setup.exe"
+                "browser_download_url": "https://github.com/Felixz6/FuyuKit/releases/download/v1.5.9/FuyuKit-v1.5.9-Setup.exe"
             }
         ]
     })";
@@ -1210,7 +1210,7 @@ TEST(UpdateCheckerTest, DecoupledLowEntropyInsightsAndPreviewContracts) {
 
     EXPECT_EQ(UpdateChecker::buildGatewayModRequest(modSnap, false), "");
     const std::string modReq = UpdateChecker::buildGatewayModRequest(modSnap, true);
-    EXPECT_EQ(modReq, "/v1/mod?f=cap,sch,wm,wm_qs,wm_sz&ocr=winml_gpu&idx=500k_2m&c=2");
+    EXPECT_EQ(modReq, "/v1/mod?f=cap,sch,wm,wm_qs,wm_sz&ocr=winml_gpu&idx=500k_2m&c=3");
     EXPECT_EQ(modReq.find("s="), std::string::npos);
     EXPECT_EQ(modReq.find("ram="), std::string::npos);
     EXPECT_EQ(modReq.find("evil"), std::string::npos);
@@ -1278,7 +1278,7 @@ TEST(UpdateCheckerTest, DecoupledLowEntropyInsightsAndPreviewContracts) {
     EXPECT_TRUE(enabledPreview["slots"]["mod"].value("waitingSteadyState", false));
     EXPECT_NE(enabledPreview["slots"]["env"].value("url", "").find("https://api.tools3000.org/v1/env?"), std::string::npos);
     EXPECT_NE(enabledPreview["slots"]["mod"].value("url", "").find("https://api.tools3000.org/v1/mod?"), std::string::npos);
-    EXPECT_NE(enabledPreview["slots"]["mod"].value("url", "").find("&c=2"), std::string::npos);
+    EXPECT_NE(enabledPreview["slots"]["mod"].value("url", "").find("&c=3"), std::string::npos);
 
     // 4.5 窗口管理 8 大子模块门控继承实证：总开关关闭时即便历史配置为 true 也绝不误报；总开关开启后精确透出全部已启子模块
     cfg.set<bool>("/plugins/window_manager/enabled", false);
@@ -1330,19 +1330,19 @@ TEST(UpdateCheckerTest, FallbackRedirectScoopAndAssetNamingContracts) {
     // 1. GitHub /releases/latest 302 Location 解析（绝对路径、相对路径、尾部斜杠、查询参数与锚点）
     EXPECT_EQ(
         UpdateChecker::parseReleaseTagFromRedirectLocation(
-            "https://github.com/yuan278501381/Tools3000/releases/tag/v1.5.6"),
+            "https://github.com/Felixz6/FuyuKit/releases/tag/v1.5.6"),
         "1.5.6");
     EXPECT_EQ(
         UpdateChecker::parseReleaseTagFromRedirectLocation(
-            "/yuan278501381/Tools3000/releases/tag/v1.5.6"),
+            "/Felixz6/FuyuKit/releases/tag/v1.5.6"),
         "1.5.6");
     EXPECT_EQ(
         UpdateChecker::parseReleaseTagFromRedirectLocation(
-            "  HTTPS://GITHUB.COM/yuan278501381/tools3000/releases/tag/V2.0.1/?ref=latest#notes  "),
+            "  HTTPS://GITHUB.COM/felixz6/fuyukit/releases/tag/V2.0.1/?ref=latest#notes  "),
         "2.0.1");
     EXPECT_EQ(
         UpdateChecker::parseReleaseTagFromRedirectLocation(
-            "/yuan278501381/Tools3000/releases/tag/1.6.0/"),
+            "/Felixz6/FuyuKit/releases/tag/1.6.0/"),
         "1.6.0");
 
     // 1b. 非法跳转、跨域名/降级协议/他仓路径/非版本号 tag 均必须拒绝
@@ -1872,11 +1872,11 @@ TEST(TrayIconTest, ProductionClassStateMachineAndCallbacks) {
     EXPECT_TRUE(tray.isGesturePaused());
     EXPECT_TRUE(tray.tooltip().find(L"暂停") != std::wstring::npos ||
                 tray.tooltip().find(L"Paused") != std::wstring::npos);
-    EXPECT_TRUE(tray.tooltip().find(L"Tools3000") != std::wstring::npos);
+    EXPECT_TRUE(tray.tooltip().find(L"FuyuKit") != std::wstring::npos);
 
     tray.setGesturePaused(false);
     EXPECT_FALSE(tray.isGesturePaused());
-    EXPECT_TRUE(tray.tooltip().find(L"Tools3000") != std::wstring::npos);
+    EXPECT_TRUE(tray.tooltip().find(L"FuyuKit") != std::wstring::npos);
 
     // 2. 主题自适应图标刷新测试 (确保高频刷新安全不崩溃)
     EXPECT_NO_THROW(tray.refreshThemeIcon());
@@ -2857,7 +2857,7 @@ TEST(PluginDiscoveryTest, DiscoveryAndLifecycle) {
     auto& manager = tools3000::core::PluginManager::instance();
     EXPECT_TRUE(manager.loadPlugins(tools3000::core::WinUtils::wstringToUtf8(pluginDir.wstring())));
     const auto plugins = manager.getPluginStatuses();
-    EXPECT_EQ(plugins.size(), 5u);
+    EXPECT_EQ(plugins.size(), 7u);
     for (const auto& plugin : plugins) {
         EXPECT_TRUE(plugin.error.empty()) << "Plugin " << plugin.name << " (" << plugin.id << ") error: " << plugin.error;
         EXPECT_EQ(plugin.abiVersion, tools3000::core::CurrentPluginAbiVersion) << "Plugin: " << plugin.name;
@@ -5806,7 +5806,7 @@ TEST(PicasaViewerDefaultDisabledAndInstallerContractTest, DefaultDisabledInConfi
 
     EXPECT_NE(content.find("chinesesimplified.CompPicasaViewer="), std::string::npos);
     EXPECT_NE(content.find("english.CompPicasaViewer="), std::string::npos);
-    EXPECT_NE(content.find("Tools3000_Picasa_Viewer.exe"), std::string::npos);
+    EXPECT_NE(content.find("FuyuKit_Picasa_Viewer.exe"), std::string::npos);
     EXPECT_NE(content.find("--register-silent"), std::string::npos);
     EXPECT_NE(content.find("--unregister-silent"), std::string::npos);
     EXPECT_NE(content.find("IsPicasaViewerComponentSelected"), std::string::npos);
@@ -5967,9 +5967,9 @@ TEST(SessionIsolationTest, MultiSessionMutexWebViewSlotLeasesAndConcurrentAtomic
 
     // 1. 会话级互斥体命名契约：正常模式必须使用 Local\ 命名空间允许 Windows Server 多管理员并发登录
     const std::wstring normalMutex = SessionIsolation::buildSingleInstanceMutexName(false, 1234);
-    EXPECT_EQ(normalMutex, L"Local\\Tools3000_SingleInstance_Mutex");
+    EXPECT_EQ(normalMutex, L"Local\\FuyuKit_SingleInstance_Mutex");
     const std::wstring testMutex = SessionIsolation::buildSingleInstanceMutexName(true, 5678);
-    EXPECT_EQ(testMutex, L"Local\\Tools3000_LifecycleTest_5678");
+    EXPECT_EQ(testMutex, L"Local\\FuyuKit_LifecycleTest_5678");
 
     // 2. WebView2 主/副槽位内核租约：主槽位优先、并发自动降级副槽位、释放后低熵复用、主槽位清理过期未锁副槽位
     const auto tempRoot = std::filesystem::temp_directory_path() /
@@ -6066,13 +6066,13 @@ TEST(SessionIsolationTest, MultiSessionMutexWebViewSlotLeasesAndConcurrentAtomic
             std::ifstream mainIfs(repoRoot / L"src" / L"main.cpp", std::ios::binary);
             ASSERT_TRUE(mainIfs.is_open());
             const std::string mainSrc((std::istreambuf_iterator<char>(mainIfs)), std::istreambuf_iterator<char>());
-            EXPECT_NE(mainSrc.find("Local\\\\Tools3000_SingleInstance_Mutex"), std::string::npos);
+            EXPECT_NE(mainSrc.find("Local\\\\FuyuKit_SingleInstance_Mutex"), std::string::npos);
             EXPECT_NE(mainSrc.find("SessionIsolation::buildSingleInstanceMutexName"), std::string::npos);
 
             std::ifstream issIfs(repoRoot / relIss, std::ios::binary);
             ASSERT_TRUE(issIfs.is_open());
             const std::string issSrc((std::istreambuf_iterator<char>(issIfs)), std::istreambuf_iterator<char>());
-            EXPECT_NE(issSrc.find("CheckForMutexes('Local\\Tools3000_SingleInstance_Mutex')"), std::string::npos);
+            EXPECT_NE(issSrc.find("CheckForMutexes('Local\\FuyuKit_SingleInstance_Mutex')"), std::string::npos);
         }
     }
 
@@ -8406,12 +8406,12 @@ TEST(UpdateCheckerTest, PortableDetectionAndRealInPlaceHotUpdateE2E) {
     std::filesystem::create_directories(newPayloadDir / L"data", ec);
     std::filesystem::create_directories(updatesDir, ec);
 
-    { std::ofstream(portableDir / L"Tools3000.exe", std::ios::binary) << "OLD_EXE_1.4.4"; }
+    { std::ofstream(portableDir / L"FuyuKit.exe", std::ios::binary) << "OLD_EXE_1.4.4"; }
     { std::ofstream(portableDir / L"plugins" / L"Plugin_Capture.dll", std::ios::binary) << "OLD_DLL"; }
     { std::ofstream(portableDir / L".tools3000" / L"config" / L"config.json", std::ios::binary) << "{\"keep\":true}"; }
     { std::ofstream(portableDir / L"portable_data" / L"notes.txt", std::ios::binary) << "USER_PRIVATE_DATA"; }
 
-    { std::ofstream(newPayloadDir / L"Tools3000.exe", std::ios::binary) << "NEW_EXE_1.4.6"; }
+    { std::ofstream(newPayloadDir / L"FuyuKit.exe", std::ios::binary) << "NEW_EXE_1.4.6"; }
     { std::ofstream(newPayloadDir / L"plugins" / L"Plugin_Capture.dll", std::ios::binary) << "NEW_DLL_1.4.6"; }
     { std::ofstream(newPayloadDir / L"data" / L"should_be_skipped.txt", std::ios::binary) << "SKIP_ME"; }
 
@@ -8457,13 +8457,13 @@ TEST(UpdateCheckerTest, PortableDetectionAndRealInPlaceHotUpdateE2E) {
     };
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(20);
     while (std::chrono::steady_clock::now() < deadline) {
-        if (readAll(portableDir / L"Tools3000.exe") == "NEW_EXE_1.4.6") {
+        if (readAll(portableDir / L"FuyuKit.exe") == "NEW_EXE_1.4.6") {
             break;
         }
         Sleep(150);
     }
 
-    EXPECT_EQ(readAll(portableDir / L"Tools3000.exe"), "NEW_EXE_1.4.6");
+    EXPECT_EQ(readAll(portableDir / L"FuyuKit.exe"), "NEW_EXE_1.4.6");
     EXPECT_EQ(readAll(portableDir / L"plugins" / L"Plugin_Capture.dll"), "NEW_DLL_1.4.6");
     EXPECT_TRUE(std::filesystem::exists(portableDir / L"portable.flag", ec));
     // 严格保护全部用户数据目录：未覆盖、未删除、白名单跳过 ZIP 中 data/

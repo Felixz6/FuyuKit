@@ -3875,9 +3875,9 @@ TEST(WorkerIsolationTest, OcrWorkerOutOfProcessIsolationAndIdleExit) {
     std::array<wchar_t, 4096> exeBuf{};
     const DWORD len = GetModuleFileNameW(nullptr, exeBuf.data(), static_cast<DWORD>(exeBuf.size()));
     ASSERT_GT(len, 0u);
-    const std::filesystem::path hostExe = std::filesystem::path(exeBuf.data()).parent_path() / L"Tools3000.exe";
+    const std::filesystem::path hostExe = std::filesystem::path(exeBuf.data()).parent_path() / L"FuyuKit.exe";
     if (!std::filesystem::is_regular_file(hostExe)) {
-        GTEST_SKIP() << "Tools3000.exe not found beside test binary";
+        GTEST_SKIP() << "FuyuKit.exe not found beside test binary";
     }
 
     auto& deep = DeepOcrEngine::instance();
@@ -3980,9 +3980,9 @@ TEST(WorkerIsolationTest, RecordEncodeAndStudioExportWorkersOutOfProcessEndToEnd
     std::array<wchar_t, 4096> exeBuf{};
     const DWORD len = GetModuleFileNameW(nullptr, exeBuf.data(), static_cast<DWORD>(exeBuf.size()));
     ASSERT_GT(len, 0u);
-    const std::filesystem::path hostExe = std::filesystem::path(exeBuf.data()).parent_path() / L"Tools3000.exe";
+    const std::filesystem::path hostExe = std::filesystem::path(exeBuf.data()).parent_path() / L"FuyuKit.exe";
     if (!std::filesystem::is_regular_file(hostExe)) {
-        GTEST_SKIP() << "Tools3000.exe not found beside test binary";
+        GTEST_SKIP() << "FuyuKit.exe not found beside test binary";
     }
 
     const auto tmpDir = std::filesystem::temp_directory_path() /

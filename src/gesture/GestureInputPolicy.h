@@ -1148,11 +1148,14 @@ constexpr bool gestureShouldWakeRenderImmediately(bool hasHwnd, bool renderLoopA
 inline bool gestureShouldInterpolateCursorTip(bool isFading, bool hasPoints,
                                               float cursorX, float cursorY,
                                               float lastX, float lastY,
-                                              float minDistanceSq = 1.0f) noexcept {
+                                              float minDistanceSq = 1.0f,
+                                              float maxDistanceSq = 0.0f) noexcept {
     if (isFading || !hasPoints) return false;
     const float dx = cursorX - lastX;
     const float dy = cursorY - lastY;
-    return (dx * dx + dy * dy) >= minDistanceSq;
+    const float distSq = dx * dx + dy * dy;
+    if (maxDistanceSq > 0.0f && distSq > maxDistanceSq) return false;
+    return distSq >= minDistanceSq;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
