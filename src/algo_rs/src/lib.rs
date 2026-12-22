@@ -4,6 +4,7 @@
 //! All algorithm modules forbid `unsafe`; only `ffi` crosses the C ABI boundary.
 
 pub mod gesture;
+pub mod ocr_layout;
 pub mod ocr_table;
 pub mod pinyin;
 pub mod pinyin_data;
@@ -122,5 +123,80 @@ mod tests {
         assert_eq!(simp[0].dir, gesture::DIR_DOWN);
         assert_eq!(simp[1].dir, gesture::DIR_RIGHT);
         assert!(!gesture::is_scribble_canceled(&[gesture::DIR_DOWN, gesture::DIR_RIGHT], &pts, 1.0));
+    }
+
+    #[test]
+    fn ocr_layout_seamless_join_and_paragraph_merge() {
+        assert_eq!(ocr_layout::normalize_line_break_mode(b"smart_merge"), ocr_layout::LINE_BREAK_MODE_SMART_MERGE);
+        assert_eq!(ocr_layout::normalize_line_break_mode(b"single_line"), ocr_layout::LINE_BREAK_MODE_SINGLE_LINE);
+        assert_eq!(ocr_layout::normalize_line_break_mode(b"other"), ocr_layout::LINE_BREAK_MODE_PRESERVE);
+
+        let r1 = ocr_layout::OcrRect { x: 100, y: 100, w: 150, h: 14 };
+        let r2 = ocr_layout::OcrRect { x: 100, y: 116, w: 150, h: 14 };
+        let r_right = ocr_layout::OcrRect { x: 600, y: 100, w: 150, h: 14 };
+        assert!(ocr_layout::should_seamless_join_soft_wrapped_json_line(
+            br#"{"ItemName":"KT154 "#,
+            "电池组\"}".as_bytes(),
+            Some(r1),
+            Some(r2),
+        ));
+        assert!(!ocr_layout::should_seamless_join_soft_wrapped_json_line(
+            br#"{"Name":"Alice"#,
+            br#""Age": 30}"#,
+            Some(r1),
+            Some(r2),
+        ));
+        assert!(!ocr_layout::should_seamless_join_soft_wrapped_json_line(
+            br#"{"Name":"Alice"#,
+            br#"Smith"}"#,
+            Some(r1),
+            Some(r_right),
+        ));
+        assert!(ocr_layout::should_seamless_join_soft_wrapped_json_line(
+            br#"C:\repo\Tools3000\build\"#,
+            br#"bin\Release\FuyuKit.exe"#,
+            Some(r1),
+            Some(r2),
+        ));
+        assert!(!ocr_layout::should_seamless_join_soft_wrapped_json_line(
+            br#"https://example.com/a/"#,
+            br#"https://example.com/b"#,
+            Some(r1),
+            Some(r2),
+        ));
+
+        let raw: Vec<u16> = "This is an inter-\nnational standard.\n\n中文第一行\n第二行\n- Item 1\n- Item 2"
+            .encode_utf16()
+            .collect();
+        let (merged, map) = ocr_layout::smart_merge_paragraphs_text_u16(&raw, true);
+        let merged_s = String::from_utf16_lossy(&merged);
+        assert_eq!(merged_s, "This is an international standard.\n\n中文第一行第二行\n- Item 1\n- Item 2");
+        assert_eq!(map, vec![0, 0, -1, 1, 1, 2, 3]);
+
+        let lines = vec![
+            ocr_layout::OcrLayoutLine { text: b"Title", box_rect: ocr_layout::OcrRect { x: 100, y: 10, w: 80, h: 30 }, layout_region_id: 0 },
+            ocr_layout::OcrLayoutLine { text: b"first line of body", box_rect: ocr_layout::OcrRect { x: 20, y: 60, w: 280, h: 16 }, layout_region_id: 0 },
+            ocr_layout::OcrLayoutLine { text: b"second line wraps", box_rect: ocr_layout::OcrRect { x: 20, y: 80, w: 270, h: 16 }, layout_region_id: 0 },
+        ];
+        let (layout_merged, layout_map) = ocr_layout::smart_merge_paragraphs_with_layout_u16(&lines, &[], true);
+        // dy=20 vs median_gap=4 triggers visual paragraph gap (\n\n)
+        assert_eq!(String::from_utf16_lossy(&layout_merged), "Title\n\nfirst line of body second line wraps");
+        assert_eq!(layout_map, vec![0, 1, 1]);
+
+        let tight_heading = vec![
+            ocr_layout::OcrLayoutLine { text: b"Title", box_rect: ocr_layout::OcrRect { x: 20, y: 24, w: 80, h: 30 }, layout_region_id: 0 },
+            ocr_layout::OcrLayoutLine { text: b"first line of body", box_rect: ocr_layout::OcrRect { x: 20, y: 60, w: 280, h: 16 }, layout_region_id: 0 },
+            ocr_layout::OcrLayoutLine { text: b"second line wraps", box_rect: ocr_layout::OcrRect { x: 20, y: 80, w: 270, h: 16 }, layout_region_id: 0 },
+        ];
+        let (tight_merged, tight_map) = ocr_layout::smart_merge_paragraphs_with_layout_u16(&tight_heading, &[], true);
+        // Large heading with tight dy=6 breaks with single \n
+        assert_eq!(String::from_utf16_lossy(&tight_merged), "Title\nfirst line of body second line wraps");
+        assert_eq!(tight_map, vec![0, 1, 1]);
+
+        let raw_align = b"first line\n\nsecond line";
+        let align_refs: [&[u8]; 2] = [b"first line", b"second line"];
+        let mut blanks = [0u8; 2];
+        assert!(ocr_layout::align_raw_text_with_ocr_lines(raw_align, &align_refs, Some(&mut blanks)));
+        assert_eq!(blanks, [0, 1]);
     }
 }

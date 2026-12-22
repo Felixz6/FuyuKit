@@ -14,6 +14,7 @@ extern "C" {
 // ── Memory release helpers ───────────────────────────────────────────────────
 void fka_free_bytes(uint8_t* ptr, size_t len);
 void fka_free_u16(uint16_t* ptr, size_t len);
+void fka_free_i32(int32_t* ptr, size_t len);
 
 // ── Pinyin (single source of truth) ──────────────────────────────────────────
 // Returns static NUL-terminated ASCII syllable pointer (never freed), or NULL.
@@ -139,6 +140,75 @@ uint8_t* fka_ocr_reconstruct_table_packed(
     int32_t* out_is_table,
     size_t* out_rows,
     size_t* out_cols,
+    size_t* out_len);
+
+// ── OcrLayout / ParagraphMerge ───────────────────────────────────────────────
+typedef struct FkaOcrRect {
+    int32_t x;
+    int32_t y;
+    int32_t w;
+    int32_t h;
+} FkaOcrRect;
+
+typedef struct FkaOcrTextSlice {
+    const char* text;
+    size_t text_len;
+} FkaOcrTextSlice;
+
+typedef struct FkaOcrLayoutLineInput {
+    const char* text;
+    size_t text_len;
+    int32_t x;
+    int32_t y;
+    int32_t w;
+    int32_t h;
+    int32_t layout_region_id;
+} FkaOcrLayoutLineInput;
+
+// Returns 0 = preserve, 1 = smart_merge, 2 = single_line.
+int32_t fka_ocr_normalize_line_break_mode(const char* raw, size_t len);
+int32_t fka_ocr_should_seamless_join(
+    const char* acc,
+    size_t acc_len,
+    const char* next,
+    size_t next_len,
+    const FkaOcrRect* prev_box,
+    const FkaOcrRect* next_box);
+int32_t fka_ocr_align_raw_text(
+    const char* raw,
+    size_t raw_len,
+    const FkaOcrTextSlice* lines,
+    size_t line_count,
+    uint8_t* out_explicit_blank);
+uint16_t* fka_ocr_smart_merge_text_u16(
+    const uint16_t* raw,
+    size_t raw_len,
+    int32_t** out_map,
+    size_t* out_map_len,
+    size_t* out_len);
+uint16_t* fka_ocr_format_text_u16(
+    const uint16_t* raw,
+    size_t raw_len,
+    int32_t mode,
+    int32_t** out_map,
+    size_t* out_map_len,
+    size_t* out_len);
+uint16_t* fka_ocr_smart_merge_layout_u16(
+    const FkaOcrLayoutLineInput* lines,
+    size_t line_count,
+    const uint8_t* explicit_blank,
+    size_t blank_len,
+    int32_t* out_map,
+    size_t map_cap,
+    size_t* out_len);
+uint16_t* fka_ocr_format_layout_u16(
+    const FkaOcrLayoutLineInput* lines,
+    size_t line_count,
+    int32_t mode,
+    const uint8_t* explicit_blank,
+    size_t blank_len,
+    int32_t* out_map,
+    size_t map_cap,
     size_t* out_len);
 
 // ── GestureRecognizer ────────────────────────────────────────────────────────

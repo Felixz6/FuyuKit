@@ -11,6 +11,12 @@ use crate::gesture::{
     is_scribble_canceled, match_compiled_shapes, refine_code_with_path,
     simplify_segments_detailed, CompiledTemplateInfo, DirectionSegment, ShapeMatchDiag, TrackPoint,
 };
+use crate::ocr_layout::{
+    align_raw_text_with_ocr_lines, format_layout_for_line_break_mode_u16,
+    format_text_for_line_break_mode_u16, normalize_line_break_mode,
+    should_seamless_join_soft_wrapped_json_line, smart_merge_paragraphs_text_u16,
+    smart_merge_paragraphs_with_layout_u16, OcrLayoutLine, OcrRect,
+};
 use crate::ocr_table::{
     build_cf_html_clipboard_payload, escape_html, is_pure_separator_noise_token,
     reconstruct_from_tokens, sanitize_tsv_cell, CellToken,
@@ -31,6 +37,7 @@ use crate::text_expander::{
 const MAX_SLICE_BYTES: usize = 256 * 1024 * 1024;
 const MAX_SLICE_U16: usize = 128 * 1024 * 1024;
 const MAX_OCR_TOKENS: usize = 65_536;
+const MAX_OCR_LAYOUT_LINES: usize = 65_536;
 
 #[inline]
 unsafe fn slice_bytes<'a>(ptr: *const u8, len: usize) -> Option<&'a [u8]> {
@@ -88,8 +95,30 @@ pub unsafe extern "C" fn fka_free_bytes(ptr: *mut u8, len: usize) {
     }
 }
 
+fn leak_boxed_i32(v: Vec<i32>, out_len: *mut usize) -> *mut i32 {
+    let boxed = v.into_boxed_slice();
+    let len = boxed.len();
+    if !out_len.is_null() {
+        unsafe { *out_len = len };
+    }
+    if len == 0 {
+        return ptr::null_mut();
+    }
+    Box::into_raw(boxed) as *mut i32
+}
+
 #[no_mangle]
 pub unsafe extern "C" fn fka_free_u16(ptr: *mut u16, len: usize) {
+    if ptr.is_null() || len == 0 {
+        return;
+    }
+    unsafe {
+        let _ = Box::from_raw(slice::from_raw_parts_mut(ptr, len));
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_free_i32(ptr: *mut i32, len: usize) {
     if ptr.is_null() || len == 0 {
         return;
     }
@@ -734,6 +763,233 @@ pub unsafe extern "C" fn fka_ocr_reconstruct_table_packed(
         if !out_cols.is_null() { *out_cols = grid.col_count; }
     }
     leak_boxed_bytes(packed, out_len)
+}
+
+// ── OcrLayout / ParagraphMerge ───────────────────────────────────────────────
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FkaOcrRect {
+    pub x: i32,
+    pub y: i32,
+    pub w: i32,
+    pub h: i32,
+}
+
+#[repr(C)]
+pub struct FkaOcrTextSlice {
+    pub text: *const c_char,
+    pub text_len: usize,
+}
+
+#[repr(C)]
+pub struct FkaOcrLayoutLineInput {
+    pub text: *const c_char,
+    pub text_len: usize,
+    pub x: i32,
+    pub y: i32,
+    pub w: i32,
+    pub h: i32,
+    pub layout_region_id: i32,
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_ocr_normalize_line_break_mode(raw: *const c_char, len: usize) -> i32 {
+    let Some(bytes) = (unsafe { slice_bytes(raw as *const u8, len) }) else {
+        return 0;
+    };
+    normalize_line_break_mode(bytes)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_ocr_should_seamless_join(
+    acc: *const c_char,
+    acc_len: usize,
+    next: *const c_char,
+    next_len: usize,
+    prev_box: *const FkaOcrRect,
+    next_box: *const FkaOcrRect,
+) -> i32 {
+    let Some(acc_bytes) = (unsafe { slice_bytes(acc as *const u8, acc_len) }) else {
+        return 0;
+    };
+    let Some(next_bytes) = (unsafe { slice_bytes(next as *const u8, next_len) }) else {
+        return 0;
+    };
+    let pb = if prev_box.is_null() {
+        None
+    } else {
+        let r = unsafe { *prev_box };
+        Some(OcrRect { x: r.x, y: r.y, w: r.w, h: r.h })
+    };
+    let nb = if next_box.is_null() {
+        None
+    } else {
+        let r = unsafe { *next_box };
+        Some(OcrRect { x: r.x, y: r.y, w: r.w, h: r.h })
+    };
+    if should_seamless_join_soft_wrapped_json_line(acc_bytes, next_bytes, pb, nb) { 1 } else { 0 }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_ocr_align_raw_text(
+    raw: *const c_char,
+    raw_len: usize,
+    lines_ptr: *const FkaOcrTextSlice,
+    line_count: usize,
+    out_explicit_blank: *mut u8,
+) -> i32 {
+    if line_count == 0 || line_count > MAX_OCR_LAYOUT_LINES || lines_ptr.is_null() {
+        return 0;
+    }
+    let Some(raw_bytes) = (unsafe { slice_bytes(raw as *const u8, raw_len) }) else {
+        return 0;
+    };
+    let raw_lines = unsafe { slice::from_raw_parts(lines_ptr, line_count) };
+    let mut slices: Vec<&[u8]> = Vec::with_capacity(line_count);
+    for item in raw_lines {
+        let Some(b) = (unsafe { slice_bytes(item.text as *const u8, item.text_len) }) else {
+            return 0;
+        };
+        slices.push(b);
+    }
+    let aligned = if out_explicit_blank.is_null() {
+        align_raw_text_with_ocr_lines(raw_bytes, &slices, None)
+    } else {
+        let flags = unsafe { slice::from_raw_parts_mut(out_explicit_blank, line_count) };
+        align_raw_text_with_ocr_lines(raw_bytes, &slices, Some(flags))
+    };
+    if aligned { 1 } else { 0 }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_ocr_smart_merge_text_u16(
+    raw: *const u16,
+    raw_len: usize,
+    out_map: *mut *mut i32,
+    out_map_len: *mut usize,
+    out_len: *mut usize,
+) -> *mut u16 {
+    unsafe {
+        if !out_map.is_null() { *out_map = ptr::null_mut(); }
+        if !out_map_len.is_null() { *out_map_len = 0; }
+        if !out_len.is_null() { *out_len = 0; }
+    }
+    let Some(src) = (unsafe { slice_u16(raw, raw_len) }) else {
+        return ptr::null_mut();
+    };
+    if src.is_empty() {
+        return ptr::null_mut();
+    }
+    let want_map = !out_map.is_null();
+    let (merged, map) = smart_merge_paragraphs_text_u16(src, want_map);
+    if want_map {
+        let ptr_m = leak_boxed_i32(map, out_map_len);
+        unsafe { *out_map = ptr_m; }
+    }
+    leak_boxed_u16(merged, out_len)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_ocr_format_text_u16(
+    raw: *const u16,
+    raw_len: usize,
+    mode: i32,
+    out_map: *mut *mut i32,
+    out_map_len: *mut usize,
+    out_len: *mut usize,
+) -> *mut u16 {
+    unsafe {
+        if !out_map.is_null() { *out_map = ptr::null_mut(); }
+        if !out_map_len.is_null() { *out_map_len = 0; }
+        if !out_len.is_null() { *out_len = 0; }
+    }
+    let Some(src) = (unsafe { slice_u16(raw, raw_len) }) else {
+        return ptr::null_mut();
+    };
+    if src.is_empty() {
+        return ptr::null_mut();
+    }
+    let want_map = !out_map.is_null();
+    let (merged, map) = format_text_for_line_break_mode_u16(src, mode, want_map);
+    if want_map {
+        let ptr_m = leak_boxed_i32(map, out_map_len);
+        unsafe { *out_map = ptr_m; }
+    }
+    leak_boxed_u16(merged, out_len)
+}
+
+unsafe fn marshal_layout_lines<'a>(
+    lines_ptr: *const FkaOcrLayoutLineInput,
+    line_count: usize,
+) -> Option<Vec<OcrLayoutLine<'a>>> {
+    if line_count == 0 || line_count > MAX_OCR_LAYOUT_LINES || lines_ptr.is_null() {
+        return None;
+    }
+    let raw_lines = unsafe { slice::from_raw_parts(lines_ptr, line_count) };
+    let mut lines = Vec::with_capacity(line_count);
+    for item in raw_lines {
+        let bytes = unsafe { slice_bytes(item.text as *const u8, item.text_len) }.unwrap_or(&[]);
+        lines.push(OcrLayoutLine {
+            text: bytes,
+            box_rect: OcrRect { x: item.x, y: item.y, w: item.w, h: item.h },
+            layout_region_id: item.layout_region_id,
+        });
+    }
+    Some(lines)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_ocr_smart_merge_layout_u16(
+    lines_ptr: *const FkaOcrLayoutLineInput,
+    line_count: usize,
+    explicit_blank: *const u8,
+    blank_len: usize,
+    out_map: *mut i32,
+    map_cap: usize,
+    out_len: *mut usize,
+) -> *mut u16 {
+    if !out_len.is_null() {
+        unsafe { *out_len = 0; }
+    }
+    let Some(lines) = (unsafe { marshal_layout_lines(lines_ptr, line_count) }) else {
+        return ptr::null_mut();
+    };
+    let blank = unsafe { slice_bytes(explicit_blank, blank_len) }.unwrap_or(&[]);
+    let want_map = !out_map.is_null() && map_cap >= line_count;
+    let (merged, map) = smart_merge_paragraphs_with_layout_u16(&lines, blank, want_map);
+    if want_map {
+        let dst = unsafe { slice::from_raw_parts_mut(out_map, line_count) };
+        dst.copy_from_slice(&map);
+    }
+    leak_boxed_u16(merged, out_len)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_ocr_format_layout_u16(
+    lines_ptr: *const FkaOcrLayoutLineInput,
+    line_count: usize,
+    mode: i32,
+    explicit_blank: *const u8,
+    blank_len: usize,
+    out_map: *mut i32,
+    map_cap: usize,
+    out_len: *mut usize,
+) -> *mut u16 {
+    if !out_len.is_null() {
+        unsafe { *out_len = 0; }
+    }
+    let Some(lines) = (unsafe { marshal_layout_lines(lines_ptr, line_count) }) else {
+        return ptr::null_mut();
+    };
+    let blank = unsafe { slice_bytes(explicit_blank, blank_len) }.unwrap_or(&[]);
+    let want_map = !out_map.is_null() && map_cap >= line_count;
+    let (merged, map) = format_layout_for_line_break_mode_u16(&lines, mode, blank, want_map);
+    if want_map {
+        let dst = unsafe { slice::from_raw_parts_mut(out_map, line_count) };
+        dst.copy_from_slice(&map);
+    }
+    leak_boxed_u16(merged, out_len)
 }
 
 // ── GestureRecognizer ────────────────────────────────────────────────────────
