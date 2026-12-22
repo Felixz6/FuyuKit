@@ -2,6 +2,7 @@
 #include "ContentMatchUtils.h"
 #include "ContentTextCache.h"
 #include "../SafeMappedRead.h"
+#include "parsers_rs/FuyuKitParsersFfi.h"
 
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -9,8 +10,7 @@
 #include <windows.h>
 
 #include <algorithm>
-#include <cstring>
-#include <cwctype>
+#include <climits>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -21,34 +21,19 @@ namespace {
 
 constexpr uint64_t MaxPsdAiFileBytes = 100ULL * 1024ULL * 1024ULL;
 
-std::wstring utf8ToWide(const char* data, size_t length) {
-    if (length == 0) return {};
-    const int wideLen = MultiByteToWideChar(CP_UTF8, 0, data, static_cast<int>(length), nullptr, 0);
-    if (wideLen <= 0) return {};
-    std::wstring result(static_cast<size_t>(wideLen), L'\0');
-    MultiByteToWideChar(CP_UTF8, 0, data, static_cast<int>(length), result.data(), wideLen);
-    return result;
+uint8_t checkCancelThunk(const void* ctx) noexcept {
+    const auto* cb = static_cast<const CancellationCheck*>(ctx);
+    return (cb && *cb && (*cb)()) ? 1u : 0u;
 }
 
-std::wstring extractXmpText(const std::string& xmp) {
-    bool insideTag = false;
-    std::string currentText;
-    currentText.reserve(xmp.size() / 2);
-
-    for (size_t i = 0; i < xmp.size(); ++i) {
-        const char c = xmp[i];
-        if (c == '<') {
-            insideTag = true;
-            currentText.push_back(' ');
-        } else if (c == '>') {
-            insideTag = false;
-        } else if (!insideTag) {
-            currentText.push_back(c);
-        }
-    }
-
-    if (currentText.empty()) return {};
-    return utf8ToWide(currentText.data(), currentText.size());
+std::wstring utf8ToWide(std::string_view utf8) {
+    if (utf8.empty()) return {};
+    const int capped = static_cast<int>((std::min<size_t>)(utf8.size(), static_cast<size_t>(INT_MAX)));
+    const int wideLen = MultiByteToWideChar(CP_UTF8, 0, utf8.data(), capped, nullptr, 0);
+    if (wideLen <= 0) return {};
+    std::wstring result(static_cast<size_t>(wideLen), L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, utf8.data(), capped, result.data(), wideLen);
+    return result;
 }
 
 } // namespace
@@ -70,97 +55,20 @@ bool PsdAiExtractor::extractPsdAiText(
     std::wstring& outExtractedText,
     const CancellationCheck& isCancelled
 ) const {
-    if (dataSize < 12) return false;
-
-    // 计算 PSD/PSB 的元数据与图层区终点，直接跳过尾部数十 MB 的纯像素 Image Data 区
-    size_t layerScanEnd = dataSize;
-    if (dataSize >= 30 && pData[0] == '8' && pData[1] == 'B' && pData[2] == 'P' && pData[3] == 'S') {
-        const uint16_t ver = (static_cast<uint16_t>(pData[4]) << 8) | pData[5];
-        auto readBe32 = [&](size_t off) noexcept -> uint64_t {
-            return (static_cast<uint64_t>(pData[off]) << 24) |
-                   (static_cast<uint64_t>(pData[off + 1]) << 16) |
-                   (static_cast<uint64_t>(pData[off + 2]) << 8) |
-                   static_cast<uint64_t>(pData[off + 3]);
-        };
-        auto readBe64 = [&](size_t off) noexcept -> uint64_t {
-            return (readBe32(off) << 32) | readBe32(off + 4);
-        };
-        size_t pos = 26;
-        if (pos + 4 <= dataSize) {
-            const uint64_t colorLen = readBe32(pos);
-            pos += 4 + static_cast<size_t>((std::min<uint64_t>)(colorLen, dataSize - pos - 4));
-            if (pos + 4 <= dataSize) {
-                const uint64_t irLen = readBe32(pos);
-                pos += 4 + static_cast<size_t>((std::min<uint64_t>)(irLen, dataSize - pos - 4));
-                if (ver == 1 && pos + 4 <= dataSize) {
-                    const uint64_t lmLen = readBe32(pos);
-                    layerScanEnd = (std::min<size_t>)(dataSize, pos + 4 + static_cast<size_t>((std::min<uint64_t>)(lmLen, dataSize)));
-                } else if (ver == 2 && pos + 8 <= dataSize) {
-                    const uint64_t lmLen = readBe64(pos);
-                    layerScanEnd = (std::min<size_t>)(dataSize, pos + 8 + static_cast<size_t>((std::min<uint64_t>)(lmLen, dataSize)));
-                }
-            }
-        }
+    outExtractedText.clear();
+    if (!pData || dataSize < 12 || (isCancelled && isCancelled())) {
+        return false;
     }
-
-    std::string_view fullView(reinterpret_cast<const char*>(pData), layerScanEnd);
-    const size_t xmpStart = fullView.find("<?xpacket");
-    if (xmpStart != std::string_view::npos) {
-        const size_t xmpEnd = fullView.find("</xpacket>", xmpStart);
-        if (xmpEnd != std::string_view::npos) {
-            std::string xmpContent(fullView.substr(xmpStart, xmpEnd - xmpStart + 10));
-            std::wstring xmpText = extractXmpText(xmpContent);
-            if (!xmpText.empty()) {
-                outExtractedText += xmpText;
-                outExtractedText += L"\n";
-            }
-        }
+    char* utf8Ptr = fkp_psd_ai_extract_text(
+        pData,
+        dataSize,
+        isCancelled ? &checkCancelThunk : nullptr,
+        isCancelled ? &isCancelled : nullptr);
+    if (!utf8Ptr) {
+        return false;
     }
-
-    size_t i = 0;
-    size_t iter = 0;
-    while (i + 4 < layerScanEnd) {
-        if (((++iter & 0x3FFu) == 0) && isCancelled && isCancelled()) {
-            outExtractedText.clear();
-            return false;
-        }
-        const void* found = std::memchr(pData + i, 'T', (layerScanEnd - 3) - i);
-        if (!found) {
-            break;
-        }
-        i = static_cast<size_t>(static_cast<const uint8_t*>(found) - pData);
-        if (pData[i + 1] == 'y' && pData[i + 2] == 'S' && pData[i + 3] == 'h') {
-            const size_t scanLimit = (std::min)(layerScanEnd, i + 8192);
-            for (size_t k = i + 4; k + 4 < scanLimit; ++k) {
-                if ((pData[k] == 0x00 && pData[k + 1] >= 0x20 && pData[k + 1] <= 0x7E) ||
-                    (pData[k] >= 0x4E && pData[k] <= 0x9F) ||
-                    (pData[k] >= 0x34 && pData[k] <= 0x4D)) {
-                    std::wstring layerText;
-                    while (k + 1 < scanLimit) {
-                        if (pData[k] == 0x00 && pData[k + 1] >= 0x20 && pData[k + 1] <= 0x7E) {
-                            layerText.push_back(static_cast<wchar_t>(pData[k + 1]));
-                            k += 2;
-                        } else if ((pData[k] >= 0x4E && pData[k] <= 0x9F) ||
-                                   (pData[k] >= 0x34 && pData[k] <= 0x4D)) {
-                            const wchar_t zhChar = static_cast<wchar_t>((pData[k] << 8) | pData[k + 1]);
-                            layerText.push_back(zhChar);
-                            k += 2;
-                        } else {
-                            break;
-                        }
-                    }
-                    if (layerText.size() >= 2) {
-                        outExtractedText += layerText;
-                        outExtractedText += L"\n";
-                    }
-                }
-            }
-            i += 4;
-        } else {
-            ++i;
-        }
-    }
-
+    outExtractedText = utf8ToWide(utf8Ptr);
+    fkp_free_string(utf8Ptr);
     return !outExtractedText.empty();
 }
 

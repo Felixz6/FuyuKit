@@ -1,6 +1,7 @@
 #include "DxfExtractor.h"
 #include "ContentMatchUtils.h"
 #include "../SafeMappedRead.h"
+#include "parsers_rs/FuyuKitParsersFfi.h"
 
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -9,7 +10,6 @@
 
 #include <algorithm>
 #include <climits>
-#include <cwctype>
 #include <string>
 #include <vector>
 
@@ -110,16 +110,12 @@ bool DxfExtractor::searchContentTerms(
 
     const size_t mapSize = static_cast<size_t>(fileSize.QuadPart);
     HANDLE hMapping = CreateFileMappingW(hFile, nullptr, PAGE_READONLY, 0, 0, nullptr);
-    if (!hMapping) {
-        return false;
-    }
+    if (!hMapping) return false;
     HandleCloser mapCloser{hMapping};
 
     const auto* pData = static_cast<const uint8_t*>(
         MapViewOfFile(hMapping, FILE_MAP_READ, 0, 0, mapSize));
-    if (!pData) {
-        return false;
-    }
+    if (!pData) return false;
     struct ViewGuard {
         const void* ptr;
         ~ViewGuard() {
@@ -127,36 +123,31 @@ bool DxfExtractor::searchContentTerms(
         }
     } viewGuard{pData};
 
-    // Stream in 4 MB resident heap chunks copied under pure-POD SEH protection so C++ string/matcher
-    // objects are never live inside a `__try` frame under `/EHsc`.
+    struct DxfStateGuard {
+        FkpDxfTextState* ptr = nullptr;
+        ~DxfStateGuard() { fkp_dxf_text_state_free(ptr); }
+    } state{fkp_dxf_text_state_create()};
+    if (!state.ptr) return false;
+
     std::vector<char> chunkBuf((std::min)(mapSize, DxfStreamChunkBytes));
     std::string carryLine;
-    uint32_t lineNumber = 1;
-    bool isNextLineTextValue = false;
     bool stopEarly = false;
 
     auto handleOneLine = [&](const char* linePtr, size_t lineLen) {
-        std::wstring line = decodeDxfLine(linePtr, lineLen);
-        while (!line.empty() && (line.back() == L'\r' || line.back() == L'\n' || line.back() == L' ')) {
-            line.pop_back();
-        }
-        if (isNextLineTextValue) {
-            isNextLineTextValue = false;
-            matcher.processLine(lineNumber, line);
+        size_t trimmedLen = 0;
+        uint32_t lineNo = 0;
+        if (fkp_dxf_text_state_feed(
+                state.ptr,
+                reinterpret_cast<const uint8_t*>(linePtr),
+                lineLen,
+                &trimmedLen,
+                &lineNo) != 0) {
+            const std::wstring line = decodeDxfLine(linePtr, trimmedLen);
+            matcher.processLine(lineNo, line);
             if (matcher.canStopEarly()) {
                 stopEarly = true;
             }
-        } else {
-            size_t firstNonSpace = 0;
-            while (firstNonSpace < line.size() && line[firstNonSpace] == L' ') {
-                ++firstNonSpace;
-            }
-            const std::wstring_view trimmed = std::wstring_view(line).substr(firstNonSpace);
-            if (trimmed == L"1" || trimmed == L"3") {
-                isNextLineTextValue = true;
-            }
         }
-        ++lineNumber;
     };
 
     size_t offset = 0;
@@ -191,9 +182,7 @@ bool DxfExtractor::searchContentTerms(
                     carryLine.clear();
                 }
                 lineStart = i + 1;
-                if (stopEarly) {
-                    break;
-                }
+                if (stopEarly) break;
             }
         }
 

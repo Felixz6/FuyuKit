@@ -1,6 +1,7 @@
 #include "core/utils/DesignAndCadPreview.h"
 #include "core/utils/UiThreadJoin.h"
 #include "core/utils/WinUtils.h"
+#include "parsers_rs/FuyuKitParsersFfi.h"
 
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -13,7 +14,7 @@
 #include <ole2.h>
 #include <shobjidl_core.h>
 #include <wincodec.h>
-#include <zlib.h>
+#include <nlohmann/json.hpp>
 
 #ifdef _MSC_VER
 #pragma comment(lib, "gdi32.lib")
@@ -214,84 +215,19 @@ std::string encodeBase64DataUri(std::string_view mimePrefix, const uint8_t* data
     return out;
 }
 
-void appendPngChunk(std::vector<uint8_t>& out, const char type[4], const uint8_t* payload, size_t len) {
-    appendBe32(out, static_cast<uint32_t>(len));
-    const size_t typePos = out.size();
-    out.insert(out.end(), reinterpret_cast<const uint8_t*>(type), reinterpret_cast<const uint8_t*>(type) + 4);
-    if (payload && len > 0) {
-        out.insert(out.end(), payload, payload + len);
-    }
-    uLong crc = crc32(0L, Z_NULL, 0);
-    crc = crc32(crc, out.data() + typePos, static_cast<uInt>(4));
-    if (payload && len > 0) {
-        size_t rem = len;
-        const uint8_t* p = payload;
-        while (rem > 0) {
-            const uInt step = static_cast<uInt>((std::min<size_t>)(rem, 0x40000000u));
-            crc = crc32(crc, p, step);
-            p += step;
-            rem -= step;
-        }
-    }
-    appendBe32(out, static_cast<uint32_t>(crc));
-}
-
 bool encodeRgbaToPngBytes(const uint8_t* rgba, uint32_t width, uint32_t height, std::vector<uint8_t>& outPng) {
     outPng.clear();
     if (!rgba || width == 0 || height == 0 || width > 8192 || height > 8192) {
         return false;
     }
-    const size_t rowStride = static_cast<size_t>(width) * 4u;
-    const size_t rawScanlinesBytes = (1u + rowStride) * static_cast<size_t>(height);
-    std::vector<uint8_t> filtered(rawScanlinesBytes);
-
-    // PNG Sub filter (filter type 1) yields significantly tighter compression on continuous tone / CAD art
-    for (uint32_t y = 0; y < height; ++y) {
-        const uint8_t* srcRow = rgba + static_cast<size_t>(y) * rowStride;
-        uint8_t* dstRow = filtered.data() + static_cast<size_t>(y) * (1u + rowStride);
-        dstRow[0] = 1; // Sub filter
-        dstRow[1] = srcRow[0];
-        dstRow[2] = srcRow[1];
-        dstRow[3] = srcRow[2];
-        dstRow[4] = srcRow[3];
-        for (size_t i = 4; i < rowStride; ++i) {
-            dstRow[1 + i] = static_cast<uint8_t>(srcRow[i] - srcRow[i - 4]);
-        }
-    }
-
-    uLongf compBound = compressBound(static_cast<uLong>(filtered.size()));
-    std::vector<uint8_t> compressed(compBound);
-    if (compress2(
-            compressed.data(),
-            &compBound,
-            filtered.data(),
-            static_cast<uLong>(filtered.size()),
-            Z_BEST_SPEED) != Z_OK) {
+    const size_t rgbaLen = static_cast<size_t>(width) * static_cast<size_t>(height) * 4u;
+    uint8_t* ptr = nullptr;
+    size_t len = 0;
+    if (!fkp_encode_rgba_to_png(rgba, rgbaLen, width, height, &ptr, &len) || !ptr || len == 0) {
         return false;
     }
-    compressed.resize(compBound);
-
-    outPng.reserve(64 + compressed.size());
-    outPng.insert(outPng.end(), std::begin(kPngSignature), std::end(kPngSignature));
-
-    uint8_t ihdr[13] = {};
-    ihdr[0] = static_cast<uint8_t>((width >> 24) & 0xFFu);
-    ihdr[1] = static_cast<uint8_t>((width >> 16) & 0xFFu);
-    ihdr[2] = static_cast<uint8_t>((width >> 8) & 0xFFu);
-    ihdr[3] = static_cast<uint8_t>(width & 0xFFu);
-    ihdr[4] = static_cast<uint8_t>((height >> 24) & 0xFFu);
-    ihdr[5] = static_cast<uint8_t>((height >> 16) & 0xFFu);
-    ihdr[6] = static_cast<uint8_t>((height >> 8) & 0xFFu);
-    ihdr[7] = static_cast<uint8_t>(height & 0xFFu);
-    ihdr[8] = 8; // 8-bit depth
-    ihdr[9] = 6; // RGBA color type
-    ihdr[10] = 0;
-    ihdr[11] = 0;
-    ihdr[12] = 0;
-
-    appendPngChunk(outPng, "IHDR", ihdr, sizeof(ihdr));
-    appendPngChunk(outPng, "IDAT", compressed.data(), compressed.size());
-    appendPngChunk(outPng, "IEND", nullptr, 0);
+    outPng.assign(ptr, ptr + len);
+    fkp_free_bytes(ptr, len);
     return true;
 }
 
@@ -304,55 +240,27 @@ std::string encodeRgbaToPngDataUri(const uint8_t* rgba, uint32_t width, uint32_t
 }
 
 bool parsePngDimensions(const uint8_t* data, size_t len, uint32_t& outW, uint32_t& outH) noexcept {
-    if (!data || len < 24 || std::memcmp(data, kPngSignature, 8) != 0) {
-        return false;
-    }
-    if (std::memcmp(data + 12, "IHDR", 4) != 0) {
-        return false;
-    }
-    outW = readBe32(data + 16);
-    outH = readBe32(data + 20);
-    return outW > 0 && outH > 0 && outW <= 32768 && outH <= 32768;
+    return fkp_png_dimensions(data, len, &outW, &outH) != 0;
 }
 
-bool findValidEmbeddedPngSpan(
-    const uint8_t* data,
-    size_t len,
-    size_t startPos,
-    size_t& outSpanBytes,
-    uint32_t& outW,
-    uint32_t& outH) noexcept {
-    if (!data || startPos + 33 > len || std::memcmp(data + startPos, kPngSignature, 8) != 0) {
+bool decodeBase64Raw(std::string_view b64, std::vector<uint8_t>& outBytes) {
+    outBytes.clear();
+    if (b64.empty()) return false;
+    DWORD outLen = 0;
+    if (!CryptStringToBinaryA(
+            b64.data(), static_cast<DWORD>(b64.size()),
+            CRYPT_STRING_BASE64, nullptr, &outLen, nullptr, nullptr) || outLen == 0) {
         return false;
     }
-    uint32_t w = 0, h = 0;
-    if (!parsePngDimensions(data + startPos, len - startPos, w, h)) {
+    outBytes.resize(outLen);
+    if (!CryptStringToBinaryA(
+            b64.data(), static_cast<DWORD>(b64.size()),
+            CRYPT_STRING_BASE64, outBytes.data(), &outLen, nullptr, nullptr)) {
+        outBytes.clear();
         return false;
     }
-    size_t cursor = startPos + 8;
-    int chunkGuard = 0;
-    while (cursor + 12 <= len && chunkGuard < 4096) {
-        ++chunkGuard;
-        const uint32_t chunkLen = readBe32(data + cursor);
-        if (chunkLen > 32ULL * 1024ULL * 1024ULL || cursor + 12ULL + chunkLen > len) {
-            return false;
-        }
-        const uint8_t* chunkType = data + cursor + 4;
-        for (int k = 0; k < 4; ++k) {
-            const unsigned char c = chunkType[k];
-            if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'))) {
-                return false;
-            }
-        }
-        cursor += 12ULL + chunkLen;
-        if (std::memcmp(chunkType, "IEND", 4) == 0) {
-            outSpanBytes = cursor - startPos;
-            outW = w;
-            outH = h;
-            return true;
-        }
-    }
-    return false;
+    outBytes.resize(outLen);
+    return true;
 }
 
 bool wrapDibAsBmpAndConvertToDataUri(
@@ -497,344 +405,6 @@ bool wrapDibAsBmpAndConvertToDataUri(
     return !outDataUri.empty();
 }
 
-// ── Minimal Zero-Lock Memory ZIP Reader (for CorelDRAW X4~2026 .cdr) ─────────
-
-#pragma pack(push, 1)
-struct CdrZipEocd {
-    uint32_t signature;
-    uint16_t diskNumber;
-    uint16_t cdDiskNumber;
-    uint16_t numEntriesThisDisk;
-    uint16_t totalEntries;
-    uint32_t cdSize;
-    uint32_t cdOffset;
-    uint16_t commentLength;
-};
-
-struct CdrZipCdHeader {
-    uint32_t signature;
-    uint16_t versionMadeBy;
-    uint16_t versionNeeded;
-    uint16_t bitFlag;
-    uint16_t compressionMethod;
-    uint16_t lastModTime;
-    uint16_t lastModDate;
-    uint32_t crc32Val;
-    uint32_t compressedSize;
-    uint32_t uncompressedSize;
-    uint16_t filenameLength;
-    uint16_t extraFieldLength;
-    uint16_t commentLength;
-    uint16_t diskNumberStart;
-    uint16_t internalFileAttr;
-    uint32_t externalFileAttr;
-    uint32_t localHeaderOffset;
-};
-
-struct CdrZipLocalHeader {
-    uint32_t signature;
-    uint16_t versionNeeded;
-    uint16_t bitFlag;
-    uint16_t compressionMethod;
-    uint16_t lastModTime;
-    uint16_t lastModDate;
-    uint32_t crc32Val;
-    uint32_t compressedSize;
-    uint32_t uncompressedSize;
-    uint16_t filenameLength;
-    uint16_t extraFieldLength;
-};
-#pragma pack(pop)
-
-std::string normalizeArchivePath(std::string_view rawPath) {
-    std::string out;
-    out.reserve(rawPath.size());
-    for (char c : rawPath) {
-        char norm = (c == '\\') ? '/' : c;
-        if (norm == '/' && out.empty()) continue;
-        out.push_back(norm);
-    }
-    return out;
-}
-
-class BinaryZipReader {
-public:
-    struct Entry {
-        std::string name;
-        std::string lowerName;
-        uint16_t compressionMethod = 0;
-        uint16_t bitFlag = 0;
-        uint32_t compressedSize = 0;
-        uint32_t uncompressedSize = 0;
-        uint32_t localHeaderOffset = 0;
-    };
-
-    bool open(const std::vector<uint8_t>& buffer) {
-        m_data = buffer.data();
-        m_size = buffer.size();
-        m_entries.clear();
-        if (!m_data || m_size < sizeof(CdrZipEocd)) return false;
-
-        const size_t maxBack = (std::min<size_t>)(m_size, 65535u + sizeof(CdrZipEocd));
-        const size_t scanMin = m_size - maxBack;
-        size_t eocdPos = std::string::npos;
-        for (size_t pos = m_size - sizeof(CdrZipEocd); ; --pos) {
-            if (readLe32(m_data + pos) == 0x06054b50u) {
-                eocdPos = pos;
-                break;
-            }
-            if (pos <= scanMin) break;
-        }
-        if (eocdPos == std::string::npos) return false;
-
-        CdrZipEocd eocd{};
-        std::memcpy(&eocd, m_data + eocdPos, sizeof(eocd));
-        if (static_cast<uint64_t>(eocd.cdOffset) + static_cast<uint64_t>(eocd.cdSize) > m_size) {
-            return false;
-        }
-
-        size_t cursor = eocd.cdOffset;
-        const size_t cdEnd = eocd.cdOffset + eocd.cdSize;
-        while (cursor + sizeof(CdrZipCdHeader) <= cdEnd) {
-            CdrZipCdHeader cd{};
-            std::memcpy(&cd, m_data + cursor, sizeof(cd));
-            if (cd.signature != 0x02014b50u) break;
-            const size_t totalHdr =
-                sizeof(CdrZipCdHeader) + cd.filenameLength + cd.extraFieldLength + cd.commentLength;
-            if (cursor + totalHdr > cdEnd) break;
-
-            std::string_view rawName(
-                reinterpret_cast<const char*>(m_data + cursor + sizeof(CdrZipCdHeader)),
-                cd.filenameLength);
-            Entry e;
-            e.name = normalizeArchivePath(rawName);
-            e.lowerName = WinUtils::toLower(e.name);
-            e.compressionMethod = cd.compressionMethod;
-            e.bitFlag = cd.bitFlag;
-            e.compressedSize = cd.compressedSize;
-            e.uncompressedSize = cd.uncompressedSize;
-            e.localHeaderOffset = cd.localHeaderOffset;
-            m_entries.push_back(std::move(e));
-            cursor += totalHdr;
-        }
-        return !m_entries.empty();
-    }
-
-    const std::vector<Entry>& entries() const noexcept { return m_entries; }
-
-    bool extractBinary(size_t idx, std::vector<uint8_t>& outBytes) const {
-        outBytes.clear();
-        if (idx >= m_entries.size()) return false;
-        const Entry& e = m_entries[idx];
-        if ((e.bitFlag & 0x0001u) != 0) return false;
-        if (static_cast<uint64_t>(e.localHeaderOffset) + sizeof(CdrZipLocalHeader) > m_size) {
-            return false;
-        }
-        CdrZipLocalHeader local{};
-        std::memcpy(&local, m_data + e.localHeaderOffset, sizeof(local));
-        if (local.signature != 0x04034b50u) return false;
-
-        const uint64_t dataStart =
-            static_cast<uint64_t>(e.localHeaderOffset) +
-            sizeof(CdrZipLocalHeader) +
-            local.filenameLength +
-            local.extraFieldLength;
-        if (dataStart + e.compressedSize > m_size) return false;
-
-        const uint8_t* compPtr = m_data + dataStart;
-        if (e.compressionMethod == 0) {
-            if (e.compressedSize > kMaxZipEntryUncompressedBytes) return false;
-            outBytes.assign(compPtr, compPtr + e.compressedSize);
-            return !outBytes.empty();
-        }
-        if (e.compressionMethod != 8) return false;
-
-        z_stream zs{};
-        zs.next_in = const_cast<Bytef*>(reinterpret_cast<const Bytef*>(compPtr));
-        zs.avail_in = static_cast<uInt>(e.compressedSize);
-        if (inflateInit2(&zs, -MAX_WBITS) != Z_OK) return false;
-
-        outBytes.reserve((std::min<size_t>)(e.uncompressedSize ? e.uncompressedSize : 65536u, kMaxZipEntryUncompressedBytes));
-        uint8_t chunk[32768];
-        int ret = Z_OK;
-        while (ret == Z_OK && outBytes.size() < kMaxZipEntryUncompressedBytes) {
-            zs.next_out = chunk;
-            zs.avail_out = static_cast<uInt>(sizeof(chunk));
-            ret = inflate(&zs, Z_NO_FLUSH);
-            if (ret != Z_OK && ret != Z_STREAM_END) {
-                inflateEnd(&zs);
-                outBytes.clear();
-                return false;
-            }
-            const size_t have = sizeof(chunk) - zs.avail_out;
-            const size_t canTake = (std::min<size_t>)(have, kMaxZipEntryUncompressedBytes - outBytes.size());
-            outBytes.insert(outBytes.end(), chunk, chunk + canTake);
-            if (canTake < have) break;
-        }
-        inflateEnd(&zs);
-        return !outBytes.empty();
-    }
-
-private:
-    const uint8_t* m_data = nullptr;
-    size_t m_size = 0;
-    std::vector<Entry> m_entries;
-};
-
-// ── PSD / PSB Helpers ────────────────────────────────────────────────────────
-
-const char* psdColorModeLabel(uint16_t mode) noexcept {
-    switch (mode) {
-        case 0: return "Bitmap";
-        case 1: return "Grayscale";
-        case 2: return "Indexed";
-        case 3: return "RGB";
-        case 4: return "CMYK";
-        case 7: return "Multichannel";
-        case 8: return "Duotone";
-        case 9: return "Lab";
-        default: return "Color";
-    }
-}
-
-bool extractPsdThumbnailResource(
-    const uint8_t* resData,
-    size_t resLen,
-    std::string& outDataUri,
-    uint32_t& outW,
-    uint32_t& outH) {
-    outDataUri.clear();
-    outW = 0;
-    outH = 0;
-    size_t pos = 0;
-    while (pos + 12 <= resLen) {
-        if (std::memcmp(resData + pos, "8BIM", 4) != 0) {
-            break;
-        }
-        const uint16_t resId = readBe16(resData + pos + 4);
-        const uint8_t nameLen = resData[pos + 6];
-        const size_t paddedName = ((static_cast<size_t>(nameLen) + 1u) + 1u) & ~static_cast<size_t>(1u);
-        if (pos + 6u + paddedName + 4u > resLen) break;
-
-        const uint32_t blockLen = readBe32(resData + pos + 6u + paddedName);
-        const size_t dataOffset = pos + 6u + paddedName + 4u;
-        if (dataOffset + blockLen > resLen) break;
-
-        if ((resId == 1036u /* 0x040C RGB */ || resId == 1033u /* 0x0409 BGR */) && blockLen > 28u) {
-            const uint8_t* blk = resData + dataOffset;
-            const uint32_t fmt = readBe32(blk);
-            const uint32_t tw = readBe32(blk + 4);
-            const uint32_t th = readBe32(blk + 8);
-            const uint8_t* payload = blk + 28;
-            const size_t payloadLen = blockLen - 28u;
-            if (fmt == 1u && payloadLen > 4 && payload[0] == 0xFF && payload[1] == 0xD8 && resId == 1036u) {
-                outW = tw;
-                outH = th;
-                outDataUri = encodeBase64DataUri("data:image/jpeg;base64,", payload, payloadLen);
-                if (!outDataUri.empty()) return true;
-            } else if (fmt == 0u && tw > 0 && th > 0 && tw <= 4096 && th <= 4096) {
-                const uint32_t widthBytes = readBe32(blk + 12);
-                const size_t rowStride = widthBytes ? widthBytes : (((static_cast<size_t>(tw) * 24u + 31u) / 32u) * 4u);
-                if (rowStride * th <= payloadLen) {
-                    std::vector<uint8_t> rgba(static_cast<size_t>(tw) * th * 4u, 255u);
-                    for (uint32_t y = 0; y < th; ++y) {
-                        const uint8_t* sr = payload + static_cast<size_t>(y) * rowStride;
-                        uint8_t* dr = rgba.data() + static_cast<size_t>(y) * tw * 4u;
-                        for (uint32_t x = 0; x < tw; ++x) {
-                            if (x * 3u + 2u < rowStride) {
-                                if (resId == 1033u) {
-                                    dr[x * 4 + 0] = sr[x * 3 + 2];
-                                    dr[x * 4 + 1] = sr[x * 3 + 1];
-                                    dr[x * 4 + 2] = sr[x * 3 + 0];
-                                } else {
-                                    dr[x * 4 + 0] = sr[x * 3 + 0];
-                                    dr[x * 4 + 1] = sr[x * 3 + 1];
-                                    dr[x * 4 + 2] = sr[x * 3 + 2];
-                                }
-                            }
-                        }
-                    }
-                    outW = tw;
-                    outH = th;
-                    outDataUri = encodeRgbaToPngDataUri(rgba.data(), tw, th);
-                    if (!outDataUri.empty()) return true;
-                }
-            }
-        }
-
-        const size_t paddedBlock = (static_cast<size_t>(blockLen) + 1u) & ~static_cast<size_t>(1u);
-        pos = dataOffset + paddedBlock;
-    }
-    return false;
-}
-
-void decodePackBitsRow(const uint8_t* src, size_t compLen, uint8_t* dst, size_t expectedBytes) noexcept {
-    size_t inPos = 0;
-    size_t outPos = 0;
-    while (inPos < compLen && outPos < expectedBytes) {
-        const int8_t hdr = static_cast<int8_t>(src[inPos++]);
-        if (hdr >= 0) {
-            const size_t count = static_cast<size_t>(hdr) + 1u;
-            const size_t avail = compLen - inPos;
-            const size_t safeIn = (std::min)(count, avail);
-            const size_t toCopy = (std::min)(safeIn, expectedBytes - outPos);
-            std::memcpy(dst + outPos, src + inPos, toCopy);
-            inPos += safeIn;
-            outPos += toCopy;
-        } else if (hdr != -128) {
-            if (inPos >= compLen) break;
-            const uint8_t val = src[inPos++];
-            const size_t count = static_cast<size_t>(1 - static_cast<int>(hdr));
-            const size_t toFill = (std::min)(count, expectedBytes - outPos);
-            std::memset(dst + outPos, val, toFill);
-            outPos += toFill;
-        }
-    }
-    if (outPos < expectedBytes) {
-        std::memset(dst + outPos, 0, expectedBytes - outPos);
-    }
-}
-
-// ── RIFF CDR DISP Chunk Scanner ──────────────────────────────────────────────
-
-bool scanRiffForDispBitmap(
-    const uint8_t* data,
-    size_t size,
-    size_t offset,
-    size_t endOffset,
-    int depth,
-    std::string& outDataUri,
-    uint32_t& outW,
-    uint32_t& outH) {
-    if (depth > 8 || endOffset > size) return false;
-    size_t pos = offset;
-    while (pos + 8 <= endOffset) {
-        const uint8_t* tag = data + pos;
-        const uint32_t chunkLen = readLe32(data + pos + 4);
-        const size_t payloadPos = pos + 8;
-        if (payloadPos + chunkLen > endOffset) break;
-
-        if ((std::memcmp(tag, "RIFF", 4) == 0 || std::memcmp(tag, "LIST", 4) == 0) && chunkLen >= 4) {
-            if (scanRiffForDispBitmap(data, size, payloadPos + 4, payloadPos + chunkLen, depth + 1, outDataUri, outW, outH)) {
-                return true;
-            }
-        } else if (std::memcmp(tag, "DISP", 4) == 0 && chunkLen > 40) {
-            const uint8_t* dispPtr = data + payloadPos;
-            // CF_DIB inside RIFF DISP typically has a 4-byte clipboard format prefix (e.g. CF_DIB = 8) before BITMAPINFOHEADER
-            for (size_t shift : {size_t(4), size_t(0), size_t(8), size_t(12)}) {
-                if (shift + 40 <= chunkLen) {
-                    if (wrapDibAsBmpAndConvertToDataUri(dispPtr + shift, chunkLen - shift, outDataUri, outW, outH)) {
-                        return true;
-                    }
-                }
-            }
-        }
-
-        const size_t padded = (static_cast<size_t>(chunkLen) + 1u) & ~static_cast<size_t>(1u);
-        pos = payloadPos + padded;
-    }
-    return false;
-}
 
 // ── DXF String, MTEXT & ACI Color Helpers ────────────────────────────────────
 
@@ -946,111 +516,22 @@ std::string decodeDxfBytesToUtf8(std::string_view raw, bool& outUsedGbk) {
 }
 
 std::string cleanDxfMText(std::string_view raw) {
-    std::string out;
-    out.reserve(raw.size());
-    size_t i = 0;
-    while (i < raw.size()) {
-        const char c = raw[i];
-        if (c == '{' || c == '}') {
-            ++i;
-            continue;
-        }
-        if (c == '\\' && i + 1 < raw.size()) {
-            const char cmd = raw[i + 1];
-            if (cmd == '\\' || cmd == '{' || cmd == '}') {
-                out.push_back(cmd);
-                i += 2;
-                continue;
-            }
-            if (cmd == 'P') {
-                out.push_back('\n');
-                i += 2;
-                continue;
-            }
-            if (cmd == '~') {
-                out.push_back(' ');
-                i += 2;
-                continue;
-            }
-            if (cmd == 'L' || cmd == 'l' || cmd == 'O' || cmd == 'o' || cmd == 'K' || cmd == 'k') {
-                i += 2;
-                continue;
-            }
-            if (cmd == 'S') {
-                // Stacked fraction \S1/2; or \S+0.02^-0.01; -> keep readable content
-                const size_t semi = raw.find(';', i + 2);
-                if (semi != std::string_view::npos) {
-                    for (size_t k = i + 2; k < semi; ++k) {
-                        out.push_back(raw[k] == '^' ? '/' : raw[k]);
-                    }
-                    i = semi + 1;
-                    continue;
-                }
-            }
-            if (cmd == 'f' || cmd == 'F' || cmd == 'C' || cmd == 'c' ||
-                cmd == 'H' || cmd == 'W' || cmd == 'Q' || cmd == 'T' ||
-                cmd == 'A' || cmd == 'p') {
-                const size_t semi = raw.find(';', i + 2);
-                if (semi != std::string_view::npos && semi - i <= 96) {
-                    i = semi + 1;
-                    continue;
-                }
-            }
-        }
-        out.push_back(c);
-        ++i;
-    }
+    if (raw.empty()) return {};
+    char* ptr = fkp_dxf_clean_mtext(raw.data(), raw.size());
+    if (!ptr) return std::string(raw);
+    std::string out(ptr);
+    fkp_free_string(ptr);
     return out;
 }
 
 std::string aciColorToHex(int aci, bool& outAdaptiveDefault) {
-    outAdaptiveDefault = false;
-    const int absAci = std::abs(aci);
-    if (absAci == 0 || absAci == 7 || absAci >= 256) {
-        outAdaptiveDefault = true;
-        return "#F8FAFC";
-    }
-    switch (absAci) {
-        case 1: return "#FF3B30"; // Red
-        case 2: return "#FACC15"; // Yellow
-        case 3: return "#22C55E"; // Green
-        case 4: return "#06B6D4"; // Cyan
-        case 5: return "#3B82F6"; // Blue
-        case 6: return "#EC4899"; // Magenta
-        case 8: return "#94A3B8"; // Gray
-        case 9: return "#CBD5E1"; // Light Gray
-        default: break;
-    }
-    if (absAci >= 250 && absAci <= 255) {
-        const int v = 51 + (absAci - 250) * 38;
-        char buf[8];
-        std::snprintf(buf, sizeof(buf), "#%02X%02X%02X", v, v, v);
-        return buf;
-    }
-    // Standard AutoCAD 10..249 hue wheel (24 hue steps * 10 brightness/saturation tones)
-    const int hueIdx = (absAci - 10) / 10; // 0..23
-    const int tone = (absAci - 10) % 10;   // 0..9
-    const double hueDeg = std::fmod(hueIdx * 15.0, 360.0);
-    const double sat = (tone & 1) ? 0.55 : 0.92;
-    const double val = 1.0 - (tone / 2) * 0.14;
-
-    const double c = val * sat;
-    const double x = c * (1.0 - std::abs(std::fmod(hueDeg / 60.0, 2.0) - 1.0));
-    const double m = val - c;
-    double r1 = 0, g1 = 0, b1 = 0;
-    if (hueDeg < 60) { r1 = c; g1 = x; }
-    else if (hueDeg < 120) { r1 = x; g1 = c; }
-    else if (hueDeg < 180) { g1 = c; b1 = x; }
-    else if (hueDeg < 240) { g1 = x; b1 = c; }
-    else if (hueDeg < 300) { r1 = x; b1 = c; }
-    else { r1 = c; b1 = x; }
-
-    const int r = std::clamp(static_cast<int>(std::lround((r1 + m) * 255.0)), 0, 255);
-    const int g = std::clamp(static_cast<int>(std::lround((g1 + m) * 255.0)), 0, 255);
-    const int b = std::clamp(static_cast<int>(std::lround((b1 + m) * 255.0)), 0, 255);
-    char hex[8];
-    std::snprintf(hex, sizeof(hex), "#%02X%02X%02X", r, g, b);
-    return hex;
+    uint8_t adaptive = 0;
+    char* ptr = fkp_dxf_aci_to_hex(aci, &adaptive);
+    outAdaptiveDefault = (adaptive != 0);
+    if (!ptr) return "#F8FAFC";
+    std::string out(ptr);
+    fkp_free_string(ptr);
+    return out;
 }
 
 bool parseDoubleFast(std::string_view sv, double& outVal) noexcept {
@@ -1197,7 +678,7 @@ DesignImagePreviewResult DesignAndCadPreview::extractShellThumbnailPng(
     return empty;
 }
 
-// ── 2. Adobe Photoshop (.psd / .psb) Native Zero-Lock Decoder ────────────────
+// ── 2. Adobe Photoshop (.psd / .psb) Rust Zero-Lock Decoder ──────────────────
 
 DesignImagePreviewResult DesignAndCadPreview::extractPsdPreview(
     const std::wstring& filePath,
@@ -1210,280 +691,44 @@ DesignImagePreviewResult DesignAndCadPreview::extractPsdPreview(
     if (!readFileZeroLock(filePath, kMaxPsdFullLoadBytes, kPsdFallbackPrefixBytes, raw, &actualFileBytes, &prefixOnly)) {
         return result;
     }
-    if (raw.size() < 26 || std::memcmp(raw.data(), "8BPS", 4) != 0) {
-        return result;
-    }
 
-    const uint16_t version = readBe16(raw.data() + 4);
-    if (version != 1 && version != 2) {
-        return result;
-    }
-
-    const uint16_t channels = readBe16(raw.data() + 12);
-    const uint32_t height = readBe32(raw.data() + 14);
-    const uint32_t width = readBe32(raw.data() + 18);
-    const uint16_t depth = readBe16(raw.data() + 22);
-    const uint16_t colorMode = readBe16(raw.data() + 24);
-
-    if (channels == 0 || channels > 64 || width == 0 || height == 0 ||
-        width > 300000 || height > 300000) {
-        return result;
-    }
-
-    result.width = width;
-    result.height = height;
-    result.formatLabel = (version == 2) ? "PSB" : "PSD";
-    result.metaSummary =
-        std::to_string(width) + "×" + std::to_string(height) + " · " +
-        psdColorModeLabel(colorMode) + "/" + std::to_string(depth);
-
-    size_t cursor = 26;
-    if (cursor + 4 > raw.size()) return result;
-    const uint32_t colorModeDataLen = readBe32(raw.data() + cursor);
-    cursor += 4;
-    const uint8_t* palettePtr = nullptr;
-    if (cursor + colorModeDataLen > raw.size()) return result;
-    if (colorMode == 2 && colorModeDataLen >= 768) {
-        palettePtr = raw.data() + cursor;
-    }
-    cursor += colorModeDataLen;
-
-    // Section 3: Image Resources
-    if (cursor + 4 > raw.size()) return result;
-    const uint32_t imgResLen = readBe32(raw.data() + cursor);
-    cursor += 4;
-    const uint8_t* imgResPtr = raw.data() + cursor;
-    const size_t availImgResLen = (cursor < raw.size())
-        ? (std::min<size_t>)(imgResLen, raw.size() - cursor)
-        : 0;
-
-    bool hasComposite = false;
-    bool hasMergedAlpha = false;
-
-    if (!prefixOnly && cursor + imgResLen <= raw.size()) {
-        cursor += imgResLen;
-
-        // Section 4: Layer and Mask Info (4B length for PSD, 8B length for PSB)
-        const size_t lenFieldBytes = (version == 2) ? 8u : 4u;
-        if (cursor + lenFieldBytes <= raw.size()) {
-            const uint64_t layerMaskLen = (version == 2)
-                ? readBe64(raw.data() + cursor)
-                : static_cast<uint64_t>(readBe32(raw.data() + cursor));
-            cursor += lenFieldBytes;
-
-            // Peek layer count if present
-            if (layerMaskLen >= lenFieldBytes + 2u && cursor + lenFieldBytes + 2u <= raw.size()) {
-                const uint64_t layerInfoLen = (version == 2)
-                    ? readBe64(raw.data() + cursor)
-                    : static_cast<uint64_t>(readBe32(raw.data() + cursor));
-                if (layerInfoLen >= 2u) {
-                    const int16_t rawLayerCount = static_cast<int16_t>(readBe16(raw.data() + cursor + lenFieldBytes));
-                    if (rawLayerCount < 0) {
-                        result.layerCount = static_cast<uint32_t>(-static_cast<int32_t>(rawLayerCount));
-                        hasMergedAlpha = true;
-                    } else {
-                        result.layerCount = static_cast<uint32_t>(rawLayerCount);
-                    }
-                }
-            }
-
-            if (result.layerCount > 0) {
-                result.metaSummary += " · " + std::to_string(result.layerCount) + " layers";
-            }
-
-            // Section 5: Composite Image Data
-            if (layerMaskLen <= raw.size() - cursor) {
-                cursor += static_cast<size_t>(layerMaskLen);
-                if (cursor + 2 <= raw.size() && (depth == 8 || depth == 16) &&
-                    (colorMode == 1 || (colorMode == 2 && palettePtr != nullptr) || colorMode == 3 || colorMode == 4)) {
-                    const uint16_t compression = readBe16(raw.data() + cursor);
-                    cursor += 2;
-
-                    uint16_t neededChannels = 1;
-                    bool modeSupported = true;
-                    if (colorMode == 1) {
-                        neededChannels = (channels >= 2 && hasMergedAlpha) ? 2 : 1;
-                    } else if (colorMode == 2) {
-                        neededChannels = 1;
-                    } else if (colorMode == 3) {
-                        if (channels < 3) modeSupported = false;
-                        else neededChannels = (channels >= 4 && hasMergedAlpha) ? 4 : 3;
-                    } else if (colorMode == 4) {
-                        if (channels < 4) modeSupported = false;
-                        else neededChannels = (channels >= 5 && hasMergedAlpha) ? 5 : 4;
-                    }
-
-                    if (modeSupported && (compression == 0 || compression == 1)) {
-                        const uint32_t clampedMax = std::clamp(maxDimensionPx, 256u, 4096u);
-                        uint32_t outW = width;
-                        uint32_t outH = height;
-                        const uint32_t maxSide = (std::max)(width, height);
-                        if (maxSide > clampedMax) {
-                            const double scale = static_cast<double>(clampedMax) / static_cast<double>(maxSide);
-                            outW = (std::max)(1u, static_cast<uint32_t>(std::lround(width * scale)));
-                            outH = (std::max)(1u, static_cast<uint32_t>(std::lround(height * scale)));
-                        }
-
-                        std::vector<uint32_t> srcXMap(outW);
-                        for (uint32_t ox = 0; ox < outW; ++ox) {
-                            srcXMap[ox] = (std::min)(width - 1u, static_cast<uint32_t>((static_cast<uint64_t>(ox) * width) / outW));
-                        }
-                        std::vector<uint32_t> srcYMap(outH);
-                        for (uint32_t oy = 0; oy < outH; ++oy) {
-                            srcYMap[oy] = (std::min)(height - 1u, static_cast<uint32_t>((static_cast<uint64_t>(oy) * height) / outH));
-                        }
-
-                        const size_t bytesPerSample = (depth == 16) ? 2u : 1u;
-                        const size_t rowBytes = static_cast<size_t>(width) * bytesPerSample;
-                        std::vector<std::vector<uint8_t>> sampledPlanes(
-                            neededChannels, std::vector<uint8_t>(static_cast<size_t>(outW) * outH, 0));
-                        std::vector<uint8_t> rowBuffer(rowBytes, 0);
-                        bool decodeOk = true;
-
-                        if (compression == 0) {
-                            const uint64_t requiredRaw =
-                                static_cast<uint64_t>(neededChannels) * static_cast<uint64_t>(height) * rowBytes;
-                            if (requiredRaw > raw.size() - cursor) {
-                                decodeOk = false;
-                            } else {
-                                for (uint16_t ch = 0; ch < neededChannels; ++ch) {
-                                    const uint8_t* chBase = raw.data() + cursor + static_cast<size_t>(ch) * height * rowBytes;
-                                    for (uint32_t oy = 0; oy < outH; ++oy) {
-                                        const uint8_t* srcRow = chBase + static_cast<size_t>(srcYMap[oy]) * rowBytes;
-                                        uint8_t* dstRow = sampledPlanes[ch].data() + static_cast<size_t>(oy) * outW;
-                                        if (depth == 8) {
-                                            for (uint32_t ox = 0; ox < outW; ++ox) {
-                                                dstRow[ox] = srcRow[srcXMap[ox]];
-                                            }
-                                        } else {
-                                            for (uint32_t ox = 0; ox < outW; ++ox) {
-                                                dstRow[ox] = srcRow[static_cast<size_t>(srcXMap[ox]) * 2u];
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        } else if (compression == 1) {
-                            const size_t countElemBytes = (version == 2) ? 4u : 2u;
-                            const uint64_t totalCountRows = static_cast<uint64_t>(channels) * static_cast<uint64_t>(height);
-                            const uint64_t countTableBytes = totalCountRows * countElemBytes;
-                            if (totalCountRows > 8000000ULL || countTableBytes > raw.size() - cursor) {
-                                decodeOk = false;
-                            } else {
-                                const uint8_t* countTablePtr = raw.data() + cursor;
-                                size_t dataPos = cursor + static_cast<size_t>(countTableBytes);
-                                for (uint16_t ch = 0; ch < neededChannels && decodeOk; ++ch) {
-                                    uint32_t nextOutY = 0;
-                                    for (uint32_t y = 0; y < height; ++y) {
-                                        const size_t tableIdx = (static_cast<size_t>(ch) * height + y) * countElemBytes;
-                                        const uint32_t compRowLen = (version == 2)
-                                            ? readBe32(countTablePtr + tableIdx)
-                                            : static_cast<uint32_t>(readBe16(countTablePtr + tableIdx));
-                                        if (dataPos + compRowLen > raw.size()) {
-                                            decodeOk = false;
-                                            break;
-                                        }
-                                        if (nextOutY < outH && srcYMap[nextOutY] == y) {
-                                            decodePackBitsRow(raw.data() + dataPos, compRowLen, rowBuffer.data(), rowBytes);
-                                            while (nextOutY < outH && srcYMap[nextOutY] == y) {
-                                                uint8_t* dstRow = sampledPlanes[ch].data() + static_cast<size_t>(nextOutY) * outW;
-                                                if (depth == 8) {
-                                                    for (uint32_t ox = 0; ox < outW; ++ox) {
-                                                        dstRow[ox] = rowBuffer[srcXMap[ox]];
-                                                    }
-                                                } else {
-                                                    for (uint32_t ox = 0; ox < outW; ++ox) {
-                                                        dstRow[ox] = rowBuffer[static_cast<size_t>(srcXMap[ox]) * 2u];
-                                                    }
-                                                }
-                                                ++nextOutY;
-                                            }
-                                        }
-                                        dataPos += compRowLen;
-                                    }
-                                }
-                            }
-                        }
-
-                        if (decodeOk) {
-                            const size_t pixelCount = static_cast<size_t>(outW) * outH;
-                            std::vector<uint8_t> rgba(pixelCount * 4u, 255u);
-                            if (colorMode == 1) {
-                                for (size_t i = 0; i < pixelCount; ++i) {
-                                    const uint8_t g = sampledPlanes[0][i];
-                                    rgba[i * 4 + 0] = g;
-                                    rgba[i * 4 + 1] = g;
-                                    rgba[i * 4 + 2] = g;
-                                    rgba[i * 4 + 3] = (neededChannels >= 2) ? sampledPlanes[1][i] : 255u;
-                                }
-                            } else if (colorMode == 2 && palettePtr) {
-                                for (size_t i = 0; i < pixelCount; ++i) {
-                                    const uint8_t idx = sampledPlanes[0][i];
-                                    rgba[i * 4 + 0] = palettePtr[idx];
-                                    rgba[i * 4 + 1] = palettePtr[256u + idx];
-                                    rgba[i * 4 + 2] = palettePtr[512u + idx];
-                                    rgba[i * 4 + 3] = 255u;
-                                }
-                            } else if (colorMode == 3) {
-                                for (size_t i = 0; i < pixelCount; ++i) {
-                                    rgba[i * 4 + 0] = sampledPlanes[0][i];
-                                    rgba[i * 4 + 1] = sampledPlanes[1][i];
-                                    rgba[i * 4 + 2] = sampledPlanes[2][i];
-                                    rgba[i * 4 + 3] = (neededChannels >= 4) ? sampledPlanes[3][i] : 255u;
-                                }
-                            } else if (colorMode == 4) {
-                                for (size_t i = 0; i < pixelCount; ++i) {
-                                    const uint32_t c = sampledPlanes[0][i];
-                                    const uint32_t m = sampledPlanes[1][i];
-                                    const uint32_t yv = sampledPlanes[2][i];
-                                    const uint32_t k = sampledPlanes[3][i];
-                                    rgba[i * 4 + 0] = static_cast<uint8_t>((c * k + 127u) / 255u);
-                                    rgba[i * 4 + 1] = static_cast<uint8_t>((m * k + 127u) / 255u);
-                                    rgba[i * 4 + 2] = static_cast<uint8_t>((yv * k + 127u) / 255u);
-                                    rgba[i * 4 + 3] = (neededChannels >= 5) ? sampledPlanes[4][i] : 255u;
-                                }
-                            }
-
-                            std::string pngUri = encodeRgbaToPngDataUri(rgba.data(), outW, outH);
-                            if (!pngUri.empty()) {
-                                result.ok = true;
-                                result.dataUri = std::move(pngUri);
-                                result.pageDataUris = {result.dataUri};
-                                hasComposite = true;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // Fallback to Section 3 Image Resource 0x040C Thumbnail + Shell Thumbnail if composite was ZIP-compressed or oversized
-    if (!hasComposite) {
-        std::string thumbUri;
-        uint32_t tw = 0, th = 0;
-        if (availImgResLen > 0 && extractPsdThumbnailResource(imgResPtr, availImgResLen, thumbUri, tw, th)) {
-            result.ok = true;
-            result.isSnapshot = true;
-            result.dataUri = std::move(thumbUri);
-            result.pageDataUris = {result.dataUri};
-        }
-        if (allowShellFallback) {
-            auto shellThumb = extractShellThumbnailPng(filePath, 1600);
-            if (shellThumb.ok &&
-                (static_cast<uint64_t>(shellThumb.width) * shellThumb.height > static_cast<uint64_t>(tw) * th)) {
-                result.ok = true;
-                result.isSnapshot = true;
-                result.dataUri = std::move(shellThumb.dataUri);
+    uint32_t tw = 0, th = 0;
+    if (char* jsonStr = fkp_psd_preview_json(raw.data(), raw.size(), maxDimensionPx, prefixOnly ? 1 : 0)) {
+        nlohmann::json j = nlohmann::json::parse(jsonStr, nullptr, false);
+        fkp_free_string(jsonStr);
+        if (!j.is_discarded() && j.is_object()) {
+            result.ok = j.value("ok", false);
+            result.isSnapshot = j.value("isSnapshot", false);
+            result.width = j.value("width", uint32_t{0});
+            result.height = j.value("height", uint32_t{0});
+            tw = j.value("thumbWidth", uint32_t{0});
+            th = j.value("thumbHeight", uint32_t{0});
+            result.layerCount = j.value("layerCount", uint32_t{0});
+            result.formatLabel = j.value("formatLabel", std::string{});
+            result.metaSummary = j.value("metaSummary", std::string{});
+            std::string uri = j.value("dataUri", std::string{});
+            if (!uri.empty()) {
+                result.dataUri = std::move(uri);
                 result.pageDataUris = {result.dataUri};
             }
+        }
+    }
+
+    if ((!result.ok || result.isSnapshot) && allowShellFallback) {
+        auto shellThumb = extractShellThumbnailPng(filePath, 1600);
+        if (shellThumb.ok &&
+            (static_cast<uint64_t>(shellThumb.width) * shellThumb.height > static_cast<uint64_t>(tw) * th)) {
+            result.ok = true;
+            result.isSnapshot = true;
+            result.dataUri = std::move(shellThumb.dataUri);
+            result.pageDataUris = {result.dataUri};
         }
     }
 
     return result;
 }
 
-// ── 3. CorelDRAW (.cdr) Multi-Version Zero-Lock Preview ──────────────────────
+// ── 3. CorelDRAW (.cdr) Multi-Version Rust Zero-Lock Preview ─────────────────
 
 DesignImagePreviewResult DesignAndCadPreview::extractCdrPreview(
     const std::wstring& filePath,
@@ -1504,104 +749,68 @@ DesignImagePreviewResult DesignAndCadPreview::extractCdrPreview(
         return result;
     }
 
-    // Case A: CorelDRAW X4 ~ 2026 ZIP Container
     if (raw.size() >= 4 && raw[0] == 'P' && raw[1] == 'K') {
-        BinaryZipReader zip;
-        if (zip.open(raw)) {
-            struct PageCandidate {
-                int pageNum = 0;
-                size_t entryIdx = 0;
-                bool isPng = false;
-            };
-            std::map<int, PageCandidate> numberedPages;
-            std::vector<size_t> fallbackThumbIndices;
-
-            const auto& entries = zip.entries();
-            for (size_t i = 0; i < entries.size(); ++i) {
-                const std::string& ln = entries[i].lowerName;
-                const bool isPng = ln.size() > 4 && ln.compare(ln.size() - 4, 4, ".png") == 0;
-                const bool isBmp = ln.size() > 4 && ln.compare(ln.size() - 4, 4, ".bmp") == 0;
-                if (!isPng && !isBmp) continue;
-
-                const size_t slash = ln.rfind('/');
-                const std::string base = (slash != std::string::npos) ? ln.substr(slash + 1) : ln;
-                const std::string stem = base.substr(0, base.size() - 4);
-
-                if (stem.rfind("page", 0) == 0 && stem.size() > 4 &&
-                    (ln.rfind("previews/", 0) == 0 || ln.rfind("metadata/thumbnails/", 0) == 0)) {
-                    int pageNo = 0;
-                    if (parseIntFast(std::string_view(stem).substr(4), pageNo) && pageNo > 0) {
-                        auto it = numberedPages.find(pageNo);
-                        if (it == numberedPages.end() || (!it->second.isPng && isPng)) {
-                            numberedPages[pageNo] = PageCandidate{pageNo, i, isPng};
+        if (char* jsonStr = fkp_cdr_zip_extract_images_json(raw.data(), raw.size())) {
+            nlohmann::json j = nlohmann::json::parse(jsonStr, nullptr, false);
+            fkp_free_string(jsonStr);
+            if (!j.is_discarded() && j.is_object()) {
+                if (auto pages = j.find("pages"); pages != j.end() && pages->is_array()) {
+                    std::vector<uint8_t> bytes;
+                    for (const auto& p : *pages) {
+                        if (!p.is_object()) continue;
+                        const std::string b64 = p.value("b64", std::string{});
+                        if (b64.empty()) continue;
+                        uint32_t w = 0, h = 0;
+                        std::string uri;
+                        if (decodeBase64Raw(b64, bytes) && bytes.size() >= 16) {
+                            if (parsePngDimensions(bytes.data(), bytes.size(), w, h)) {
+                                uri = "data:image/png;base64," + b64;
+                            } else {
+                                wrapDibAsBmpAndConvertToDataUri(bytes.data(), bytes.size(), uri, w, h);
+                            }
                         }
-                        continue;
+                        if (!uri.empty()) {
+                            if (result.pageDataUris.empty()) {
+                                result.width = w;
+                                result.height = h;
+                                result.dataUri = uri;
+                            }
+                            result.pageDataUris.push_back(std::move(uri));
+                        }
                     }
-                }
-                if (ln == "previews/thumbnail.png" || ln == "metadata/thumbnails/thumbnail.bmp" ||
-                    ln.rfind("previews/", 0) == 0 || ln.rfind("metadata/", 0) == 0) {
-                    fallbackThumbIndices.push_back(i);
-                }
-            }
-
-            auto appendEntryImage = [&](size_t entryIdx) {
-                std::vector<uint8_t> bytes;
-                if (!zip.extractBinary(entryIdx, bytes) || bytes.size() < 16) return;
-                uint32_t w = 0, h = 0;
-                std::string uri;
-                if (parsePngDimensions(bytes.data(), bytes.size(), w, h)) {
-                    uri = encodeBase64DataUri("data:image/png;base64,", bytes.data(), bytes.size());
-                } else {
-                    wrapDibAsBmpAndConvertToDataUri(bytes.data(), bytes.size(), uri, w, h);
-                }
-                if (!uri.empty()) {
-                    if (result.pageDataUris.empty()) {
-                        result.width = w;
-                        result.height = h;
-                        result.dataUri = uri;
-                    }
-                    result.pageDataUris.push_back(std::move(uri));
-                }
-            };
-
-            size_t count = 0;
-            for (const auto& [pageNo, cand] : numberedPages) {
-                if (count >= 12) break;
-                appendEntryImage(cand.entryIdx);
-                ++count;
-            }
-            if (result.pageDataUris.empty()) {
-                for (size_t idx : fallbackThumbIndices) {
-                    appendEntryImage(idx);
-                    if (!result.pageDataUris.empty()) break;
-                }
-            }
-
-            if (!result.pageDataUris.empty()) {
-                result.ok = true;
-                result.metaSummary = "CorelDRAW (ZIP)";
-                if (result.width > 0 && result.height > 0) {
-                    result.metaSummary += " · " + std::to_string(result.width) + "×" + std::to_string(result.height);
-                }
-                if (result.pageDataUris.size() > 1) {
-                    result.metaSummary += " · " + std::to_string(result.pageDataUris.size()) + " pages";
                 }
             }
         }
-    }
-    // Case B: Legacy RIFF CDR Container (X3 and earlier: "RIFF....CDR*")
-    else if (raw.size() >= 12 && std::memcmp(raw.data(), "RIFF", 4) == 0 &&
-             (std::memcmp(raw.data() + 8, "CDR", 3) == 0 || std::memcmp(raw.data() + 8, "cdr", 3) == 0)) {
-        std::string uri;
-        uint32_t w = 0, h = 0;
-        if (scanRiffForDispBitmap(raw.data(), raw.size(), 12, raw.size(), 0, uri, w, h) && !uri.empty()) {
+        if (!result.pageDataUris.empty()) {
             result.ok = true;
-            result.isSnapshot = true;
-            result.width = w;
-            result.height = h;
-            result.dataUri = std::move(uri);
-            result.pageDataUris = {result.dataUri};
-            result.metaSummary = "CorelDRAW (RIFF) · " + std::to_string(w) + "×" + std::to_string(h);
+            result.metaSummary = "CorelDRAW (ZIP)";
+            if (result.width > 0 && result.height > 0) {
+                result.metaSummary += " · " + std::to_string(result.width) + "×" + std::to_string(result.height);
+            }
+            if (result.pageDataUris.size() > 1) {
+                result.metaSummary += " · " + std::to_string(result.pageDataUris.size()) + " pages";
+            }
+        }
+    } else {
+        size_t dispOff = 0, dispLen = 0;
+        if (fkp_cdr_riff_find_disp(raw.data(), raw.size(), &dispOff, &dispLen) &&
+            dispOff + dispLen <= raw.size()) {
+            const uint8_t* dispPtr = raw.data() + dispOff;
+            for (size_t shift : {size_t(4), size_t(0), size_t(8), size_t(12)}) {
+                std::string uri;
+                uint32_t w = 0, h = 0;
+                if (shift + 40 <= dispLen &&
+                    wrapDibAsBmpAndConvertToDataUri(dispPtr + shift, dispLen - shift, uri, w, h)) {
+                    result.ok = true;
+                    result.isSnapshot = true;
+                    result.width = w;
+                    result.height = h;
+                    result.dataUri = std::move(uri);
+                    result.pageDataUris = {result.dataUri};
+                    result.metaSummary = "CorelDRAW (RIFF) · " + std::to_string(w) + "×" + std::to_string(h);
+                    break;
+                }
+            }
         }
     }
 
@@ -1627,20 +836,6 @@ DesignImagePreviewResult DesignAndCadPreview::extractCdrPreview(
 
 namespace {
 
-std::string resolveDwgVersionLabel(std::string_view ver6) {
-    if (ver6 == "AC1012") return "AutoCAD R13";
-    if (ver6 == "AC1014") return "AutoCAD R14";
-    if (ver6 == "AC1015") return "AutoCAD 2000";
-    if (ver6 == "AC1018") return "AutoCAD 2004";
-    if (ver6 == "AC1021") return "AutoCAD 2007";
-    if (ver6 == "AC1024") return "AutoCAD 2010";
-    if (ver6 == "AC1027") return "AutoCAD 2013";
-    if (ver6 == "AC1032") return "AutoCAD 2018+ / TArch";
-    if (ver6.size() == 6 && ver6.rfind("AC10", 0) == 0) {
-        return "AutoCAD (" + std::string(ver6) + ")";
-    }
-    return "AutoCAD DWG";
-}
 
 DesignImagePreviewResult extractDwgHeaderSnapshot(const std::wstring& filePath) {
     DesignImagePreviewResult res;
@@ -1673,8 +868,7 @@ DesignImagePreviewResult extractDwgHeaderSnapshot(const std::wstring& filePath) 
         return res;
     }
 
-    std::string_view verTag(reinterpret_cast<const char*>(header), 6);
-    res.formatLabel = resolveDwgVersionLabel(verTag);
+    res.formatLabel = "AutoCAD DWG";
     res.metaSummary = res.formatLabel;
 
     const uint32_t imageSeeker = readLe32(header + 0x0D);
@@ -1701,61 +895,45 @@ DesignImagePreviewResult extractDwgHeaderSnapshot(const std::wstring& filePath) 
     }
     previewBuf.resize(bytesRead);
 
-    size_t sentinelLocal = std::string::npos;
-    if (previewBuf.size() >= 16 && std::memcmp(previewBuf.data(), kDwgPreviewSentinel, 16) == 0) {
-        sentinelLocal = 0;
-    } else {
-        auto it = std::search(
-            previewBuf.begin(), previewBuf.end(),
-            std::begin(kDwgPreviewSentinel), std::end(kDwgPreviewSentinel));
-        if (it != previewBuf.end()) {
-            sentinelLocal = static_cast<size_t>(std::distance(previewBuf.begin(), it));
-        }
-    }
-    if (sentinelLocal == std::string::npos || sentinelLocal + 21 > previewBuf.size()) {
+    char* dirJson = fkp_dwg_parse_preview_dir_json(header, headerRead, previewBuf.data(), previewBuf.size(), readStart);
+    if (!dirJson) {
         return res;
     }
-
-    const uint64_t sentinelAbsFileOffset = readStart + sentinelLocal;
-    const uint8_t numEntries = previewBuf[sentinelLocal + 20];
-    size_t dirPos = sentinelLocal + 21;
+    nlohmann::json j = nlohmann::json::parse(dirJson, nullptr, false);
+    fkp_free_string(dirJson);
+    if (j.is_discarded() || !j.is_object()) {
+        return res;
+    }
+    res.formatLabel = j.value("formatLabel", res.formatLabel);
+    res.metaSummary = res.formatLabel;
 
     uint64_t bestPixels = 0;
-    for (uint8_t i = 0; i < numEntries; ++i) {
-        if (dirPos + 9 > previewBuf.size()) break;
-        const uint8_t code = previewBuf[dirPos];
-        const uint32_t entryStart = readLe32(previewBuf.data() + dirPos + 1);
-        const uint32_t entrySize = readLe32(previewBuf.data() + dirPos + 5);
-        dirPos += 9;
+    if (auto arr = j.find("entries"); arr != j.end() && arr->is_array()) {
+        for (const auto& item : *arr) {
+            const uint8_t code = static_cast<uint8_t>(item.value("code", 0));
+            const size_t localOffset = item.value("offset", size_t{0});
+            const size_t entrySize = item.value("size", size_t{0});
+            if (entrySize < 16 || localOffset + entrySize > previewBuf.size()) continue;
 
-        if (entrySize < 16 || entrySize > previewBuf.size()) continue;
+            const uint8_t* imgPtr = previewBuf.data() + localOffset;
+            uint32_t w = 0, h = 0;
+            std::string uri;
 
-        size_t localOffset = std::string::npos;
-        if (entryStart >= readStart && (entryStart - readStart) + entrySize <= previewBuf.size()) {
-            localOffset = static_cast<size_t>(entryStart - readStart);
-        } else if (entryStart < sentinelAbsFileOffset && sentinelLocal + entryStart + entrySize <= previewBuf.size()) {
-            localOffset = sentinelLocal + entryStart;
-        }
-        if (localOffset == std::string::npos) continue;
+            if (parsePngDimensions(imgPtr, entrySize, w, h)) {
+                uri = encodeBase64DataUri("data:image/png;base64,", imgPtr, entrySize);
+            } else if (code == 2 || code == 3 || code == 6) {
+                wrapDibAsBmpAndConvertToDataUri(imgPtr, entrySize, uri, w, h);
+            }
 
-        const uint8_t* imgPtr = previewBuf.data() + localOffset;
-        uint32_t w = 0, h = 0;
-        std::string uri;
-
-        if (parsePngDimensions(imgPtr, entrySize, w, h)) {
-            uri = encodeBase64DataUri("data:image/png;base64,", imgPtr, entrySize);
-        } else if (code == 2 || code == 3 || code == 6) {
-            wrapDibAsBmpAndConvertToDataUri(imgPtr, entrySize, uri, w, h);
-        }
-
-        const uint64_t area = static_cast<uint64_t>(w) * h;
-        if (!uri.empty() && area >= bestPixels) {
-            bestPixels = area;
-            res.ok = true;
-            res.width = w;
-            res.height = h;
-            res.dataUri = std::move(uri);
-            res.pageDataUris = {res.dataUri};
+            const uint64_t area = static_cast<uint64_t>(w) * h;
+            if (!uri.empty() && area >= bestPixels) {
+                bestPixels = area;
+                res.ok = true;
+                res.width = w;
+                res.height = h;
+                res.dataUri = std::move(uri);
+                res.pageDataUris = {res.dataUri};
+            }
         }
     }
 
@@ -1780,40 +958,19 @@ DesignImagePreviewResult scanBestEmbeddedPngSnapshot(
         return res;
     }
 
-    uint64_t bestArea = 0;
-    size_t searchPos = 0;
-    while (searchPos + 33 <= raw.size()) {
-        auto it = std::search(
-            raw.begin() + static_cast<std::ptrdiff_t>(searchPos),
-            raw.end(),
-            std::begin(kPngSignature),
-            std::end(kPngSignature));
-        if (it == raw.end()) break;
-
-        const size_t hitPos = static_cast<size_t>(std::distance(raw.begin(), it));
-        size_t spanLen = 0;
-        uint32_t w = 0, h = 0;
-        if (findValidEmbeddedPngSpan(raw.data(), raw.size(), hitPos, spanLen, w, h)) {
-            const uint64_t area = static_cast<uint64_t>(w) * h;
-            if (area > bestArea) {
-                std::string uri = encodeBase64DataUri("data:image/png;base64,", raw.data() + hitPos, spanLen);
-                if (!uri.empty()) {
-                    bestArea = area;
-                    res.ok = true;
-                    res.width = w;
-                    res.height = h;
-                    res.dataUri = std::move(uri);
-                    res.pageDataUris = {res.dataUri};
-                }
-            }
-            searchPos = hitPos + spanLen;
-        } else {
-            searchPos = hitPos + 8;
+    size_t bestOff = 0, bestLen = 0;
+    uint32_t bestW = 0, bestH = 0;
+    if (fkp_png_scan_best(raw.data(), raw.size(), &bestOff, &bestLen, &bestW, &bestH) &&
+        bestOff + bestLen <= raw.size()) {
+        std::string uri = encodeBase64DataUri("data:image/png;base64,", raw.data() + bestOff, bestLen);
+        if (!uri.empty()) {
+            res.ok = true;
+            res.width = bestW;
+            res.height = bestH;
+            res.dataUri = std::move(uri);
+            res.pageDataUris = {res.dataUri};
+            res.metaSummary = res.formatLabel + " · " + std::to_string(bestW) + "×" + std::to_string(bestH);
         }
-    }
-
-    if (res.ok && res.width > 0 && res.height > 0) {
-        res.metaSummary = res.formatLabel + " · " + std::to_string(res.width) + "×" + std::to_string(res.height);
     }
     return res;
 }
@@ -2402,267 +1559,41 @@ DxfVectorPreviewResult DesignAndCadPreview::extractDxfVectorPreview(
     return result;
 }
 
-// ── 6. 3D Mesh (.stl Binary/ASCII & .obj) Parser & Normalizer ───────────────
-
-namespace {
-
-struct RawTriangle {
-    float v[9];
-};
-
-Mesh3dPreviewResult finalizeNormalizedMesh(
-    const std::vector<RawTriangle>& allTris,
-    size_t maxTriangles,
-    bool isBinary,
-    std::string formatLabel) {
-    Mesh3dPreviewResult res;
-    if (allTris.empty()) return res;
-
-    double minX = (std::numeric_limits<double>::infinity)();
-    double minY = (std::numeric_limits<double>::infinity)();
-    double minZ = (std::numeric_limits<double>::infinity)();
-    double maxX = -(std::numeric_limits<double>::infinity)();
-    double maxY = -(std::numeric_limits<double>::infinity)();
-    double maxZ = -(std::numeric_limits<double>::infinity)();
-
-    for (const auto& t : allTris) {
-        for (int k = 0; k < 9; k += 3) {
-            const double x = t.v[k];
-            const double y = t.v[k + 1];
-            const double z = t.v[k + 2];
-            if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) continue;
-            if (x < minX) minX = x;
-            if (y < minY) minY = y;
-            if (z < minZ) minZ = z;
-            if (x > maxX) maxX = x;
-            if (y > maxY) maxY = y;
-            if (z > maxZ) maxZ = z;
-        }
-    }
-    if (!std::isfinite(minX) || !std::isfinite(maxX)) return res;
-
-    const double dimX = maxX - minX;
-    const double dimY = maxY - minY;
-    const double dimZ = maxZ - minZ;
-    const double cx = 0.5 * (minX + maxX);
-    const double cy = 0.5 * (minY + maxY);
-    const double cz = 0.5 * (minZ + maxZ);
-    const double maxSpan = (std::max)({dimX, dimY, dimZ, 1e-6});
-    const double invHalfSpan = 2.0 / maxSpan;
-
-    const size_t total = allTris.size();
-    const size_t keep = (std::min)(total, (std::max<size_t>)(1u, maxTriangles));
-
-    res.ok = true;
-    res.isBinary = isBinary;
-    res.formatLabel = std::move(formatLabel);
-    res.totalTriangles = static_cast<uint32_t>(total);
-    res.sampledTriangles = static_cast<uint32_t>(keep);
-    res.truncated = (total > keep);
-    res.dimensions = {dimX, dimY, dimZ};
-    res.positions.resize(keep * 9u);
-
-    for (size_t i = 0; i < keep; ++i) {
-        const size_t srcIdx = (total > keep)
-            ? static_cast<size_t>((static_cast<uint64_t>(i) * total) / keep)
-            : i;
-        const RawTriangle& tri = allTris[srcIdx];
-        float* dst = res.positions.data() + i * 9u;
-        for (int k = 0; k < 3; ++k) {
-            const float nx = static_cast<float>((tri.v[k * 3 + 0] - cx) * invHalfSpan);
-            const float ny = static_cast<float>((tri.v[k * 3 + 1] - cy) * invHalfSpan);
-            const float nz = static_cast<float>((tri.v[k * 3 + 2] - cz) * invHalfSpan);
-            // Round to 4 decimal places for compact IPC JSON serialization without visual loss
-            dst[k * 3 + 0] = std::round(nx * 10000.0f) * 0.0001f;
-            dst[k * 3 + 1] = std::round(ny * 10000.0f) * 0.0001f;
-            dst[k * 3 + 2] = std::round(nz * 10000.0f) * 0.0001f;
-        }
-    }
-
-    return res;
-}
-
-bool isLikelyBinaryStl(const std::vector<uint8_t>& raw) noexcept {
-    if (raw.size() < 84) return false;
-    const uint32_t triCount = readLe32(raw.data() + 80);
-    if (triCount == 0 || triCount > 10000000u) return false;
-    const uint64_t expectedBytes = 84ULL + static_cast<uint64_t>(triCount) * 50ULL;
-    if (expectedBytes == raw.size()) {
-        return true;
-    }
-    // Check if there are null bytes after header and expectedBytes fits inside buffer
-    if (expectedBytes <= raw.size()) {
-        const size_t checkEnd = (std::min<size_t>)(raw.size(), 512u);
-        for (size_t i = 84; i < checkEnd; ++i) {
-            if (raw[i] == 0) return true;
-        }
-    }
-    return false;
-}
-
-} // namespace
+// ── 6. 3D Mesh (.stl Binary/ASCII & .obj) Rust Parser & Normalizer ──────────
 
 Mesh3dPreviewResult DesignAndCadPreview::extract3dMeshPreview(
     const std::wstring& filePath,
     const std::string& lowerExt,
     size_t maxTriangles) {
-    Mesh3dPreviewResult empty;
+    Mesh3dPreviewResult res;
     std::vector<uint8_t> raw;
     if (!readFileZeroLock(filePath, kMaxMeshBytes, 0, raw) || raw.size() < 12) {
-        return empty;
+        return res;
     }
 
-    if (lowerExt == "stl") {
-        if (isLikelyBinaryStl(raw)) {
-            const uint32_t triCount = readLe32(raw.data() + 80);
-            const size_t availTris = (std::min<size_t>)(triCount, (raw.size() - 84u) / 50u);
-            std::vector<RawTriangle> tris;
-            tris.reserve(availTris);
-            for (size_t i = 0; i < availTris; ++i) {
-                const uint8_t* rec = raw.data() + 84u + i * 50u;
-                RawTriangle t{};
-                // Skip 12-byte facet normal (rec + 0..11), read 3 vertices (rec + 12..47)
-                std::memcpy(t.v, rec + 12, 36);
-                bool valid = true;
-                for (float val : t.v) {
-                    if (!std::isfinite(val)) { valid = false; break; }
-                }
-                if (valid) tris.push_back(t);
-            }
-            return finalizeNormalizedMesh(tris, maxTriangles, true, "STL (Binary)");
-        }
-
-        // ASCII STL parser
-        std::vector<RawTriangle> tris;
-        RawTriangle cur{};
-        int vIdx = 0;
-        std::string_view text(reinterpret_cast<const char*>(raw.data()), raw.size());
-        size_t pos = 0;
-        while (pos < text.size()) {
-            const size_t nl = text.find('\n', pos);
-            std::string_view line = (nl == std::string_view::npos)
-                ? text.substr(pos)
-                : text.substr(pos, nl - pos);
-            pos = (nl == std::string_view::npos) ? text.size() : (nl + 1);
-
-            while (!line.empty() && std::isspace(static_cast<unsigned char>(line.front()))) line.remove_prefix(1);
-            if (line.size() >= 7 &&
-                (line.compare(0, 6, "vertex") == 0 ||
-                 WinUtils::toLower(std::string(line.substr(0, 6))) == "vertex") &&
-                std::isspace(static_cast<unsigned char>(line[6]))) {
-                std::string_view rest = line.substr(7);
-                double coords[3] = {};
-                bool ok = true;
-                for (int k = 0; k < 3; ++k) {
-                    while (!rest.empty() && std::isspace(static_cast<unsigned char>(rest.front()))) rest.remove_prefix(1);
-                    size_t tokEnd = 0;
-                    while (tokEnd < rest.size() && !std::isspace(static_cast<unsigned char>(rest[tokEnd]))) ++tokEnd;
-                    if (tokEnd == 0 || !parseDoubleFast(rest.substr(0, tokEnd), coords[k])) {
-                        ok = false;
-                        break;
-                    }
-                    rest.remove_prefix(tokEnd);
-                }
-                if (ok) {
-                    cur.v[vIdx * 3 + 0] = static_cast<float>(coords[0]);
-                    cur.v[vIdx * 3 + 1] = static_cast<float>(coords[1]);
-                    cur.v[vIdx * 3 + 2] = static_cast<float>(coords[2]);
-                    ++vIdx;
-                    if (vIdx == 3) {
-                        tris.push_back(cur);
-                        vIdx = 0;
-                        if (tris.size() >= 2000000u) break;
-                    }
-                }
-            }
-        }
-        return finalizeNormalizedMesh(tris, maxTriangles, false, "STL (ASCII)");
+    FkpMeshMeta meta{};
+    float* posPtr = nullptr;
+    size_t posLen = 0;
+    if (!fkp_mesh_parse(raw.data(), raw.size(), lowerExt.c_str(), maxTriangles, &meta, &posPtr, &posLen)) {
+        return res;
     }
-
-    if (lowerExt == "obj") {
-        std::vector<std::array<float, 3>> vertices;
-        vertices.reserve(8192);
-        std::vector<RawTriangle> tris;
-        tris.reserve(8192);
-
-        std::string_view text(reinterpret_cast<const char*>(raw.data()), raw.size());
-        size_t pos = 0;
-        std::vector<size_t> faceVerts;
-        faceVerts.reserve(8);
-
-        while (pos < text.size()) {
-            const size_t nl = text.find('\n', pos);
-            std::string_view line = (nl == std::string_view::npos)
-                ? text.substr(pos)
-                : text.substr(pos, nl - pos);
-            pos = (nl == std::string_view::npos) ? text.size() : (nl + 1);
-
-            while (!line.empty() && std::isspace(static_cast<unsigned char>(line.front()))) line.remove_prefix(1);
-            if (line.size() < 3 || line.front() == '#') continue;
-
-            if (line[0] == 'v' && std::isspace(static_cast<unsigned char>(line[1]))) {
-                std::string_view rest = line.substr(2);
-                double coords[3] = {};
-                bool ok = true;
-                for (int k = 0; k < 3; ++k) {
-                    while (!rest.empty() && std::isspace(static_cast<unsigned char>(rest.front()))) rest.remove_prefix(1);
-                    size_t tokEnd = 0;
-                    while (tokEnd < rest.size() && !std::isspace(static_cast<unsigned char>(rest[tokEnd]))) ++tokEnd;
-                    if (tokEnd == 0 || !parseDoubleFast(rest.substr(0, tokEnd), coords[k])) {
-                        ok = false;
-                        break;
-                    }
-                    rest.remove_prefix(tokEnd);
-                }
-                if (ok && vertices.size() < 4000000u) {
-                    vertices.push_back({
-                        static_cast<float>(coords[0]),
-                        static_cast<float>(coords[1]),
-                        static_cast<float>(coords[2])
-                    });
-                }
-            } else if (line[0] == 'f' && std::isspace(static_cast<unsigned char>(line[1]))) {
-                faceVerts.clear();
-                std::string_view rest = line.substr(2);
-                while (!rest.empty()) {
-                    while (!rest.empty() && std::isspace(static_cast<unsigned char>(rest.front()))) rest.remove_prefix(1);
-                    if (rest.empty() || rest.front() == '#') break;
-                    size_t tokEnd = 0;
-                    while (tokEnd < rest.size() && !std::isspace(static_cast<unsigned char>(rest[tokEnd]))) ++tokEnd;
-                    std::string_view tok = rest.substr(0, tokEnd);
-                    rest.remove_prefix(tokEnd);
-
-                    const size_t slash = tok.find('/');
-                    std::string_view vPart = (slash == std::string_view::npos) ? tok : tok.substr(0, slash);
-                    int idx = 0;
-                    if (parseIntFast(vPart, idx) && idx != 0) {
-                        const ptrdiff_t resolved = (idx > 0)
-                            ? static_cast<ptrdiff_t>(idx - 1)
-                            : static_cast<ptrdiff_t>(vertices.size()) + static_cast<ptrdiff_t>(idx);
-                        if (resolved >= 0 && static_cast<size_t>(resolved) < vertices.size()) {
-                            faceVerts.push_back(static_cast<size_t>(resolved));
-                        }
-                    }
-                }
-                // Fan triangulation for triangles, quads, and N-gons
-                if (faceVerts.size() >= 3) {
-                    const auto& v0 = vertices[faceVerts[0]];
-                    for (size_t k = 1; k + 1 < faceVerts.size() && tris.size() < 2000000u; ++k) {
-                        const auto& v1 = vertices[faceVerts[k]];
-                        const auto& v2 = vertices[faceVerts[k + 1]];
-                        RawTriangle t{};
-                        t.v[0] = v0[0]; t.v[1] = v0[1]; t.v[2] = v0[2];
-                        t.v[3] = v1[0]; t.v[4] = v1[1]; t.v[5] = v1[2];
-                        t.v[6] = v2[0]; t.v[7] = v2[1]; t.v[8] = v2[2];
-                        tris.push_back(t);
-                    }
-                }
-            }
-        }
-        return finalizeNormalizedMesh(tris, maxTriangles, false, "Wavefront OBJ");
+    res.ok = meta.ok != 0;
+    res.truncated = meta.truncated != 0;
+    res.isBinary = meta.is_binary != 0;
+    res.totalTriangles = meta.total_triangles;
+    res.sampledTriangles = meta.sampled_triangles;
+    res.dimensions = {meta.dim_x, meta.dim_y, meta.dim_z};
+    switch (meta.format_code) {
+        case 1: res.formatLabel = "STL (Binary)"; break;
+        case 2: res.formatLabel = "STL (ASCII)"; break;
+        case 3: res.formatLabel = "Wavefront OBJ"; break;
+        default: break;
     }
-
-    return empty;
+    if (posPtr && posLen > 0) {
+        res.positions.assign(posPtr, posPtr + posLen);
+        fkp_free_floats(posPtr, posLen);
+    }
+    return res;
 }
 
 } // namespace tools3000::core
