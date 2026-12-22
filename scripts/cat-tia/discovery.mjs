@@ -320,6 +320,9 @@ export function discoverCppUnits(projectRoot, { arch = 'x64', config = 'Release'
         if (allTargets.has('fuyukit_parsers_rs_target') || declaredDeps.includes('Tools3000Core') || declaredDeps.includes('service_objects')) {
           conservativeExtras.push(...expandDirList(projectRoot, ['src/parsers_rs'], RUST_SOURCE_EXTS));
         }
+        if (allTargets.has('fuyukit_algo_rs_target') || declaredDeps.includes('Tools3000Core') || declaredDeps.includes('service_objects') || declaredDeps.includes('ocr_objects') || declaredDeps.includes('ui_objects')) {
+          conservativeExtras.push(...expandDirList(projectRoot, ['src/algo_rs'], RUST_SOURCE_EXTS));
+        }
         if (allTargets.has('tools3000_clipboard_rs_target') || declaredDeps.includes('ui_objects')) {
           conservativeExtras.push(...expandDirList(projectRoot, ['src/clipboard/rust_clipboard'], RUST_SOURCE_EXTS));
         }

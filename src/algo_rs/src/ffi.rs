@@ -1,0 +1,731 @@
+//! C ABI boundary for `fuyukit_algo_rs`.
+//! This is the only module in the crate allowed to use `unsafe`.
+
+use std::ffi::c_char;
+use std::ptr;
+use std::slice;
+
+use crate::ocr_table::{
+    build_cf_html_clipboard_payload, escape_html, is_pure_separator_noise_token,
+    reconstruct_from_tokens, sanitize_tsv_cell, CellToken,
+};
+use crate::pinyin;
+use crate::search_text::{
+    compact_alpha_num_lower, extract_boundary_words_lower, fold_latin_char_to_ascii,
+    hanzi_pinyin_initial, match_word_boundary_prefix, WordBoundaryMatch,
+};
+use crate::text_expander::{
+    compute_weekday, count_editor_steps, days_from_civil, expand_template_with_context,
+    fallback_deterministic_uuid_v4, fold_case_unicode_u16, fold_halfwidth_u16,
+    is_fast_direct_unicode_candidate, is_word_char_u16, normalize_rule_utf16,
+    template_uses_clipboard, try_parse_date_offset_token, utf16_to_utf8, utf8_to_utf16,
+    LocalDateTime, TextExpanderMatcher, TriggerMode,
+};
+
+const MAX_SLICE_BYTES: usize = 256 * 1024 * 1024;
+const MAX_SLICE_U16: usize = 128 * 1024 * 1024;
+const MAX_OCR_TOKENS: usize = 65_536;
+
+#[inline]
+unsafe fn slice_bytes<'a>(ptr: *const u8, len: usize) -> Option<&'a [u8]> {
+    if len == 0 {
+        return Some(&[]);
+    }
+    if ptr.is_null() || len > MAX_SLICE_BYTES {
+        return None;
+    }
+    Some(unsafe { slice::from_raw_parts(ptr, len) })
+}
+
+#[inline]
+unsafe fn slice_u16<'a>(ptr: *const u16, len: usize) -> Option<&'a [u16]> {
+    if len == 0 {
+        return Some(&[]);
+    }
+    if ptr.is_null() || len > MAX_SLICE_U16 {
+        return None;
+    }
+    Some(unsafe { slice::from_raw_parts(ptr, len) })
+}
+
+fn leak_boxed_bytes(v: Vec<u8>, out_len: *mut usize) -> *mut u8 {
+    let boxed = v.into_boxed_slice();
+    let len = boxed.len();
+    if !out_len.is_null() {
+        unsafe { *out_len = len };
+    }
+    if len == 0 {
+        return ptr::null_mut();
+    }
+    Box::into_raw(boxed) as *mut u8
+}
+
+fn leak_boxed_u16(v: Vec<u16>, out_len: *mut usize) -> *mut u16 {
+    let boxed = v.into_boxed_slice();
+    let len = boxed.len();
+    if !out_len.is_null() {
+        unsafe { *out_len = len };
+    }
+    if len == 0 {
+        return ptr::null_mut();
+    }
+    Box::into_raw(boxed) as *mut u16
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_free_bytes(ptr: *mut u8, len: usize) {
+    if ptr.is_null() || len == 0 {
+        return;
+    }
+    unsafe {
+        let _ = Box::from_raw(slice::from_raw_parts_mut(ptr, len));
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_free_u16(ptr: *mut u16, len: usize) {
+    if ptr.is_null() || len == 0 {
+        return;
+    }
+    unsafe {
+        let _ = Box::from_raw(slice::from_raw_parts_mut(ptr, len));
+    }
+}
+
+// ── Pinyin ───────────────────────────────────────────────────────────────────
+
+#[no_mangle]
+pub extern "C" fn fka_pinyin_lookup_ascii(ch: u16) -> *const c_char {
+    match pinyin::lookup_syllable_cstr(ch) {
+        Some(bytes) => bytes.as_ptr() as *const c_char,
+        None => ptr::null(),
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_pinyin_build_initials(
+    text: *const u16,
+    len: usize,
+    out_len: *mut usize,
+) -> *mut u16 {
+    let Some(s) = (unsafe { slice_u16(text, len) }) else {
+        if !out_len.is_null() {
+            unsafe { *out_len = 0 };
+        }
+        return ptr::null_mut();
+    };
+    let mut out = Vec::new();
+    pinyin::build_normalized_initials(s, &mut out);
+    leak_boxed_u16(out, out_len)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_pinyin_build_full(
+    text: *const u16,
+    len: usize,
+    out_len: *mut usize,
+) -> *mut u16 {
+    let Some(s) = (unsafe { slice_u16(text, len) }) else {
+        if !out_len.is_null() {
+            unsafe { *out_len = 0 };
+        }
+        return ptr::null_mut();
+    };
+    let mut out = Vec::new();
+    pinyin::build_normalized_full(s, &mut out);
+    leak_boxed_u16(out, out_len)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_pinyin_build_both(
+    text: *const u16,
+    len: usize,
+    out_init: *mut *mut u16,
+    out_init_len: *mut usize,
+    out_full: *mut *mut u16,
+    out_full_len: *mut usize,
+) -> i32 {
+    if out_init.is_null() || out_full.is_null() {
+        return 0;
+    }
+    let Some(s) = (unsafe { slice_u16(text, len) }) else {
+        unsafe {
+            *out_init = ptr::null_mut();
+            *out_full = ptr::null_mut();
+            if !out_init_len.is_null() { *out_init_len = 0; }
+            if !out_full_len.is_null() { *out_full_len = 0; }
+        }
+        return 0;
+    };
+    let mut init = Vec::new();
+    let mut full = Vec::new();
+    pinyin::build_normalized_both(s, &mut init, &mut full);
+    unsafe {
+        *out_init = leak_boxed_u16(init, out_init_len);
+        *out_full = leak_boxed_u16(full, out_full_len);
+    }
+    1
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_pinyin_get_initials_raw(
+    text: *const u16,
+    len: usize,
+    out_len: *mut usize,
+) -> *mut u16 {
+    let Some(s) = (unsafe { slice_u16(text, len) }) else {
+        if !out_len.is_null() { unsafe { *out_len = 0 }; }
+        return ptr::null_mut();
+    };
+    let mut out = Vec::new();
+    pinyin::get_initials_raw(s, &mut out);
+    leak_boxed_u16(out, out_len)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_pinyin_get_full_raw(
+    text: *const u16,
+    len: usize,
+    out_len: *mut usize,
+) -> *mut u16 {
+    let Some(s) = (unsafe { slice_u16(text, len) }) else {
+        if !out_len.is_null() { unsafe { *out_len = 0 }; }
+        return ptr::null_mut();
+    };
+    let mut out = Vec::new();
+    pinyin::get_full_pinyin_raw(s, &mut out);
+    leak_boxed_u16(out, out_len)
+}
+
+// ── TextExpander ─────────────────────────────────────────────────────────────
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FkaLocalDateTime {
+    pub year: i32,
+    pub month: i32,
+    pub day: i32,
+    pub hour: i32,
+    pub minute: i32,
+    pub second: i32,
+    pub weekday: i32,
+    pub unix_seconds: i64,
+}
+
+pub type FkaUuidCallback = Option<unsafe extern "C" fn(ctx: *mut core::ffi::c_void, out_buf: *mut u16, cap: usize) -> usize>;
+
+#[no_mangle]
+pub extern "C" fn fka_te_create() -> *mut TextExpanderMatcher {
+    Box::into_raw(Box::new(TextExpanderMatcher::new()))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_te_clone(h: *const TextExpanderMatcher) -> *mut TextExpanderMatcher {
+    if h.is_null() {
+        return fka_te_create();
+    }
+    let cloned = unsafe { (*h).clone() };
+    Box::into_raw(Box::new(cloned))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_te_destroy(h: *mut TextExpanderMatcher) {
+    if !h.is_null() {
+        unsafe {
+            let _ = Box::from_raw(h);
+        }
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_te_clear_rules(h: *mut TextExpanderMatcher) {
+    if !h.is_null() {
+        unsafe { (*h).clear_rules() };
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_te_add_rule_utf8(
+    h: *mut TextExpanderMatcher,
+    rule_index: u32,
+    trig_utf8: *const c_char,
+    trig_len: usize,
+    mode: i32,
+    case_sensitive: i32,
+    fullwidth_sensitive: i32,
+) {
+    if h.is_null() {
+        return;
+    }
+    let Some(bytes) = (unsafe { slice_bytes(trig_utf8 as *const u8, trig_len) }) else {
+        return;
+    };
+    let trig_mode = if mode == 1 {
+        TriggerMode::Delimiter
+    } else {
+        TriggerMode::Immediate
+    };
+    unsafe {
+        (*h).add_rule_utf8(
+            rule_index,
+            bytes,
+            trig_mode,
+            case_sensitive != 0,
+            fullwidth_sensitive != 0,
+        );
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_te_finalize_rules(h: *mut TextExpanderMatcher) {
+    if !h.is_null() {
+        unsafe { (*h).finalize_rules() };
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_te_push_char(
+    h: *mut TextExpanderMatcher,
+    ch: u16,
+    out_rule_index: *mut u32,
+    out_erase_count: *mut usize,
+    out_delim_char: *mut u16,
+    out_triggered_by_delim: *mut i32,
+) -> i32 {
+    if h.is_null() {
+        return 0;
+    }
+    match unsafe { (*h).push_char(ch) } {
+        Some(hit) => {
+            unsafe {
+                if !out_rule_index.is_null() { *out_rule_index = hit.rule_index; }
+                if !out_erase_count.is_null() { *out_erase_count = hit.erase_count; }
+                if !out_delim_char.is_null() { *out_delim_char = hit.delimiter_char; }
+                if !out_triggered_by_delim.is_null() {
+                    *out_triggered_by_delim = if hit.triggered_by_delimiter { 1 } else { 0 };
+                }
+            }
+            1
+        }
+        None => 0,
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_te_backspace(h: *mut TextExpanderMatcher) {
+    if !h.is_null() {
+        unsafe { (*h).backspace() };
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_te_clear_buffer(h: *mut TextExpanderMatcher) {
+    if !h.is_null() {
+        unsafe { (*h).clear_buffer() };
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_te_buffer_utf16(
+    h: *const TextExpanderMatcher,
+    out_len: *mut usize,
+) -> *const u16 {
+    if h.is_null() {
+        if !out_len.is_null() { unsafe { *out_len = 0 }; }
+        return ptr::null();
+    }
+    let buf = unsafe { (*h).buffer() };
+    if !out_len.is_null() {
+        unsafe { *out_len = buf.len() };
+    }
+    if buf.is_empty() { ptr::null() } else { buf.as_ptr() }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_te_active_rule_count(h: *const TextExpanderMatcher) -> usize {
+    if h.is_null() { 0 } else { unsafe { (*h).active_rule_count() } }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_te_expand_template(
+    repl: *const u16,
+    repl_len: usize,
+    now: FkaLocalDateTime,
+    clip: *const u16,
+    clip_len: usize,
+    user: *const u16,
+    user_len: usize,
+    locale_utf8: *const c_char,
+    locale_len: usize,
+    max_clip_chars: usize,
+    uuid_cb: FkaUuidCallback,
+    uuid_ctx: *mut core::ffi::c_void,
+    out_len: *mut usize,
+    out_move_left_steps: *mut usize,
+) -> *mut u16 {
+    let Some(r) = (unsafe { slice_u16(repl, repl_len) }) else {
+        if !out_len.is_null() { unsafe { *out_len = 0 }; }
+        if !out_move_left_steps.is_null() { unsafe { *out_move_left_steps = 0 }; }
+        return ptr::null_mut();
+    };
+    let c = unsafe { slice_u16(clip, clip_len) }.unwrap_or(&[]);
+    let u = unsafe { slice_u16(user, user_len) }.unwrap_or(&[]);
+    let loc_bytes = unsafe { slice_bytes(locale_utf8 as *const u8, locale_len) }.unwrap_or(b"en");
+    let loc_str = core::str::from_utf8(loc_bytes).unwrap_or("en");
+    let dt = LocalDateTime {
+        year: now.year,
+        month: now.month,
+        day: now.day,
+        hour: now.hour,
+        minute: now.minute,
+        second: now.second,
+        weekday: now.weekday,
+        unix_seconds: now.unix_seconds,
+    };
+
+    let mut uuid_closure = || -> Vec<u16> {
+        let Some(cb) = uuid_cb else {
+            return Vec::new();
+        };
+        let mut buf = vec![0u16; 128];
+        let written = unsafe { cb(uuid_ctx, buf.as_mut_ptr(), buf.len()) };
+        buf.truncate(written.min(buf.len()));
+        buf
+    };
+    let gen_opt: Option<&mut dyn FnMut() -> Vec<u16>> = if uuid_cb.is_some() {
+        Some(&mut uuid_closure)
+    } else {
+        None
+    };
+
+    let expanded = expand_template_with_context(r, dt, c, u, loc_str, max_clip_chars, gen_opt);
+    if !out_move_left_steps.is_null() {
+        unsafe { *out_move_left_steps = expanded.move_left_steps };
+    }
+    leak_boxed_u16(expanded.text, out_len)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_te_template_uses_clipboard(repl: *const u16, repl_len: usize) -> i32 {
+    match unsafe { slice_u16(repl, repl_len) } {
+        Some(s) => if template_uses_clipboard(s) { 1 } else { 0 },
+        None => 0,
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_te_is_fast_direct_unicode(text: *const u16, len: usize) -> i32 {
+    match unsafe { slice_u16(text, len) } {
+        Some(s) => if is_fast_direct_unicode_candidate(s) { 1 } else { 0 },
+        None => 0,
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_te_utf8_to_utf16(
+    utf8: *const c_char,
+    len: usize,
+    out_len: *mut usize,
+) -> *mut u16 {
+    let Some(bytes) = (unsafe { slice_bytes(utf8 as *const u8, len) }) else {
+        if !out_len.is_null() { unsafe { *out_len = 0 }; }
+        return ptr::null_mut();
+    };
+    leak_boxed_u16(utf8_to_utf16(bytes), out_len)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_te_utf16_to_utf8(
+    utf16: *const u16,
+    len: usize,
+    out_len: *mut usize,
+) -> *mut c_char {
+    let Some(u) = (unsafe { slice_u16(utf16, len) }) else {
+        if !out_len.is_null() { unsafe { *out_len = 0 }; }
+        return ptr::null_mut();
+    };
+    leak_boxed_bytes(utf16_to_utf8(u), out_len) as *mut c_char
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_te_count_editor_steps(text: *const u16, len: usize) -> usize {
+    match unsafe { slice_u16(text, len) } {
+        Some(s) => count_editor_steps(s),
+        None => 0,
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn fka_te_fold_halfwidth(ch: u16) -> u16 {
+    fold_halfwidth_u16(ch)
+}
+
+#[no_mangle]
+pub extern "C" fn fka_te_fold_case(ch: u16) -> u16 {
+    fold_case_unicode_u16(ch)
+}
+
+#[no_mangle]
+pub extern "C" fn fka_te_is_word_char(ch: u16) -> i32 {
+    if is_word_char_u16(ch) { 1 } else { 0 }
+}
+
+#[no_mangle]
+pub extern "C" fn fka_te_days_from_civil(y: i32, m: i32, d: i32) -> i64 {
+    days_from_civil(y, m, d)
+}
+
+#[no_mangle]
+pub extern "C" fn fka_te_compute_weekday(y: i32, m: i32, d: i32) -> i32 {
+    compute_weekday(y, m, d)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_te_try_parse_date_offset(
+    token: *const u16,
+    len: usize,
+    out_delta: *mut i32,
+) -> i32 {
+    let Some(s) = (unsafe { slice_u16(token, len) }) else {
+        return 0;
+    };
+    match try_parse_date_offset_token(s) {
+        Some(delta) => {
+            if !out_delta.is_null() { unsafe { *out_delta = delta }; }
+            1
+        }
+        None => 0,
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_te_normalize_rule_utf16(
+    input: *const u16,
+    len: usize,
+    case_sensitive: i32,
+    fullwidth_sensitive: i32,
+    out_len: *mut usize,
+) -> *mut u16 {
+    let Some(s) = (unsafe { slice_u16(input, len) }) else {
+        if !out_len.is_null() { unsafe { *out_len = 0 }; }
+        return ptr::null_mut();
+    };
+    leak_boxed_u16(
+        normalize_rule_utf16(s, case_sensitive != 0, fullwidth_sensitive != 0),
+        out_len,
+    )
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_te_fallback_uuid_v4(seed: u64, out_len: *mut usize) -> *mut u16 {
+    let u: Vec<u16> = fallback_deterministic_uuid_v4(seed).encode_utf16().collect();
+    leak_boxed_u16(u, out_len)
+}
+
+// ── SearchTextMatcher ────────────────────────────────────────────────────────
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_st_fold_latin_to_ascii(
+    cp: u32,
+    out_two: *mut c_char,
+    out_is_upper: *mut i32,
+) -> usize {
+    let (bytes, len, is_upper) = fold_latin_char_to_ascii(cp);
+    if !out_is_upper.is_null() {
+        unsafe { *out_is_upper = if is_upper { 1 } else { 0 } };
+    }
+    if !out_two.is_null() && len > 0 {
+        unsafe {
+            *out_two.add(0) = bytes[0] as c_char;
+            if len > 1 {
+                *out_two.add(1) = bytes[1] as c_char;
+            }
+        }
+    }
+    len
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_st_compact_alnum_lower(
+    utf8: *const c_char,
+    len: usize,
+    out_len: *mut usize,
+) -> *mut c_char {
+    let Some(bytes) = (unsafe { slice_bytes(utf8 as *const u8, len) }) else {
+        if !out_len.is_null() { unsafe { *out_len = 0 }; }
+        return ptr::null_mut();
+    };
+    leak_boxed_bytes(compact_alpha_num_lower(bytes), out_len) as *mut c_char
+}
+
+#[no_mangle]
+pub extern "C" fn fka_st_hanzi_pinyin_initial(ch: u16) -> u8 {
+    hanzi_pinyin_initial(ch)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_st_extract_boundary_words_nul(
+    utf8: *const c_char,
+    len: usize,
+    out_len: *mut usize,
+) -> *mut c_char {
+    let Some(bytes) = (unsafe { slice_bytes(utf8 as *const u8, len) }) else {
+        if !out_len.is_null() { unsafe { *out_len = 0 }; }
+        return ptr::null_mut();
+    };
+    let words = extract_boundary_words_lower(bytes);
+    let mut packed = Vec::new();
+    for (idx, w) in words.iter().enumerate() {
+        if idx > 0 {
+            packed.push(0u8);
+        }
+        packed.extend_from_slice(w);
+    }
+    leak_boxed_bytes(packed, out_len) as *mut c_char
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_st_match_word_boundary(
+    words_ptr: *const *const c_char,
+    word_lens_ptr: *const usize,
+    word_count: usize,
+    query_ptr: *const c_char,
+    query_len: usize,
+) -> WordBoundaryMatch {
+    if word_count == 0 || words_ptr.is_null() || word_lens_ptr.is_null() {
+        return WordBoundaryMatch::default();
+    }
+    let Some(q) = (unsafe { slice_bytes(query_ptr as *const u8, query_len) }) else {
+        return WordBoundaryMatch::default();
+    };
+    let capped = word_count.min(crate::search_text::MAX_BOUNDARY_WORDS);
+    let mut slices: Vec<&[u8]> = Vec::with_capacity(capped);
+    for i in 0..capped {
+        let wp = unsafe { *words_ptr.add(i) };
+        let wl = unsafe { *word_lens_ptr.add(i) };
+        let Some(ws) = (unsafe { slice_bytes(wp as *const u8, wl) }) else {
+            return WordBoundaryMatch::default();
+        };
+        slices.push(ws);
+    }
+    match_word_boundary_prefix(&slices, q)
+}
+
+// ── OcrTableReconstructor ────────────────────────────────────────────────────
+
+#[repr(C)]
+pub struct FkaOcrTokenInput {
+    pub text: *const c_char,
+    pub text_len: usize,
+    pub x: i32,
+    pub y: i32,
+    pub w: i32,
+    pub h: i32,
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_ocr_sanitize_tsv_cell(
+    utf8: *const c_char,
+    len: usize,
+    out_len: *mut usize,
+) -> *mut c_char {
+    let Some(bytes) = (unsafe { slice_bytes(utf8 as *const u8, len) }) else {
+        if !out_len.is_null() { unsafe { *out_len = 0 }; }
+        return ptr::null_mut();
+    };
+    let s = String::from_utf8_lossy(bytes);
+    leak_boxed_bytes(sanitize_tsv_cell(&s).into_bytes(), out_len) as *mut c_char
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_ocr_is_separator_noise(utf8: *const c_char, len: usize) -> i32 {
+    let Some(bytes) = (unsafe { slice_bytes(utf8 as *const u8, len) }) else {
+        return 1;
+    };
+    let s = String::from_utf8_lossy(bytes);
+    if is_pure_separator_noise_token(&s) { 1 } else { 0 }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_ocr_escape_html(
+    utf8: *const c_char,
+    len: usize,
+    out_len: *mut usize,
+) -> *mut c_char {
+    let Some(bytes) = (unsafe { slice_bytes(utf8 as *const u8, len) }) else {
+        if !out_len.is_null() { unsafe { *out_len = 0 }; }
+        return ptr::null_mut();
+    };
+    let s = String::from_utf8_lossy(bytes);
+    leak_boxed_bytes(escape_html(&s).into_bytes(), out_len) as *mut c_char
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_ocr_build_cf_html(
+    frag_utf8: *const c_char,
+    frag_len: usize,
+    out_len: *mut usize,
+) -> *mut c_char {
+    let Some(bytes) = (unsafe { slice_bytes(frag_utf8 as *const u8, frag_len) }) else {
+        if !out_len.is_null() { unsafe { *out_len = 0 }; }
+        return ptr::null_mut();
+    };
+    let s = String::from_utf8_lossy(bytes);
+    leak_boxed_bytes(build_cf_html_clipboard_payload(&s).into_bytes(), out_len) as *mut c_char
+}
+
+/// Reconstructs a 2D table grid from pre-expanded OCR tokens.
+/// Returns a packed buffer of `row_count * col_count` length-prefixed UTF-8 cells:
+/// `[u32_le byte_len][bytes]...` in row-major order.
+#[no_mangle]
+pub unsafe extern "C" fn fka_ocr_reconstruct_table_packed(
+    tokens_ptr: *const FkaOcrTokenInput,
+    count: usize,
+    out_is_table: *mut i32,
+    out_rows: *mut usize,
+    out_cols: *mut usize,
+    out_len: *mut usize,
+) -> *mut u8 {
+    unsafe {
+        if !out_is_table.is_null() { *out_is_table = 0; }
+        if !out_rows.is_null() { *out_rows = 0; }
+        if !out_cols.is_null() { *out_cols = 0; }
+        if !out_len.is_null() { *out_len = 0; }
+    }
+    if tokens_ptr.is_null() || count == 0 || count > MAX_OCR_TOKENS {
+        return ptr::null_mut();
+    }
+    let raw = unsafe { slice::from_raw_parts(tokens_ptr, count) };
+    let mut tokens = Vec::with_capacity(count);
+    for t in raw {
+        let Some(bytes) = (unsafe { slice_bytes(t.text as *const u8, t.text_len) }) else {
+            continue;
+        };
+        tokens.push(CellToken {
+            text: String::from_utf8_lossy(bytes).into_owned(),
+            x: t.x,
+            y: t.y,
+            w: t.w,
+            h: t.h,
+        });
+    }
+    let grid = reconstruct_from_tokens(tokens);
+    if !grid.is_table {
+        return ptr::null_mut();
+    }
+    let mut packed = Vec::new();
+    for row in &grid.cells {
+        for cell in row {
+            let b = cell.as_bytes();
+            let blen = b.len() as u32;
+            packed.extend_from_slice(&blen.to_le_bytes());
+            packed.extend_from_slice(b);
+        }
+    }
+    unsafe {
+        if !out_is_table.is_null() { *out_is_table = 1; }
+        if !out_rows.is_null() { *out_rows = grid.row_count; }
+        if !out_cols.is_null() { *out_cols = grid.col_count; }
+    }
+    leak_boxed_bytes(packed, out_len)
+}
