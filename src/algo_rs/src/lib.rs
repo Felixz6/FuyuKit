@@ -4,6 +4,7 @@
 //! All algorithm modules forbid `unsafe`; only `ffi` crosses the C ABI boundary.
 
 pub mod bookmark;
+pub mod deep_ocr;
 pub mod gesture;
 pub mod ocr_layout;
 pub mod ocr_table;

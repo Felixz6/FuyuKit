@@ -11,6 +11,10 @@ use crate::bookmark::{
     parse_bookmark_query, score_and_rank_bookmarks, should_mix_bookmarks_in_general_query,
     should_skip_chromium_profile_subdir, BookmarkScoreHit, BookmarkScoreView,
 };
+use crate::deep_ocr::{
+    compute_ctc_char_intervals, decode_ctc_greedy_spans,
+    normalize_structured_json_punctuation, CtcSpan,
+};
 use crate::gesture::{
     angle_rad_to_dir, clamp_dpi_scale, compile_single_shape_template,
     compute_scaled_min_segment_px, compute_shape_similarity, is_adjacent_45, is_advancing,
@@ -51,6 +55,8 @@ const MAX_OCR_TOKENS: usize = 65_536;
 const MAX_OCR_LAYOUT_LINES: usize = 65_536;
 const MAX_BOOKMARK_ENTRIES: usize = 65_536;
 const MAX_BOOKMARK_WORDS_TOTAL: usize = 1_048_576;
+const MAX_CTC_ELEMS: usize = 64 * 1024 * 1024;
+const MAX_CTC_SPANS: usize = 65_536;
 
 #[inline]
 unsafe fn slice_bytes<'a>(ptr: *const u8, len: usize) -> Option<&'a [u8]> {
@@ -1361,6 +1367,101 @@ pub unsafe extern "C" fn fka_se_parse_size_clause_u16(
         return ParsedSizeClause::default();
     };
     parse_size_clause_u16(s)
+}
+
+// ── DeepOcrEngine (non-OpenCV helpers) ───────────────────────────────────────
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_deep_ocr_free_ctc_spans(ptr: *mut CtcSpan, len: usize) {
+    if ptr.is_null() || len == 0 {
+        return;
+    }
+    unsafe {
+        let _ = Box::from_raw(slice::from_raw_parts_mut(ptr, len));
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_deep_ocr_ctc_decode_spans(
+    data: *const f32,
+    rows: usize,
+    cols: usize,
+    valid_width_ratio: f32,
+    out_valid_steps: *mut f32,
+    out_span_count: *mut usize,
+) -> *mut CtcSpan {
+    if !out_valid_steps.is_null() {
+        unsafe { *out_valid_steps = 1.0; }
+    }
+    if !out_span_count.is_null() {
+        unsafe { *out_span_count = 0; }
+    }
+    if data.is_null() || rows == 0 || cols <= 1 {
+        return ptr::null_mut();
+    }
+    let Some(total) = rows.checked_mul(cols) else {
+        return ptr::null_mut();
+    };
+    if total > MAX_CTC_ELEMS {
+        return ptr::null_mut();
+    }
+    let mat_slice = unsafe { slice::from_raw_parts(data, total) };
+    let (spans, valid_steps) = decode_ctc_greedy_spans(mat_slice, rows, cols, valid_width_ratio);
+    if !out_valid_steps.is_null() {
+        unsafe { *out_valid_steps = valid_steps; }
+    }
+    let boxed = spans.into_boxed_slice();
+    let len = boxed.len();
+    if !out_span_count.is_null() {
+        unsafe { *out_span_count = len; }
+    }
+    if len == 0 {
+        return ptr::null_mut();
+    }
+    Box::into_raw(boxed) as *mut CtcSpan
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_deep_ocr_ctc_compute_intervals(
+    spans_ptr: *mut CtcSpan,
+    count: usize,
+    valid_steps: f32,
+) {
+    if spans_ptr.is_null() || count == 0 || count > MAX_CTC_SPANS {
+        return;
+    }
+    let spans = unsafe { slice::from_raw_parts_mut(spans_ptr, count) };
+    compute_ctc_char_intervals(spans, valid_steps);
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_deep_ocr_normalize_json_punct(
+    utf8: *const c_char,
+    len: usize,
+    out_changed: *mut i32,
+    out_len: *mut usize,
+) -> *mut c_char {
+    if !out_changed.is_null() {
+        unsafe { *out_changed = 0; }
+    }
+    if !out_len.is_null() {
+        unsafe { *out_len = 0; }
+    }
+    let Some(bytes) = (unsafe { slice_bytes(utf8 as *const u8, len) }) else {
+        return ptr::null_mut();
+    };
+    let Ok(s) = core::str::from_utf8(bytes) else {
+        return ptr::null_mut();
+    };
+    match normalize_structured_json_punctuation(s) {
+        Some(rebuilt) => {
+            if !out_changed.is_null() {
+                unsafe { *out_changed = 1; }
+            }
+            leak_boxed_bytes(rebuilt.into_bytes(), out_len) as *mut c_char
+        }
+        None => ptr::null_mut(),
+    }
 }
 
 // ── GestureRecognizer ────────────────────────────────────────────────────────

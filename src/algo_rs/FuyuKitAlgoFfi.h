@@ -380,6 +380,35 @@ int32_t fka_se_days_in_month(int32_t year, int32_t month);
 FkaSeParsedDateModifier fka_se_parse_date_modifier_u16(const uint16_t* spec, size_t len);
 FkaSeParsedSizeClause fka_se_parse_size_clause_u16(const uint16_t* spec, size_t len);
 
+// ── DeepOcrEngine (non-OpenCV helpers) ───────────────────────────────────────
+typedef struct FkaCtcSpan {
+    int32_t class_idx;
+    int32_t start_step;
+    int32_t end_step;
+    int32_t peak_step;
+    float peak_prob;
+    float norm_left;
+    float norm_right;
+} FkaCtcSpan;
+
+void fka_deep_ocr_free_ctc_spans(FkaCtcSpan* ptr, size_t len);
+FkaCtcSpan* fka_deep_ocr_ctc_decode_spans(
+    const float* data,
+    size_t rows,
+    size_t cols,
+    float valid_width_ratio,
+    float* out_valid_steps,
+    size_t* out_span_count);
+void fka_deep_ocr_ctc_compute_intervals(
+    FkaCtcSpan* spans,
+    size_t count,
+    float valid_steps);
+char* fka_deep_ocr_normalize_json_punct(
+    const char* utf8,
+    size_t len,
+    int32_t* out_changed,
+    size_t* out_len);
+
 #ifdef __cplusplus
 }
 #endif
