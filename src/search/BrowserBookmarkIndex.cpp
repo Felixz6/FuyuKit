@@ -31,10 +31,6 @@ std::string toLowerAscii(std::string_view s) {
     return text_match::toLowerAscii(s);
 }
 
-std::string_view trimView(std::string_view sv) noexcept {
-    return text_match::trimAsciiView(sv);
-}
-
 std::string takeOwnedBmString(char* ptr, size_t len) {
     if (!ptr || len == 0) return {};
     std::string out(ptr, len);

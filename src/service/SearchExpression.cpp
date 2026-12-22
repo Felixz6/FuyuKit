@@ -397,6 +397,8 @@ SearchClause parseSingleToken(const RawQueryToken& rawTok, const SearchParseOpti
         }
     }
 
+    int32_t matchedMacroId = -1;
+    size_t macroPrefixLen = 0;
     if (startsWithNoCase(token, L"file:")) {
         clause.filterType = SearchFilterType::FileOnly;
         token = token.substr(5);
@@ -424,11 +426,10 @@ SearchClause parseSingleToken(const RawQueryToken& rawTok, const SearchParseOpti
             start = end + 1;
         }
         return clause;
-    } else if (size_t macroPrefixLen = 0; matchCategoryMacroToken(token, macroPrefixLen) >= 0) {
-        const int32_t macroId = matchCategoryMacroToken(token, macroPrefixLen);
+    } else if ((matchedMacroId = matchCategoryMacroToken(token, macroPrefixLen)) >= 0) {
         clause.filterType = SearchFilterType::Extension;
         size_t extLen = 0;
-        const char* extBuf = fka_se_macro_extensions_nul(macroId, &extLen);
+        const char* extBuf = fka_se_macro_extensions_nul(matchedMacroId, &extLen);
         if (extBuf && extLen > 0) {
             size_t start = 0;
             for (size_t ei = 0; ei <= extLen; ++ei) {
