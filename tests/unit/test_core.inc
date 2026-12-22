@@ -6830,41 +6830,42 @@ TEST(TranslationServiceTest, ProtocolParsersLanguageRoutingAndDpapiRoundTrip) {
     EXPECT_EQ(mergedGoogle, "你好\n世界");
     EXPECT_EQ(detected, "en");
 
-    ASSERT_TRUE(TranslationService::parseOpenAiBatchResponse(
-        R"({"choices":[{"message":{"content":"```json\n{\"translations\":[{\"id\":0,\"text\":\"保存\"},{\"id\":1,\"text\":\"取消\"}]}\n```"}}]})",
-        2, out));
+    // MSVC 传统预处理器会在宏参数内误解析含 `\"` 的原始字符串字面量，先提取为具名常量
+    constexpr const char* kBatchFencedJson =
+        R"({"choices":[{"message":{"content":"```json\n{\"translations\":[{\"id\":0,\"text\":\"保存\"},{\"id\":1,\"text\":\"取消\"}]}\n```"}}]})";
+    ASSERT_TRUE(TranslationService::parseOpenAiBatchResponse(kBatchFencedJson, 2, out));
     ASSERT_EQ(out.size(), 2u);
     EXPECT_EQ(out[0], "保存");
     EXPECT_EQ(out[1], "取消");
 
     // 3a. 思考链 <think>...</think> 内含干扰 JSON 花括号时，必须剥离思考块并提取最终译文 JSON
-    ASSERT_TRUE(TranslationService::parseOpenAiBatchResponse(
-        R"({"choices":[{"message":{"content":"<think>Input schema is {\"id\":0,\"text\":\"Settings\"} so keep JSON valid.</think>\n```json\n{\"translations\":[{\"id\":0,\"text\":\"设置\"},{\"id\":1,\"text\":\"导出\"}]}\n```"}}]})",
-        2, out));
+    constexpr const char* kBatchThinkJson =
+        R"({"choices":[{"message":{"content":"<think>Input schema is {\"id\":0,\"text\":\"Settings\"} so keep JSON valid.</think>\n```json\n{\"translations\":[{\"id\":0,\"text\":\"设置\"},{\"id\":1,\"text\":\"导出\"}]}\n```"}}]})";
+    ASSERT_TRUE(TranslationService::parseOpenAiBatchResponse(kBatchThinkJson, 2, out));
     ASSERT_EQ(out.size(), 2u);
     EXPECT_EQ(out[0], "设置");
     EXPECT_EQ(out[1], "导出");
 
     // 3a-2. 字符串数字 id ("0"/"1")、别名字段 ("translation"/"translated")、防截断全量门禁与单条纯文本降级
-    ASSERT_TRUE(TranslationService::parseOpenAiBatchResponse(
-        R"({"choices":[{"message":{"content":"{\"translations\":[{\"id\":\"0\",\"translation\":\"保存\"},{\"id\":\"1\",\"translated\":\"取消\"}]}"}}]})",
-        2, out));
+    constexpr const char* kBatchAliasJson =
+        R"({"choices":[{"message":{"content":"{\"translations\":[{\"id\":\"0\",\"translation\":\"保存\"},{\"id\":\"1\",\"translated\":\"取消\"}]}"}}]})";
+    ASSERT_TRUE(TranslationService::parseOpenAiBatchResponse(kBatchAliasJson, 2, out));
     ASSERT_EQ(out.size(), 2u);
     EXPECT_EQ(out[0], "保存");
     EXPECT_EQ(out[1], "取消");
 
     // 多条批处理若模型仅返回部分条目或含 null/空文本，必须判失败以触发二分补译，严禁静默留白
-    EXPECT_FALSE(TranslationService::parseOpenAiBatchResponse(
-        R"({"choices":[{"message":{"content":"{\"translations\":[{\"id\":0,\"text\":\"仅有一条\"}]}"}}]})",
-        2, out));
-    EXPECT_FALSE(TranslationService::parseOpenAiBatchResponse(
-        R"({"choices":[{"message":{"content":"{\"translations\":[{\"id\":0,\"text\":\"正常\"},{\"id\":1,\"text\":null}]}"}}]})",
-        2, out));
+    constexpr const char* kBatchPartialJson =
+        R"({"choices":[{"message":{"content":"{\"translations\":[{\"id\":0,\"text\":\"仅有一条\"}]}"}}]})";
+    EXPECT_FALSE(TranslationService::parseOpenAiBatchResponse(kBatchPartialJson, 2, out));
+    constexpr const char* kBatchNullTextJson =
+        R"({"choices":[{"message":{"content":"{\"translations\":[{\"id\":0,\"text\":\"正常\"},{\"id\":1,\"text\":null}]}"}}]})";
+    EXPECT_FALSE(TranslationService::parseOpenAiBatchResponse(kBatchNullTextJson, 2, out));
 
     // 单条请求兼容直接对象与纯文本回复，但必须拦截未闭合思考链或截断的 JSON 残片
-    ASSERT_TRUE(TranslationService::parseOpenAiBatchResponse(
-        R"({"choices":[{"message":{"content":"{\"id\":0,\"text\":\"你好，世界\"}"}}]})",
-        1, out));
+    constexpr const char* kSingleObjJson =
+        R"({"choices":[{"message":{"content":"{\"id\":0,\"text\":\"你好，世界\"}"}}]})";
+    ASSERT_TRUE(TranslationService::parseOpenAiBatchResponse(kSingleObjJson, 1, out));
     ASSERT_EQ(out.size(), 1u);
     EXPECT_EQ(out[0], "你好，世界");
 
@@ -6877,9 +6878,9 @@ TEST(TranslationServiceTest, ProtocolParsersLanguageRoutingAndDpapiRoundTrip) {
     EXPECT_FALSE(TranslationService::parseOpenAiBatchResponse(
         R"({"choices":[{"message":{"content":"<think>thinking truncated without close tag"}}]})",
         1, out));
-    EXPECT_FALSE(TranslationService::parseOpenAiBatchResponse(
-        R"({"choices":[{"message":{"content":"{\"translations\":[{\"id\":0"}}]})",
-        1, out));
+    constexpr const char* kSingleTruncatedJson =
+        R"({"choices":[{"message":{"content":"{\"translations\":[{\"id\":0"}}]})";
+    EXPECT_FALSE(TranslationService::parseOpenAiBatchResponse(kSingleTruncatedJson, 1, out));
 
     // 3a-3. 模型自适应分批、超时下限与安全并发策略校验（Index-Translate 2B/9B/35B、本机 Ollama、通用 BYOK）
     const auto p35b = TranslationService::resolveOpenAiBatchPolicy(

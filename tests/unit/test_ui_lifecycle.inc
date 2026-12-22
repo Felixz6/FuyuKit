@@ -2204,16 +2204,17 @@ TEST(QuickTranslatePopupContractTest, FormatsProviderLabelAndDirectionBadge) {
     EXPECT_EQ(swappedAutoBack.targetLang, "ja");
 
     // 单段纯文本直译解析器防回归：原文含双引号/换行/思考链/JSON 兜底均可无损提取
+    // MSVC 传统预处理器会在宏参数内误解析含 `\"` 的原始字符串字面量，先提取为具名常量
     using tools3000::core::translate::TranslationService;
     std::string plainOut;
-    EXPECT_TRUE(TranslationService::parseOpenAiSingleTextResponse(
-        R"({"choices":[{"message":{"content":"<think>reasoning</think>\nLine 1 with \"quotes\"\nLine 2"}}]})",
-        plainOut));
+    constexpr const char* kSingleThinkQuotesJson =
+        R"({"choices":[{"message":{"content":"<think>reasoning</think>\nLine 1 with \"quotes\"\nLine 2"}}]})";
+    EXPECT_TRUE(TranslationService::parseOpenAiSingleTextResponse(kSingleThinkQuotesJson, plainOut));
     EXPECT_EQ(plainOut, "Line 1 with \"quotes\"\nLine 2");
 
-    EXPECT_TRUE(TranslationService::parseOpenAiSingleTextResponse(
-        R"({"choices":[{"message":{"content":"{\"translations\":[{\"id\":0,\"text\":\"Unwrapped text\"}]}"}}]})",
-        plainOut));
+    constexpr const char* kSingleWrappedJson =
+        R"({"choices":[{"message":{"content":"{\"translations\":[{\"id\":0,\"text\":\"Unwrapped text\"}]}"}}]})";
+    EXPECT_TRUE(TranslationService::parseOpenAiSingleTextResponse(kSingleWrappedJson, plainOut));
     EXPECT_EQ(plainOut, "Unwrapped text");
 
     EXPECT_EQ(TranslationService::toDeepLSourceLangCode("zh-CN"), "ZH");
