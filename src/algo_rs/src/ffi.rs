@@ -5,6 +5,12 @@ use std::ffi::c_char;
 use std::ptr;
 use std::slice;
 
+use crate::bookmark::{
+    build_origin_fallback_prefixes, build_sqlite_file_uri, detect_image_mime_cstr,
+    extract_host_lower_from_lower_url, extract_origin_lower, is_safe_http_url,
+    parse_bookmark_query, score_and_rank_bookmarks, should_mix_bookmarks_in_general_query,
+    should_skip_chromium_profile_subdir, BookmarkScoreHit, BookmarkScoreView,
+};
 use crate::gesture::{
     angle_rad_to_dir, clamp_dpi_scale, compile_single_shape_template,
     compute_scaled_min_segment_px, compute_shape_similarity, is_adjacent_45, is_advancing,
@@ -38,6 +44,8 @@ const MAX_SLICE_BYTES: usize = 256 * 1024 * 1024;
 const MAX_SLICE_U16: usize = 128 * 1024 * 1024;
 const MAX_OCR_TOKENS: usize = 65_536;
 const MAX_OCR_LAYOUT_LINES: usize = 65_536;
+const MAX_BOOKMARK_ENTRIES: usize = 65_536;
+const MAX_BOOKMARK_WORDS_TOTAL: usize = 1_048_576;
 
 #[inline]
 unsafe fn slice_bytes<'a>(ptr: *const u8, len: usize) -> Option<&'a [u8]> {
@@ -990,6 +998,231 @@ pub unsafe extern "C" fn fka_ocr_format_layout_u16(
         dst.copy_from_slice(&map);
     }
     leak_boxed_u16(merged, out_len)
+}
+
+// ── BrowserBookmarkIndex ─────────────────────────────────────────────────────
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FkaBmSlice {
+    pub ptr: *const c_char,
+    pub len: usize,
+}
+
+#[repr(C)]
+pub struct FkaBookmarkScoreInput {
+    pub title_lower: FkaBmSlice,
+    pub title_acronym_lower: FkaBmSlice,
+    pub host_lower: FkaBmSlice,
+    pub url_lower: FkaBmSlice,
+    pub folder_lower: FkaBmSlice,
+    pub folder_acronym_lower: FkaBmSlice,
+    pub words_offset: usize,
+    pub words_count: usize,
+    pub date_added_micros: u64,
+}
+
+unsafe fn bm_slice<'a>(s: FkaBmSlice) -> &'a [u8] {
+    unsafe { slice_bytes(s.ptr as *const u8, s.len) }.unwrap_or(&[])
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_bm_is_safe_http_url(url: *const c_char, len: usize) -> i32 {
+    let Some(bytes) = (unsafe { slice_bytes(url as *const u8, len) }) else {
+        return 0;
+    };
+    if is_safe_http_url(bytes) { 1 } else { 0 }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_bm_extract_host_lower(
+    url_lower: *const c_char,
+    len: usize,
+    out_len: *mut usize,
+) -> *mut c_char {
+    let Some(bytes) = (unsafe { slice_bytes(url_lower as *const u8, len) }) else {
+        if !out_len.is_null() { unsafe { *out_len = 0 }; }
+        return ptr::null_mut();
+    };
+    leak_boxed_bytes(extract_host_lower_from_lower_url(bytes), out_len) as *mut c_char
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_bm_extract_origin_lower(
+    url: *const c_char,
+    len: usize,
+    out_len: *mut usize,
+) -> *mut c_char {
+    let Some(bytes) = (unsafe { slice_bytes(url as *const u8, len) }) else {
+        if !out_len.is_null() { unsafe { *out_len = 0 }; }
+        return ptr::null_mut();
+    };
+    leak_boxed_bytes(extract_origin_lower(bytes), out_len) as *mut c_char
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_bm_build_origin_prefixes_nul(
+    origin_lower: *const c_char,
+    len: usize,
+    out_len: *mut usize,
+) -> *mut c_char {
+    let Some(bytes) = (unsafe { slice_bytes(origin_lower as *const u8, len) }) else {
+        if !out_len.is_null() { unsafe { *out_len = 0 }; }
+        return ptr::null_mut();
+    };
+    let prefixes = build_origin_fallback_prefixes(bytes);
+    let mut packed = Vec::new();
+    for (idx, p) in prefixes.iter().enumerate() {
+        if idx > 0 {
+            packed.push(0u8);
+        }
+        packed.extend_from_slice(p);
+    }
+    leak_boxed_bytes(packed, out_len) as *mut c_char
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_bm_detect_image_mime(data: *const u8, len: usize) -> *const c_char {
+    let Some(bytes) = (unsafe { slice_bytes(data, len) }) else {
+        return ptr::null();
+    };
+    match detect_image_mime_cstr(bytes) {
+        Some(m) => m.as_ptr() as *const c_char,
+        None => ptr::null(),
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_bm_build_sqlite_file_uri(
+    utf8_path: *const c_char,
+    path_len: usize,
+    query_flags: *const c_char,
+    flags_len: usize,
+    out_len: *mut usize,
+) -> *mut c_char {
+    let Some(path_bytes) = (unsafe { slice_bytes(utf8_path as *const u8, path_len) }) else {
+        if !out_len.is_null() { unsafe { *out_len = 0 }; }
+        return ptr::null_mut();
+    };
+    let flags_bytes = unsafe { slice_bytes(query_flags as *const u8, flags_len) }.unwrap_or(&[]);
+    leak_boxed_bytes(build_sqlite_file_uri(path_bytes, flags_bytes), out_len) as *mut c_char
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_bm_should_skip_profile(lower_dir: *const c_char, len: usize) -> i32 {
+    let Some(bytes) = (unsafe { slice_bytes(lower_dir as *const u8, len) }) else {
+        return 1;
+    };
+    if should_skip_chromium_profile_subdir(bytes) { 1 } else { 0 }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_bm_parse_query(
+    raw_query: *const c_char,
+    len: usize,
+    out_is_explicit: *mut i32,
+    out_len: *mut usize,
+) -> *mut c_char {
+    if !out_is_explicit.is_null() {
+        unsafe { *out_is_explicit = 0; }
+    }
+    let Some(bytes) = (unsafe { slice_bytes(raw_query as *const u8, len) }) else {
+        if !out_len.is_null() { unsafe { *out_len = 0 }; }
+        return ptr::null_mut();
+    };
+    let (is_explicit, clean) = parse_bookmark_query(bytes);
+    if !out_is_explicit.is_null() {
+        unsafe { *out_is_explicit = if is_explicit { 1 } else { 0 }; }
+    }
+    leak_boxed_bytes(clean, out_len) as *mut c_char
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_bm_should_mix_general_query(raw_query: *const c_char, len: usize) -> i32 {
+    let Some(bytes) = (unsafe { slice_bytes(raw_query as *const u8, len) }) else {
+        return 0;
+    };
+    if should_mix_bookmarks_in_general_query(bytes) { 1 } else { 0 }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_bm_free_hits(ptr: *mut BookmarkScoreHit, len: usize) {
+    if ptr.is_null() || len == 0 {
+        return;
+    }
+    unsafe {
+        let _ = Box::from_raw(slice::from_raw_parts_mut(ptr, len));
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fka_bm_score_entries(
+    entries_ptr: *const FkaBookmarkScoreInput,
+    entry_count: usize,
+    words_ptr: *const FkaBmSlice,
+    total_word_count: usize,
+    query: *const c_char,
+    query_len: usize,
+    limit: usize,
+    min_score: i32,
+    out_hit_count: *mut usize,
+) -> *mut BookmarkScoreHit {
+    if !out_hit_count.is_null() {
+        unsafe { *out_hit_count = 0; }
+    }
+    if entries_ptr.is_null()
+        || entry_count == 0
+        || entry_count > MAX_BOOKMARK_ENTRIES
+        || total_word_count > MAX_BOOKMARK_WORDS_TOTAL
+        || (total_word_count > 0 && words_ptr.is_null())
+    {
+        return ptr::null_mut();
+    }
+    let Some(query_bytes) = (unsafe { slice_bytes(query as *const u8, query_len) }) else {
+        return ptr::null_mut();
+    };
+    let raw_entries = unsafe { slice::from_raw_parts(entries_ptr, entry_count) };
+    let mut word_slices: Vec<&[u8]> = Vec::with_capacity(total_word_count);
+    if total_word_count > 0 {
+        let raw_words = unsafe { slice::from_raw_parts(words_ptr, total_word_count) };
+        for &w in raw_words {
+            word_slices.push(unsafe { bm_slice(w) });
+        }
+    }
+    let mut views: Vec<BookmarkScoreView<'_>> = Vec::with_capacity(entry_count);
+    for e in raw_entries {
+        let words = if e.words_count == 0 {
+            &[][..]
+        } else if let Some(end) = e.words_offset.checked_add(e.words_count) {
+            if end <= word_slices.len() {
+                &word_slices[e.words_offset..end]
+            } else {
+                &[][..]
+            }
+        } else {
+            &[][..]
+        };
+        views.push(BookmarkScoreView {
+            title_lower: unsafe { bm_slice(e.title_lower) },
+            title_acronym_lower: unsafe { bm_slice(e.title_acronym_lower) },
+            title_words_lower: words,
+            host_lower: unsafe { bm_slice(e.host_lower) },
+            url_lower: unsafe { bm_slice(e.url_lower) },
+            folder_lower: unsafe { bm_slice(e.folder_lower) },
+            folder_acronym_lower: unsafe { bm_slice(e.folder_acronym_lower) },
+            date_added_micros: e.date_added_micros,
+        });
+    }
+    let hits = score_and_rank_bookmarks(&views, query_bytes, limit, min_score);
+    let boxed = hits.into_boxed_slice();
+    let len = boxed.len();
+    if !out_hit_count.is_null() {
+        unsafe { *out_hit_count = len; }
+    }
+    if len == 0 {
+        return ptr::null_mut();
+    }
+    Box::into_raw(boxed) as *mut BookmarkScoreHit
 }
 
 // ── GestureRecognizer ────────────────────────────────────────────────────────

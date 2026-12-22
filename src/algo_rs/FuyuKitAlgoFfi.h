@@ -290,6 +290,51 @@ int32_t fka_ges_match_compiled_shapes(
     int32_t threshold_percent, int32_t min_seg_dist, double dpi_scale,
     FkaShapeMatchDiag* out_diag);
 
+// ── BrowserBookmarkIndex ─────────────────────────────────────────────────────
+typedef struct FkaBmSlice {
+    const char* ptr;
+    size_t len;
+} FkaBmSlice;
+
+typedef struct FkaBookmarkScoreInput {
+    FkaBmSlice title_lower;
+    FkaBmSlice title_acronym_lower;
+    FkaBmSlice host_lower;
+    FkaBmSlice url_lower;
+    FkaBmSlice folder_lower;
+    FkaBmSlice folder_acronym_lower;
+    size_t words_offset;
+    size_t words_count;
+    uint64_t date_added_micros;
+} FkaBookmarkScoreInput;
+
+typedef struct FkaBookmarkScoreHit {
+    uint32_t index;
+    int32_t score;
+} FkaBookmarkScoreHit;
+
+int32_t fka_bm_is_safe_http_url(const char* url, size_t len);
+char* fka_bm_extract_host_lower(const char* url_lower, size_t len, size_t* out_len);
+char* fka_bm_extract_origin_lower(const char* url, size_t len, size_t* out_len);
+char* fka_bm_build_origin_prefixes_nul(const char* origin_lower, size_t len, size_t* out_len);
+const char* fka_bm_detect_image_mime(const uint8_t* data, size_t len);
+char* fka_bm_build_sqlite_file_uri(
+    const char* utf8_path, size_t path_len,
+    const char* query_flags, size_t flags_len,
+    size_t* out_len);
+int32_t fka_bm_should_skip_profile(const char* lower_dir, size_t len);
+char* fka_bm_parse_query(
+    const char* raw_query, size_t len,
+    int32_t* out_is_explicit, size_t* out_len);
+int32_t fka_bm_should_mix_general_query(const char* raw_query, size_t len);
+void fka_bm_free_hits(FkaBookmarkScoreHit* ptr, size_t len);
+FkaBookmarkScoreHit* fka_bm_score_entries(
+    const FkaBookmarkScoreInput* entries, size_t entry_count,
+    const FkaBmSlice* words, size_t total_word_count,
+    const char* query, size_t query_len,
+    size_t limit, int32_t min_score,
+    size_t* out_hit_count);
+
 #ifdef __cplusplus
 }
 #endif
