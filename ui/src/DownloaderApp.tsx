@@ -2,18 +2,31 @@
  * DownloaderApp.tsx — 独立无边框 Apple 液态玻璃下载管理器窗口
  * ───────────────────────────────────────────────────────────────────────────── */
 
-import { useCallback, useEffect, useMemo, useState, type FC } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FC } from 'react';
 import {
+  ArrowUpDown,
+  Check,
   CheckCircle2,
+  ChevronDown,
+  Clock,
   Copy,
   Download,
+  File,
+  FileArchive,
+  FileOutput,
+  FileText,
+  Film,
   FolderOpen,
+  Gauge,
   Globe,
   Info,
+  LayoutGrid,
   Link2,
   Maximize2,
   Minimize2,
   Minus,
+  Music,
+  Package,
   Pause,
   Play,
   Plus,
@@ -21,7 +34,6 @@ import {
   ShieldCheck,
   Trash2,
   X,
-  ExternalLink,
   AlertTriangle,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -32,8 +44,10 @@ import {
   formatEta,
   formatSpeed,
   type BrowserHandoffPayload,
+  type BrowserIntegrationStatus,
   type CategoryResolution,
   type ChecksumResult,
+  type DownloaderSettings,
   type DownloaderStateSnapshot,
   type DownloadTaskRecord,
   type ProbeResult,
@@ -41,12 +55,132 @@ import {
 import './DownloaderApp.css';
 
 type FilterTab = 'all' | 'active' | 'completed' | 'failed';
+type SortMode = 'newest' | 'oldest' | 'sizeDesc' | 'nameAsc';
+type FileIconKind = 'documents' | 'compressed' | 'programs' | 'video' | 'music' | 'other';
+
+const SPEED_LIMIT_PRESETS_KBPS = [0, 1024, 2048, 5120, 10240, 20480] as const;
+
+function isTaskActiveStatus(status: DownloadTaskRecord['status']): boolean {
+  return (
+    status === 'queued' ||
+    status === 'probing' ||
+    status === 'downloading' ||
+    status === 'verifying' ||
+    status === 'paused'
+  );
+}
+
+function isTaskRunningStatus(status: DownloadTaskRecord['status']): boolean {
+  return (
+    status === 'downloading' ||
+    status === 'probing' ||
+    status === 'verifying' ||
+    status === 'queued'
+  );
+}
+
+function inferFileIconKind(task: DownloadTaskRecord): FileIconKind {
+  if (
+    task.categoryId === 'documents' ||
+    task.categoryId === 'compressed' ||
+    task.categoryId === 'programs' ||
+    task.categoryId === 'video' ||
+    task.categoryId === 'music'
+  ) {
+    return task.categoryId;
+  }
+  const ext = task.fileName.split('.').pop()?.toLowerCase() ?? '';
+  if (/^(doc|docx|pdf|xls|xlsx|ppt|pptx|odt|ods|odp|csv|md|txt|epub|mobi|azw3|djvu|rtf)$/.test(ext)) {
+    return 'documents';
+  }
+  if (/^(zip|rar|7z|tar|gz|bz2|xz|zst|tgz|tbz2|txz|lz|lz4|lzma|cab|iso|img|vhd|vhdx|vmdk|wim)$/.test(ext)) {
+    return 'compressed';
+  }
+  if (/^(exe|msi|msix|msixbundle|appx|appxbundle|apk|apks|xapk|ipa|deb|rpm|dmg|pkg|run|jar|appimage)$/.test(ext)) {
+    return 'programs';
+  }
+  if (/^(mp4|mkv|avi|mov|wmv|flv|webm|ogv|m4v|mpg|mpeg|ts|m2ts|mts)$/.test(ext)) {
+    return 'video';
+  }
+  if (/^(mp3|wav|flac|aac|m4a|m4b|opus|ogg|wma|aiff|ape)$/.test(ext)) {
+    return 'music';
+  }
+  return 'other';
+}
+
+function renderFileTypeIcon(kind: FileIconKind, size = 18) {
+  switch (kind) {
+    case 'documents':
+      return <FileText size={size} />;
+    case 'compressed':
+      return <FileArchive size={size} />;
+    case 'programs':
+      return <Package size={size} />;
+    case 'video':
+      return <Film size={size} />;
+    case 'music':
+      return <Music size={size} />;
+    default:
+      return <File size={size} />;
+  }
+}
+
+function extractSourceHost(rawUrl?: string): string {
+  if (!rawUrl) return '';
+  try {
+    return new URL(rawUrl).hostname.replace(/^www\./i, '');
+  } catch {
+    return '';
+  }
+}
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+function formatTaskTime(
+  ms: number | undefined,
+  formatToday: (time: string) => string,
+  formatYesterday: (time: string) => string,
+): { short: string; full: string } | null {
+  if (!ms || !Number.isFinite(ms) || ms <= 0) return null;
+  const date = new Date(ms);
+  const now = new Date();
+  const timeStr = `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+  const full = date.toLocaleString();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startOfYesterday = startOfToday - 86_400_000;
+  if (ms >= startOfToday && ms < startOfToday + 86_400_000) {
+    return { short: formatToday(timeStr), full };
+  }
+  if (ms >= startOfYesterday && ms < startOfToday) {
+    return { short: formatYesterday(timeStr), full };
+  }
+  const datePrefix =
+    date.getFullYear() === now.getFullYear()
+      ? `${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`
+      : `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+  return { short: `${datePrefix} ${timeStr}`, full };
+}
 
 export const DownloaderApp: FC = () => {
   const { t } = useTranslation();
   const [state, setState] = useState<DownloaderStateSnapshot | null>(null);
   const [filter, setFilter] = useState<FilterTab>('all');
+  const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortMode, setSortMode] = useState<SortMode>('newest');
   const [isMaximized, setIsMaximized] = useState(false);
+
+  // Speed limit popover, sort menu & browser takeover status
+  const [showSpeedPopover, setShowSpeedPopover] = useState(false);
+  const [showSortMenu, setShowSortMenu] = useState(false);
+  const [customSpeedKbps, setCustomSpeedKbps] = useState('0');
+  const [speedSaving, setSpeedSaving] = useState(false);
+  const [browserStatus, setBrowserStatus] = useState<BrowserIntegrationStatus | null>(null);
+  const speedWrapRef = useRef<HTMLDivElement | null>(null);
+  const sortWrapRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   // Add download modal + live probe + category routing
   const [showAddModal, setShowAddModal] = useState(false);
@@ -68,9 +202,9 @@ export const DownloaderApp: FC = () => {
   const [handoffConnections, setHandoffConnections] = useState(8);
   const [handoffProbing, setHandoffProbing] = useState(false);
 
-  // Remove confirmation modal (with optional delete disk file, checked by default)
+  // Remove confirmation modal (safe default: unchecked for completed files)
   const [removeTarget, setRemoveTarget] = useState<DownloadTaskRecord | null>(null);
-  const [removeDeleteFile, setRemoveDeleteFile] = useState(true);
+  const [removeDeleteFile, setRemoveDeleteFile] = useState(false);
 
   // Refresh expired URL modal
   const [refreshTarget, setRefreshTarget] = useState<DownloadTaskRecord | null>(null);
@@ -99,6 +233,15 @@ export const DownloaderApp: FC = () => {
     }
   }, []);
 
+  const loadBrowserStatus = useCallback(async () => {
+    const res = await bridgeRequest<BrowserIntegrationStatus>('downloader.browserStatus', undefined, {
+      silent: true,
+    });
+    if (res && typeof res.nmhostFound === 'boolean') {
+      setBrowserStatus(res);
+    }
+  }, []);
+
   useEffect(() => {
     let active = true;
     void bridgeRequest<DownloaderStateSnapshot>('downloader.getState', undefined, {
@@ -113,6 +256,13 @@ export const DownloaderApp: FC = () => {
     }).then((res) => {
       if (active && res && typeof res.isMaximized === 'boolean') {
         setIsMaximized(res.isMaximized);
+      }
+    });
+    void bridgeRequest<BrowserIntegrationStatus>('downloader.browserStatus', undefined, {
+      silent: true,
+    }).then((res) => {
+      if (active && res && typeof res.nmhostFound === 'boolean') {
+        setBrowserStatus(res);
       }
     });
     return () => {
@@ -148,21 +298,82 @@ export const DownloaderApp: FC = () => {
     }
   });
 
-  const filteredTasks = useMemo(() => {
+  const statusCounts = useMemo(() => {
     const tasks = state?.tasks ?? [];
-    if (filter === 'active') {
-      return tasks.filter((x) =>
-        ['queued', 'probing', 'downloading', 'verifying', 'paused'].includes(x.status),
-      );
+    let active = 0;
+    let completed = 0;
+    let failed = 0;
+    for (const task of tasks) {
+      if (isTaskActiveStatus(task.status)) active += 1;
+      else if (task.status === 'completed') completed += 1;
+      else if (task.status === 'failed') failed += 1;
     }
-    if (filter === 'completed') {
-      return tasks.filter((x) => x.status === 'completed');
-    }
-    if (filter === 'failed') {
-      return tasks.filter((x) => x.status === 'failed');
-    }
+    return { all: tasks.length, active, completed, failed };
+  }, [state]);
+
+  const pausableTasks = useMemo(
+    () => (state?.tasks ?? []).filter((x) => isTaskRunningStatus(x.status)),
+    [state],
+  );
+
+  const pausedTasks = useMemo(
+    () => (state?.tasks ?? []).filter((x) => x.status === 'paused'),
+    [state],
+  );
+
+  const statusScopedTasks = useMemo(() => {
+    const tasks = state?.tasks ?? [];
+    if (filter === 'active') return tasks.filter((x) => isTaskActiveStatus(x.status));
+    if (filter === 'completed') return tasks.filter((x) => x.status === 'completed');
+    if (filter === 'failed') return tasks.filter((x) => x.status === 'failed');
     return tasks;
   }, [state, filter]);
+
+  const categoryItems = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const task of statusScopedTasks) {
+      const kind = inferFileIconKind(task);
+      counts.set(kind, (counts.get(kind) ?? 0) + 1);
+    }
+    const allKindsPresent = new Set((state?.tasks ?? []).map((tItem) => inferFileIconKind(tItem)));
+    const order: FileIconKind[] = ['programs', 'compressed', 'documents', 'video', 'music', 'other'];
+    return order
+      .filter((kind) => kind !== 'other' || allKindsPresent.has('other') || categoryFilter === 'other')
+      .map((kind) => ({
+        id: kind,
+        count: counts.get(kind) ?? 0,
+      }));
+  }, [statusScopedTasks, state, categoryFilter]);
+
+  const filteredTasks = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const matched = statusScopedTasks.filter((task) => {
+      if (categoryFilter !== 'all' && inferFileIconKind(task) !== categoryFilter) return false;
+      if (q) {
+        const host = extractSourceHost(task.finalUrl || task.url).toLowerCase();
+        const name = task.fileName.toLowerCase();
+        const cat = (task.categoryName ?? '').toLowerCase();
+        if (!name.includes(q) && !host.includes(q) && !cat.includes(q)) return false;
+      }
+      return true;
+    });
+    const sorted = [...matched];
+    sorted.sort((a, b) => {
+      if (sortMode === 'nameAsc') {
+        return a.fileName.localeCompare(b.fileName);
+      }
+      if (sortMode === 'sizeDesc') {
+        return (b.size ?? b.downloaded) - (a.size ?? a.downloaded);
+      }
+      const ta = a.completedAtMs || a.createdAtMs || 0;
+      const tb = b.completedAtMs || b.createdAtMs || 0;
+      return sortMode === 'oldest' ? ta - tb : tb - ta;
+    });
+    return sorted;
+  }, [statusScopedTasks, categoryFilter, searchQuery, sortMode]);
+
+  const hasActiveFilters = filter !== 'all' || categoryFilter !== 'all' || searchQuery.trim().length > 0;
+  const globalLimitKbps = state?.settings.global_speed_limit_kbps ?? 0;
 
   const resolveCategoryLabel = useCallback(
     (categoryId?: string, categoryName?: string) => {
@@ -308,7 +519,7 @@ export const DownloaderApp: FC = () => {
       setDetailTaskId(null);
     }
     setRemoveTarget(null);
-    setRemoveDeleteFile(true);
+    setRemoveDeleteFile(false);
     void refreshState();
   };
 
@@ -436,11 +647,139 @@ export const DownloaderApp: FC = () => {
       await bridgeRequest('downloader.showInFolder', { path: task.savePath }, { silent: true });
     } else if (action === 'remove') {
       setRemoveTarget(task);
-      setRemoveDeleteFile(true);
+      setRemoveDeleteFile(task.status !== 'completed');
       return;
     }
     void refreshState();
   };
+
+  const handleApplySpeedLimit = async (kbps: number) => {
+    const normalized = Math.max(0, Math.round(kbps) || 0);
+    setSpeedSaving(true);
+    try {
+      const res = await bridgeRequest<{ ok?: boolean; data?: DownloaderSettings }>(
+        'downloader.updateSettings',
+        { global_speed_limit_kbps: normalized },
+        { silent: true },
+      );
+      if (res?.data) {
+        setState((prev) => (prev ? { ...prev, settings: res.data as DownloaderSettings } : prev));
+      } else {
+        void refreshState();
+      }
+      setCustomSpeedKbps(String(normalized));
+      setShowSpeedPopover(false);
+    } finally {
+      setSpeedSaving(false);
+    }
+  };
+
+  const handlePauseAll = async () => {
+    await Promise.all(
+      pausableTasks.map((task) =>
+        bridgeRequest('downloader.pause', { id: task.id }, { silent: true }),
+      ),
+    );
+    void refreshState();
+  };
+
+  const handleResumeAll = async () => {
+    await Promise.all(
+      pausedTasks.map((task) =>
+        bridgeRequest('downloader.resume', { id: task.id }, { silent: true }),
+      ),
+    );
+    void refreshState();
+  };
+
+  useEffect(() => {
+    if (!showSpeedPopover && !showSortMenu) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (showSpeedPopover && speedWrapRef.current && !speedWrapRef.current.contains(e.target as Node)) {
+        setShowSpeedPopover(false);
+      }
+      if (showSortMenu && sortWrapRef.current && !sortWrapRef.current.contains(e.target as Node)) {
+        setShowSortMenu(false);
+      }
+    };
+    window.addEventListener('mousedown', onPointerDown);
+    return () => window.removeEventListener('mousedown', onPointerDown);
+  }, [showSpeedPopover, showSortMenu]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n') {
+        if (!detailTaskId && !refreshTarget && !removeTarget && !showAddModal && !handoff) {
+          e.preventDefault();
+          handleOpenAddModal();
+        }
+        return;
+      }
+      if (e.key !== 'Escape') return;
+      if (showSortMenu) {
+        setShowSortMenu(false);
+      } else if (showSpeedPopover) {
+        setShowSpeedPopover(false);
+      } else if (detailTaskId !== null) {
+        setDetailTaskId(null);
+      } else if (refreshTarget) {
+        setRefreshTarget(null);
+      } else if (removeTarget) {
+        setRemoveTarget(null);
+      } else if (showAddModal) {
+        setShowAddModal(false);
+      } else if (document.activeElement === searchInputRef.current && searchQuery) {
+        setSearchQuery('');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showSortMenu, showSpeedPopover, detailTaskId, refreshTarget, removeTarget, showAddModal, handoff, searchQuery]);
+
+  const sortOptions: { value: SortMode; label: string }[] = useMemo(
+    () => [
+      { value: 'newest', label: t('downloader.sortNewest', 'Newest') },
+      { value: 'oldest', label: t('downloader.sortOldest', 'Oldest') },
+      { value: 'sizeDesc', label: t('downloader.sortSizeDesc', 'Largest') },
+      { value: 'nameAsc', label: t('downloader.sortNameAsc', 'Name (A-Z)') },
+    ],
+    [t],
+  );
+
+  const currentSortLabel =
+    sortOptions.find((opt) => opt.value === sortMode)?.label ?? sortOptions[0].label;
+
+  const handleSelectFilterTab = (tab: FilterTab) => {
+    setFilter(tab);
+    if (tab === 'all') {
+      setCategoryFilter('all');
+    }
+  };
+
+  const activeCategoryLabel = useMemo(() => {
+    if (categoryFilter === 'all') return '';
+    return categoryFilter === 'other'
+      ? t('downloader.categoryOther', 'Other')
+      : resolveCategoryLabel(categoryFilter, categoryFilter);
+  }, [categoryFilter, resolveCategoryLabel, t]);
+
+  const formatSourceBrowserLabel = useCallback(
+    (source?: string) => {
+      if (!source) return '';
+      if (source.trim().toLowerCase() === 'browser') {
+        return t('downloader.sourceBrowserGeneric', 'Browser');
+      }
+      return source;
+    },
+    [t],
+  );
 
   return (
     <div className="dl-shell">
@@ -448,11 +787,11 @@ export const DownloaderApp: FC = () => {
       <header
         className="dl-titlebar"
         onMouseDown={(e) => {
-          if ((e.target as HTMLElement).closest('button')) return;
+          if ((e.target as HTMLElement).closest('button, input, .dl-speed-wrap')) return;
           void bridgeRequest('downloader.dragMove', undefined, { silent: true });
         }}
         onDoubleClick={(e) => {
-          if ((e.target as HTMLElement).closest('button')) return;
+          if ((e.target as HTMLElement).closest('button, input, .dl-speed-wrap')) return;
           void bridgeRequest('downloader.toggleMaximizeWindow', undefined, { silent: true });
         }}
       >
@@ -461,12 +800,107 @@ export const DownloaderApp: FC = () => {
           <span className="dl-titlebar-name">
             {t('downloader.windowTitle', 'FuyuKit Download Manager')}
           </span>
-          <span className="dl-speed-pill">
-            {formatSpeed(state?.totalSpeedBps ?? 0)}
-          </span>
+          <div className="dl-speed-wrap" ref={speedWrapRef}>
+            <button
+              type="button"
+              className={`dl-speed-pill ${(state?.totalSpeedBps ?? 0) > 0 ? 'is-active' : ''} ${globalLimitKbps > 0 ? 'is-limited' : ''}`}
+              title={t('downloader.speedLimitTitle', 'Global Speed Limit')}
+              onClick={() => {
+                setCustomSpeedKbps(String(globalLimitKbps));
+                setShowSpeedPopover((prev) => !prev);
+              }}
+            >
+              <Gauge size={13} />
+              <span>{formatSpeed(state?.totalSpeedBps ?? 0)}</span>
+              {globalLimitKbps > 0 && (
+                <>
+                  <span className="dl-meta-sep" aria-hidden="true">&middot;</span>
+                  <span className="dl-speed-cap">
+                    {t('downloader.speedLimitActive', 'Limit {{speed}}', {
+                      speed: formatSpeed(globalLimitKbps * 1024),
+                    })}
+                  </span>
+                </>
+              )}
+            </button>
+
+            {showSpeedPopover && (
+              <div className="dl-speed-popover" role="dialog" aria-label={t('downloader.speedLimitTitle', 'Global Speed Limit')}>
+                <div className="dl-speed-popover-title">
+                  <Gauge size={14} />
+                  <span>{t('downloader.speedLimitTitle', 'Global Speed Limit')}</span>
+                </div>
+                <div className="dl-speed-presets">
+                  {SPEED_LIMIT_PRESETS_KBPS.map((kbps) => {
+                    const isSelected = globalLimitKbps === kbps;
+                    return (
+                      <button
+                        key={kbps}
+                        type="button"
+                        disabled={speedSaving}
+                        className={`dl-preset-chip ${isSelected ? 'is-active' : ''}`}
+                        onClick={() => void handleApplySpeedLimit(kbps)}
+                      >
+                        {kbps === 0
+                          ? t('downloader.speedUnlimited', 'Unlimited')
+                          : formatSpeed(kbps * 1024)}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="dl-speed-custom">
+                  <input
+                    type="number"
+                    min={0}
+                    step={128}
+                    value={customSpeedKbps}
+                    onChange={(e) => setCustomSpeedKbps(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        void handleApplySpeedLimit(Number(customSpeedKbps));
+                      }
+                    }}
+                  />
+                  <span className="dl-speed-unit">KB/s</span>
+                  <button
+                    type="button"
+                    className="dl-secondary-btn dl-speed-apply"
+                    disabled={speedSaving}
+                    onClick={() => void handleApplySpeedLimit(Number(customSpeedKbps))}
+                  >
+                    {t('downloader.speedLimitApply', 'Apply')}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="dl-titlebar-actions">
+          {pausableTasks.length > 0 && (
+            <button
+              type="button"
+              className="dl-toolbar-icon-btn"
+              title={t('downloader.pauseAll', 'Pause All')}
+              aria-label={t('downloader.pauseAll', 'Pause All')}
+              onClick={() => void handlePauseAll()}
+            >
+              <Pause size={14} />
+              <span>{t('downloader.pauseAll', 'Pause All')}</span>
+            </button>
+          )}
+          {pausedTasks.length > 0 && (
+            <button
+              type="button"
+              className="dl-toolbar-icon-btn"
+              title={t('downloader.resumeAll', 'Resume All')}
+              aria-label={t('downloader.resumeAll', 'Resume All')}
+              onClick={() => void handleResumeAll()}
+            >
+              <Play size={14} />
+              <span>{t('downloader.resumeAll', 'Resume All')}</span>
+            </button>
+          )}
           <button type="button" className="dl-primary-btn" onClick={handleOpenAddModal}>
             <Plus size={15} />
             <span>{t('downloader.newDownload', 'New Download')}</span>
@@ -474,7 +908,7 @@ export const DownloaderApp: FC = () => {
           <button
             type="button"
             className="dl-win-btn"
-            aria-label="Minimize"
+            aria-label={t('downloader.minimizeWindow', 'Minimize')}
             onClick={() => void bridgeRequest('downloader.minimizeWindow', undefined, { silent: true })}
           >
             <Minus size={15} />
@@ -482,7 +916,7 @@ export const DownloaderApp: FC = () => {
           <button
             type="button"
             className="dl-win-btn"
-            aria-label="Maximize"
+            aria-label={t('downloader.maximizeWindow', 'Maximize')}
             onClick={() =>
               void bridgeRequest('downloader.toggleMaximizeWindow', undefined, { silent: true })
             }
@@ -492,7 +926,7 @@ export const DownloaderApp: FC = () => {
           <button
             type="button"
             className="dl-win-btn dl-win-close"
-            aria-label="Close"
+            aria-label={t('downloader.closeWindow', 'Close')}
             onClick={() => void bridgeRequest('downloader.closeWindow', undefined, { silent: true })}
           >
             <X size={15} />
@@ -505,22 +939,97 @@ export const DownloaderApp: FC = () => {
         <aside className="dl-sidebar">
           {(
             [
-              ['all', t('downloader.filter_all', 'All Downloads')],
-              ['active', t('downloader.filter_active', 'Active')],
-              ['completed', t('downloader.filter_completed', 'Completed')],
-              ['failed', t('downloader.filter_failed', 'Failed')],
+              ['all', t('downloader.filter_all', 'All Downloads'), statusCounts.all],
+              ['active', t('downloader.filter_active', 'Active'), statusCounts.active],
+              ['completed', t('downloader.filter_completed', 'Completed'), statusCounts.completed],
+              ['failed', t('downloader.filter_failed', 'Failed'), statusCounts.failed],
             ] as const
-          ).map(([tab, label]) => (
+          ).map(([tab, label, count]) => (
             <button
               key={tab}
               type="button"
               className={`dl-nav-item ${filter === tab ? 'is-active' : ''}`}
-              onClick={() => setFilter(tab)}
+              onClick={() => handleSelectFilterTab(tab)}
             >
-              <span>{label}</span>
+              <span className="dl-nav-label">{label}</span>
+              <span
+                className={`dl-nav-count ${count === 0 ? 'is-zero' : ''} ${tab === 'failed' && count > 0 ? 'is-danger' : ''}`}
+              >
+                {count}
+              </span>
             </button>
           ))}
+
+          <div className="dl-sidebar-divider" />
+          <div className="dl-sidebar-section-label">
+            {t('downloader.categoryLabel', 'Category')}
+          </div>
+
+          <button
+            type="button"
+            className={`dl-cat-item ${categoryFilter === 'all' ? 'is-active' : ''}`}
+            onClick={() => setCategoryFilter('all')}
+          >
+            <LayoutGrid size={14} />
+            <span className="dl-nav-label">{t('downloader.allTypes', 'All Types')}</span>
+            <span className={`dl-nav-count ${statusScopedTasks.length === 0 ? 'is-zero' : ''}`}>
+              {statusScopedTasks.length}
+            </span>
+          </button>
+
+          {categoryItems.map((item) => {
+            const label =
+              item.id === 'other'
+                ? t('downloader.categoryOther', 'Other')
+                : resolveCategoryLabel(item.id, item.id);
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={`dl-cat-item is-${item.id} ${categoryFilter === item.id ? 'is-active' : ''} ${item.count === 0 ? 'is-empty' : ''}`}
+                onClick={() => setCategoryFilter((prev) => (prev === item.id ? 'all' : item.id))}
+              >
+                {renderFileTypeIcon(item.id, 14)}
+                <span className="dl-nav-label">{label}</span>
+                <span className={`dl-nav-count ${item.count === 0 ? 'is-zero' : ''}`}>
+                  {item.count}
+                </span>
+              </button>
+            );
+          })}
+
           <div className="dl-sidebar-spacer" />
+
+          {browserStatus && (
+            <button
+              type="button"
+              className="dl-browser-pill"
+              title={
+                browserStatus.seenBrowsers.length > 0
+                  ? browserStatus.seenBrowsers.map((b) => b.name).join(', ')
+                  : t('downloader.refreshStatus', 'Refresh')
+              }
+              onClick={() => void loadBrowserStatus()}
+            >
+              <span
+                className={`dl-browser-dot ${
+                  browserStatus.extensionConnected
+                    ? 'is-ok'
+                    : browserStatus.registered
+                      ? 'is-ready'
+                      : 'is-off'
+                }`}
+              />
+              <span className="dl-browser-text">
+                {browserStatus.extensionConnected
+                  ? t('downloader.browserConnected', 'Extension connected')
+                  : browserStatus.registered
+                    ? t('downloader.browserReady', 'Takeover ready')
+                    : t('downloader.browserOffline', 'Takeover not registered')}
+              </span>
+            </button>
+          )}
+
           {(state?.completedCount ?? 0) > 0 && (
             <button
               type="button"
@@ -534,32 +1043,176 @@ export const DownloaderApp: FC = () => {
         </aside>
 
         <main className="dl-main">
-          {filteredTasks.length === 0 ? (
-            <div className="dl-empty">
-              <Download size={36} />
-              <div className="dl-empty-title">
-                {t('downloader.emptyTitle', 'No downloads yet')}
-              </div>
-              <div className="dl-empty-desc">
-                {t(
-                  'downloader.emptyDesc',
-                  'Click New Download or trigger any download in Chrome / Edge / Firefox with browser takeover enabled.',
+          {(state?.tasks.length ?? 0) > 0 && (
+            <div className="dl-list-toolbar">
+              <div className="dl-search-box">
+                <Search size={14} className="dl-search-icon" />
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  className="dl-search-input"
+                  placeholder={t('downloader.searchPlaceholder', 'Search files or hosts...')}
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    className="dl-search-clear"
+                    aria-label={t('downloader.clearSearch', 'Clear search')}
+                    onClick={() => {
+                      setSearchQuery('');
+                      searchInputRef.current?.focus();
+                    }}
+                  >
+                    <X size={13} />
+                  </button>
                 )}
               </div>
+
+              {categoryFilter !== 'all' && (
+                <button
+                  type="button"
+                  className="dl-filter-chip"
+                  title={t('downloader.resetFilters', 'Reset Filters')}
+                  onClick={() => setCategoryFilter('all')}
+                >
+                  <span>
+                    {t('downloader.activeCategoryChip', 'Category: {{category}}', {
+                      category: activeCategoryLabel,
+                    })}
+                  </span>
+                  <X size={13} />
+                </button>
+              )}
+
+              <div className="dl-sort-wrap" ref={sortWrapRef}>
+                <button
+                  type="button"
+                  className={`dl-sort-trigger ${showSortMenu ? 'is-open' : ''}`}
+                  aria-haspopup="listbox"
+                  aria-expanded={showSortMenu}
+                  onClick={() => setShowSortMenu((prev) => !prev)}
+                >
+                  <ArrowUpDown size={13} className="dl-sort-icon" />
+                  <span className="dl-sort-label">{currentSortLabel}</span>
+                  <ChevronDown size={14} className="dl-sort-chevron" />
+                </button>
+                {showSortMenu && (
+                  <div className="dl-sort-menu" role="listbox" aria-label={currentSortLabel}>
+                    {sortOptions.map((opt) => {
+                      const active = opt.value === sortMode;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          role="option"
+                          aria-selected={active}
+                          className={`dl-sort-option ${active ? 'is-active' : ''}`}
+                          onClick={() => {
+                            setSortMode(opt.value);
+                            setShowSortMenu(false);
+                          }}
+                        >
+                          <span>{opt.label}</span>
+                          {active && <Check size={14} className="dl-sort-check" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div className={`dl-scroll-area ${(state?.tasks.length ?? 0) === 0 ? 'is-no-toolbar' : ''}`}>
+          {filteredTasks.length === 0 ? (
+            <div className="dl-empty">
+              {hasActiveFilters && (state?.tasks.length ?? 0) > 0 ? (
+                <>
+                  <Search size={36} />
+                  <div className="dl-empty-title">
+                    {categoryFilter !== 'all' && !searchQuery.trim()
+                      ? t('downloader.emptyCategoryTitle', 'No {{category}} downloads', {
+                          category: activeCategoryLabel,
+                        })
+                      : t('downloader.noFilterMatchTitle', 'No matching downloads')}
+                  </div>
+                  <div className="dl-empty-desc">
+                    {t(
+                      'downloader.noFilterMatchDesc',
+                      'Try clearing your search or switching category filters.',
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    className="dl-secondary-btn"
+                    onClick={() => {
+                      setFilter('all');
+                      setCategoryFilter('all');
+                      setSearchQuery('');
+                    }}
+                  >
+                    <span>{t('downloader.resetFilters', 'Reset Filters')}</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Download size={36} />
+                  <div className="dl-empty-title">
+                    {t('downloader.emptyTitle', 'No downloads yet')}
+                  </div>
+                  <div className="dl-empty-desc">
+                    {t(
+                      'downloader.emptyDesc',
+                      'Click New Download or trigger any download in Chrome / Edge / Firefox with browser takeover enabled.',
+                    )}
+                  </div>
+                </>
+              )}
             </div>
           ) : (
             <div className="dl-list">
               {filteredTasks.map((task) => {
                 const pct = calcProgressPercent(task);
+                const isCompleted = task.status === 'completed';
                 const isRunning =
                   task.status === 'downloading' ||
                   task.status === 'probing' ||
                   task.status === 'verifying' ||
                   task.status === 'queued';
+                const fileKind = inferFileIconKind(task);
+                const host = extractSourceHost(task.finalUrl || task.url);
+                const timeInfo = formatTaskTime(
+                  task.completedAtMs || task.createdAtMs,
+                  (time) => t('downloader.timeToday', 'Today {{time}}', { time }),
+                  (time) => t('downloader.timeYesterday', 'Yesterday {{time}}', { time }),
+                );
+                const sourceLabel = formatSourceBrowserLabel(task.sourceBrowser);
+                const categoryLabel = task.categoryId
+                  ? resolveCategoryLabel(task.categoryId, task.categoryName)
+                  : '';
 
                 return (
-                  <div key={task.id} className="dl-card">
+                  <div
+                    key={task.id}
+                    className={`dl-card ${isCompleted ? 'is-completed' : ''} ${task.status === 'failed' ? 'is-failed' : ''}`}
+                    onDoubleClick={(e) => {
+                      if (!isCompleted) return;
+                      if ((e.target as HTMLElement).closest('button')) return;
+                      void handleTaskAction(task, 'open');
+                    }}
+                  >
                     <div className="dl-card-top">
+                      <div className={`dl-file-icon is-${fileKind}`}>
+                        {renderFileTypeIcon(fileKind)}
+                        {isCompleted && (
+                          <span className="dl-file-done-dot" aria-hidden="true">
+                            <Check size={9} strokeWidth={3} />
+                          </span>
+                        )}
+                      </div>
+
                       <div className="dl-file-meta">
                         <button
                           type="button"
@@ -570,34 +1223,78 @@ export const DownloaderApp: FC = () => {
                           {task.fileName}
                         </button>
                         <div className="dl-file-sub">
-                          <span>
-                            {formatBytes(task.downloaded)} / {formatBytes(task.size)}
-                            {task.size && task.size > 0 ? ` (${pct.toFixed(1)}%)` : ''}
+                          <span className="dl-num">
+                            {isCompleted
+                              ? formatBytes(task.size ?? task.downloaded)
+                              : (
+                                <>
+                                  {formatBytes(task.downloaded)} / {formatBytes(task.size)}
+                                  {task.size && task.size > 0 ? ` (${pct.toFixed(1)}%)` : ''}
+                                </>
+                              )}
                           </span>
-                          {isRunning && (
+                          {task.status === 'downloading' && (
                             <>
-                              <span>{formatSpeed(task.speedBps)}</span>
-                              <span>ETA {formatEta(task.etaSecs)}</span>
-                              <span>
-                                {task.activeConnections}/{task.maxConnections} conn
+                              <span className="dl-meta-sep" aria-hidden="true">&middot;</span>
+                              <span className="dl-num dl-meta-speed">{formatSpeed(task.speedBps)}</span>
+                              <span className="dl-meta-sep" aria-hidden="true">&middot;</span>
+                              <span className="dl-num">
+                                {t('downloader.etaLabel', 'ETA {{time}}', {
+                                  time: formatEta(task.etaSecs),
+                                })}
+                              </span>
+                              <span className="dl-meta-sep" aria-hidden="true">&middot;</span>
+                              <span className="dl-num">
+                                {t('downloader.connectionsShort', '{{active}}/{{max}} conn', {
+                                  active: task.activeConnections,
+                                  max: task.maxConnections,
+                                })}
                               </span>
                             </>
                           )}
-                          {task.sourceBrowser && (
-                            <span className="dl-badge">
-                              <Globe size={12} />
-                              {task.sourceBrowser}
+                          {sourceLabel && (
+                            <>
+                              <span className="dl-meta-sep" aria-hidden="true">&middot;</span>
+                              <span className="dl-meta-inline">
+                                <Globe size={12} />
+                                {sourceLabel}
+                              </span>
+                            </>
+                          )}
+                          {host && (
+                            <>
+                              <span className="dl-meta-sep" aria-hidden="true">&middot;</span>
+                              <span className="dl-meta-host" title={task.finalUrl || task.url}>
+                                {host}
+                              </span>
+                            </>
+                          )}
+                          {categoryLabel && (
+                            <>
+                              <span className="dl-meta-sep" aria-hidden="true">&middot;</span>
+                              <span className="dl-meta-inline">{categoryLabel}</span>
+                            </>
+                          )}
+                          {task.status === 'paused' && (
+                            <span className="dl-badge is-warn">
+                              <Pause size={11} />
+                              {t('downloader.statusPaused', 'Paused')}
                             </span>
                           )}
-                          {task.categoryId && (
+                          {task.status === 'queued' && (
                             <span className="dl-badge">
-                              {resolveCategoryLabel(task.categoryId, task.categoryName)}
+                              <Clock size={11} />
+                              {t('downloader.statusQueued', 'Queued')}
                             </span>
                           )}
-                          {task.status === 'completed' && (
-                            <span className="dl-badge is-ok">
-                              <CheckCircle2 size={12} />
-                              {t('downloader.statusCompleted', 'Completed')}
+                          {task.status === 'probing' && (
+                            <span className="dl-badge is-info">
+                              {t('downloader.statusProbing', 'Probing')}
+                            </span>
+                          )}
+                          {task.status === 'verifying' && (
+                            <span className="dl-badge is-info">
+                              {t('downloader.statusVerifying', 'Verifying')}
                             </span>
                           )}
                           {task.status === 'failed' && (
@@ -609,21 +1306,29 @@ export const DownloaderApp: FC = () => {
                         </div>
                       </div>
 
+                      {timeInfo && (
+                        <span className="dl-card-time" title={timeInfo.full}>
+                          {timeInfo.short}
+                        </span>
+                      )}
+
                       <div className="dl-card-actions">
                         {isRunning ? (
                           <button
                             type="button"
-                            className="dl-icon-btn"
+                            className="dl-icon-btn dl-icon-btn--primary"
                             title={t('downloader.pause', 'Pause')}
+                            aria-label={t('downloader.pause', 'Pause')}
                             onClick={() => void handleTaskAction(task, 'pause')}
                           >
                             <Pause size={15} />
                           </button>
-                        ) : task.status !== 'completed' ? (
+                        ) : !isCompleted ? (
                           <button
                             type="button"
-                            className="dl-icon-btn"
+                            className="dl-icon-btn dl-icon-btn--primary"
                             title={t('downloader.resume', 'Resume')}
+                            aria-label={t('downloader.resume', 'Resume')}
                             onClick={() => void handleTaskAction(task, 'resume')}
                           >
                             <Play size={15} />
@@ -631,19 +1336,31 @@ export const DownloaderApp: FC = () => {
                         ) : (
                           <button
                             type="button"
-                            className="dl-icon-btn"
+                            className="dl-icon-btn dl-icon-btn--primary"
                             title={t('downloader.openFile', 'Open File')}
+                            aria-label={t('downloader.openFile', 'Open File')}
                             onClick={() => void handleTaskAction(task, 'open')}
                           >
-                            <ExternalLink size={15} />
+                            <FileOutput size={15} />
                           </button>
                         )}
+
+                        <button
+                          type="button"
+                          className="dl-icon-btn dl-icon-btn--primary"
+                          title={t('downloader.showInFolder', 'Show in Folder')}
+                          aria-label={t('downloader.showInFolder', 'Show in Folder')}
+                          onClick={() => void handleTaskAction(task, 'folder')}
+                        >
+                          <FolderOpen size={15} />
+                        </button>
 
                         {(task.status === 'failed' || task.status === 'paused') && (
                           <button
                             type="button"
-                            className="dl-icon-btn"
+                            className="dl-icon-btn dl-icon-btn--secondary"
                             title={t('downloader.refreshUrl', 'Refresh Download URL')}
+                            aria-label={t('downloader.refreshUrl', 'Refresh Download URL')}
                             onClick={() => {
                               setRefreshTarget(task);
                               setRefreshUrlInput(task.url);
@@ -653,26 +1370,24 @@ export const DownloaderApp: FC = () => {
                             <Link2 size={15} />
                           </button>
                         )}
+
                         <button
                           type="button"
-                          className="dl-icon-btn"
+                          className="dl-icon-btn dl-icon-btn--secondary"
                           title={t('downloader.taskDetails', 'Task Details & Checksum')}
+                          aria-label={t('downloader.taskDetails', 'Task Details & Checksum')}
                           onClick={() => handleOpenDetails(task)}
                         >
                           <Info size={15} />
                         </button>
+
+                        <span className="dl-action-divider" aria-hidden="true" />
+
                         <button
                           type="button"
-                          className="dl-icon-btn"
-                          title={t('downloader.showInFolder', 'Show in Folder')}
-                          onClick={() => void handleTaskAction(task, 'folder')}
-                        >
-                          <FolderOpen size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          className="dl-icon-btn"
+                          className="dl-icon-btn dl-icon-btn--secondary dl-icon-btn--danger"
                           title={t('downloader.remove', 'Remove from list')}
+                          aria-label={t('downloader.remove', 'Remove from list')}
                           onClick={() => void handleTaskAction(task, 'remove')}
                         >
                           <Trash2 size={15} />
@@ -680,17 +1395,50 @@ export const DownloaderApp: FC = () => {
                       </div>
                     </div>
 
-                    <div className="dl-progress-track">
-                      <div
-                        className={`dl-progress-fill is-${task.status}`}
-                        style={{ width: `${pct.toFixed(1)}%` }}
-                      />
-                    </div>
+                    {!isCompleted && (
+                      task.size && task.size > 0 && task.segments && task.segments.length > 1 ? (
+                        <div
+                          className="dl-progress-track is-segmented"
+                          title={t('downloader.segmentsCountTooltip', '{{count}} segments', {
+                            count: task.segments.length,
+                          })}
+                        >
+                          {task.segments.map((seg, idx) => {
+                            const total = task.size as number;
+                            const leftPct = Math.min(100, (seg.start / total) * 100);
+                            const doneBytes = Math.max(0, Math.min(seg.cursor, seg.end) - seg.start);
+                            const widthPct = Math.min(100 - leftPct, (doneBytes / total) * 100);
+                            return (
+                              <span key={`card-seg-${idx}`}>
+                                {idx > 0 && (
+                                  <span
+                                    className="dl-inline-seg-tick"
+                                    style={{ left: `${leftPct.toFixed(2)}%` }}
+                                  />
+                                )}
+                                <span
+                                  className={`dl-inline-seg-fill is-${task.status}`}
+                                  style={{ left: `${leftPct.toFixed(2)}%`, width: `${widthPct.toFixed(2)}%` }}
+                                />
+                              </span>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="dl-progress-track">
+                          <div
+                            className={`dl-progress-fill is-${task.status}`}
+                            style={{ width: `${pct.toFixed(1)}%` }}
+                          />
+                        </div>
+                      )
+                    )}
                   </div>
                 );
               })}
             </div>
           )}
+          </div>
         </main>
       </div>
 
@@ -1059,7 +1807,11 @@ export const DownloaderApp: FC = () => {
                 <span className="dl-detail-k">{t('downloader.fileSize', 'Size')}</span>
                 <span className="dl-detail-v">
                   {formatBytes(detailTask.downloaded)} / {formatBytes(detailTask.size)} (
-                  {detailTask.activeConnections}/{detailTask.maxConnections} conn)
+                  {t('downloader.connectionsShort', '{{active}}/{{max}} conn', {
+                    active: detailTask.activeConnections,
+                    max: detailTask.maxConnections,
+                  })}
+                  )
                 </span>
                 <span className="dl-detail-k">{t('downloader.resumableLabel', 'Resumable')}</span>
                 <span className="dl-detail-v">
