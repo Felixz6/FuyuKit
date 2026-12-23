@@ -1902,14 +1902,27 @@ TEST(ScopeRuleRegexOptimizationTest, PrecompiledRegexMatch) {
     rule.effect = tools3000::gesture::RuleEffect::UseProfile;
     rule.profileName = "browser";
 
-    // 验证规则编译与通配匹配
-    EXPECT_TRUE(rule.matches(nullptr, L"chrome.exe", L""));
-    EXPECT_TRUE(rule.matches(nullptr, L"google_chrome_beta.exe", L""));
-    EXPECT_FALSE(rule.matches(nullptr, L"notepad.exe", L""));
+    // 验证规则编译与通配匹配（#189：同时填写 processName 与 windowClass 时按 AND 严格校验）
+    EXPECT_TRUE(rule.matches(nullptr, L"chrome.exe", L"Chrome_WidgetWin_1"));
+    EXPECT_TRUE(rule.matches(nullptr, L"google_chrome_beta.exe", L"Chrome_WidgetWin_0"));
+    EXPECT_FALSE(rule.matches(nullptr, L"chrome.exe", L""));
+    EXPECT_FALSE(rule.matches(nullptr, L"", L"Chrome_WidgetWin_1"));
+    EXPECT_FALSE(rule.matches(nullptr, L"notepad.exe", L"Chrome_WidgetWin_1"));
+    EXPECT_FALSE(rule.matches(nullptr, L"chrome.exe", L"Notepad"));
 
-    EXPECT_TRUE(rule.matches(nullptr, L"", L"Chrome_WidgetWin_1"));
-    EXPECT_TRUE(rule.matches(nullptr, L"", L"Chrome_WidgetWin_0"));
-    EXPECT_FALSE(rule.matches(nullptr, L"", L"Notepad"));
+    tools3000::gesture::ScopeRule procOnlyRule;
+    procOnlyRule.processName = "*chrome*.exe";
+    procOnlyRule.matchMode = tools3000::gesture::MatchMode::Wildcard;
+    EXPECT_TRUE(procOnlyRule.matches(nullptr, L"chrome.exe", L""));
+    EXPECT_TRUE(procOnlyRule.matches(nullptr, L"google_chrome_beta.exe", L""));
+    EXPECT_FALSE(procOnlyRule.matches(nullptr, L"notepad.exe", L""));
+
+    tools3000::gesture::ScopeRule classOnlyRule;
+    classOnlyRule.windowClass = "Chrome_WidgetWin_*";
+    classOnlyRule.matchMode = tools3000::gesture::MatchMode::Wildcard;
+    EXPECT_TRUE(classOnlyRule.matches(nullptr, L"", L"Chrome_WidgetWin_1"));
+    EXPECT_TRUE(classOnlyRule.matches(nullptr, L"", L"Chrome_WidgetWin_0"));
+    EXPECT_FALSE(classOnlyRule.matches(nullptr, L"", L"Notepad"));
 
     // 2. 正则特殊字符安全转义稳定性（防元字符破坏）
     tools3000::gesture::ScopeRule regexRule;
@@ -1918,9 +1931,10 @@ TEST(ScopeRuleRegexOptimizationTest, PrecompiledRegexMatch) {
     regexRule.windowClass = "Window(Main)$";
     regexRule.matchMode = tools3000::gesture::MatchMode::Wildcard;
     // 通配模式下 '+' '[' ']' '(' ')' '$' 均被安全转义为字面量匹配
-    EXPECT_TRUE(regexRule.matches(nullptr, L"c++_test[1-9].exe", L""));
-    EXPECT_FALSE(regexRule.matches(nullptr, L"c++_test5.exe", L"")); // 字面量方括号，非正则字符集
-    EXPECT_TRUE(regexRule.matches(nullptr, L"", L"Window(Main)$"));
+    EXPECT_TRUE(regexRule.matches(nullptr, L"c++_test[1-9].exe", L"Window(Main)$"));
+    EXPECT_FALSE(regexRule.matches(nullptr, L"c++_test5.exe", L"Window(Main)$")); // 字面量方括号，非正则字符集
+    EXPECT_FALSE(regexRule.matches(nullptr, L"c++_test[1-9].exe", L""));
+    EXPECT_FALSE(regexRule.matches(nullptr, L"", L"Window(Main)$"));
 
     // 3. 空白规则不匹配
     tools3000::gesture::ScopeRule emptyRule;
@@ -3195,7 +3209,9 @@ TEST(GestureTrailOverlayTest, ExpandingDirtyRectAndZOrderTopmostRecovery) {
     overlay.setRecognized(true);
     overlay.setLiveAction("→ [前进]");
     overlay.addPoint(620.0f, 420.0f);
-    std::this_thread::sleep_for(std::chrono::milliseconds(25));
+    for (int i = 0; i < 60 && !overlay.isVisible(); ++i) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
     EXPECT_TRUE(overlay.isVisible());
     overlay.endTrail("→ [前进]");
 

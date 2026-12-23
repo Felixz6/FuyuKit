@@ -3,6 +3,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 #include "search/BrowserBookmarkIndex.h"
+#include "algo_rs/FuyuKitAlgoFfi.h"
 #include "search/SearchTextMatcher.h"
 
 #include "core/utils/WinUtils.h"
@@ -30,20 +31,18 @@ std::string toLowerAscii(std::string_view s) {
     return text_match::toLowerAscii(s);
 }
 
-std::string_view trimView(std::string_view sv) noexcept {
-    return text_match::trimAsciiView(sv);
+std::string takeOwnedBmString(char* ptr, size_t len) {
+    if (!ptr || len == 0) return {};
+    std::string out(ptr, len);
+    fka_free_bytes(reinterpret_cast<uint8_t*>(ptr), len);
+    return out;
 }
 
 std::string extractHostLowerFromLowerUrl(std::string_view urlLower) {
-    const size_t schemeEnd = urlLower.find("://");
-    if (schemeEnd == std::string_view::npos) return {};
-    const size_t hostStart = schemeEnd + 3;
-    const size_t hostEnd = urlLower.find_first_of("/?#:@", hostStart);
-    if (hostEnd == std::string_view::npos) {
-        return std::string(urlLower.substr(hostStart));
-    }
-    if (hostEnd <= hostStart) return {};
-    return std::string(urlLower.substr(hostStart, hostEnd - hostStart));
+    if (urlLower.empty()) return {};
+    size_t outLen = 0;
+    char* ptr = fka_bm_extract_host_lower(urlLower.data(), urlLower.size(), &outLen);
+    return takeOwnedBmString(ptr, outLen);
 }
 
 void populateBookmarkDerivedFields(BookmarkEntry& entry) {
@@ -54,19 +53,6 @@ void populateBookmarkDerivedFields(BookmarkEntry& entry) {
     entry.titleWordsLower = text_match::extractBoundaryWordsLower(entry.title);
     entry.titleAcronymLower = text_match::buildInitialsAcronymFromWords(entry.titleWordsLower);
     entry.folderAcronymLower = text_match::buildInitialsAcronym(entry.folderPath);
-}
-
-std::vector<std::string> splitTermsLower(std::string_view query) {
-    std::vector<std::string> terms;
-    size_t i = 0;
-    while (i < query.size()) {
-        while (i < query.size() && std::isspace(static_cast<unsigned char>(query[i]))) ++i;
-        if (i >= query.size()) break;
-        const size_t start = i;
-        while (i < query.size() && !std::isspace(static_cast<unsigned char>(query[i]))) ++i;
-        terms.push_back(toLowerAscii(query.substr(start, i - start)));
-    }
-    return terms;
 }
 
 uint64_t parseChromiumDateMicros(const nlohmann::json& node) noexcept {
@@ -152,16 +138,7 @@ std::filesystem::path getRoamingAppDataPath() {
 }
 
 bool shouldSkipChromiumProfileSubdir(std::string_view lowerDirName) noexcept {
-    if (lowerDirName.empty() || lowerDirName == "default") return true;
-    static constexpr std::array<std::string_view, 11> kSkipped = {
-        "system profile", "guest profile", "snapshots", "crashpad",
-        "shadercache", "grshadercache", "graphite dawn cache",
-        "optguideondevicemodel", "widevinecdm", "pnacl", "subresource filter"
-    };
-    for (const auto s : kSkipped) {
-        if (lowerDirName == s) return true;
-    }
-    return false;
+    return fka_bm_should_skip_profile(lowerDirName.data(), lowerDirName.size()) != 0;
 }
 
 constexpr size_t kMaxFaviconCacheEntries = 512u;
@@ -220,26 +197,11 @@ struct WinSqlite3Api {
 
 std::string buildSqliteFileUri(const std::filesystem::path& dbPath, const char* queryFlags) {
     const std::string utf8 = tools3000::core::WinUtils::pathToUtf8(dbPath);
-    std::string encoded;
-    encoded.reserve(utf8.size() + 32);
-    encoded.append("file:///");
-    static constexpr char kHex[] = "0123456789ABCDEF";
-    for (unsigned char ch : utf8) {
-        if (ch == '\\') {
-            encoded.push_back('/');
-        } else if (ch == '?' || ch == '#' || ch == '%' || ch == ' ') {
-            encoded.push_back('%');
-            encoded.push_back(kHex[(ch >> 4) & 0x0F]);
-            encoded.push_back(kHex[ch & 0x0F]);
-        } else {
-            encoded.push_back(static_cast<char>(ch));
-        }
-    }
-    if (queryFlags && queryFlags[0] != '\0') {
-        encoded.push_back('?');
-        encoded.append(queryFlags);
-    }
-    return encoded;
+    const std::string_view flags = queryFlags ? std::string_view(queryFlags) : std::string_view{};
+    size_t outLen = 0;
+    char* ptr = fka_bm_build_sqlite_file_uri(
+        utf8.data(), utf8.size(), flags.data(), flags.size(), &outLen);
+    return takeOwnedBmString(ptr, outLen);
 }
 
 void loadFirefoxPlacesBookmarks(
@@ -330,66 +292,20 @@ BrowserBookmarkIndex& BrowserBookmarkIndex::instance() {
 }
 
 bool BrowserBookmarkIndex::isSafeHttpUrl(std::string_view url) noexcept {
-    if (url.size() < 10 || url.size() > 2048) return false;
-    auto starts = [&](std::string_view prefix) {
-        if (url.size() < prefix.size()) return false;
-        for (size_t i = 0; i < prefix.size(); ++i) {
-            const char c = (url[i] >= 'A' && url[i] <= 'Z') ? static_cast<char>(url[i] + 32) : url[i];
-            if (c != prefix[i]) return false;
-        }
-        return true;
-    };
-    if (!starts("https://") && !starts("http://")) return false;
-    for (unsigned char c : url) {
-        if (c < 0x20 || c == 0x7f) return false;
-    }
-    return true;
+    if (url.empty()) return false;
+    return fka_bm_is_safe_http_url(url.data(), url.size()) != 0;
 }
 
 BookmarkQueryParseResult BrowserBookmarkIndex::parseBookmarkQuery(std::string_view rawQuery) {
-    const std::string_view trimmed = trimView(rawQuery);
-    if (const size_t bmLen = text_match::matchColonPrefixLength(trimmed, "bm"); bmLen > 0) {
-        return {true, std::string(trimView(trimmed.substr(bmLen)))};
-    }
-    if (const size_t bLen = text_match::matchColonPrefixLength(trimmed, "b"); bLen > 0) {
-        // 严格放行 B 盘路径（b:\... / b:/...），避免抢占真实盘符文件搜索
-        if (bLen == 2 && trimmed.size() >= 3 && (trimmed[2] == '\\' || trimmed[2] == '/')) {
-            return {false, std::string(trimmed)};
-        }
-        return {true, std::string(trimView(trimmed.substr(bLen)))};
-    }
-    return {false, std::string(trimmed)};
+    int32_t isExplicit = 0;
+    size_t outLen = 0;
+    char* ptr = fka_bm_parse_query(rawQuery.data(), rawQuery.size(), &isExplicit, &outLen);
+    return {isExplicit != 0, takeOwnedBmString(ptr, outLen)};
 }
 
 bool BrowserBookmarkIndex::shouldMixBookmarksInGeneralQuery(std::string_view rawQuery) noexcept {
-    const std::string_view trimmed = trimView(rawQuery);
-    if (trimmed.size() < 2) return false;
-
-    // 若包含显式盘符路径（如 C:\）或绝对路径分隔符，说明用户明确找本地文件，绝不混入网页书签
-    if (trimmed.find('\\') != std::string_view::npos) return false;
-    if (trimmed.size() >= 2 && std::isalpha(static_cast<unsigned char>(trimmed[0])) && trimmed[1] == ':') {
-        return false;
-    }
-
-    // 排除所有显式文件搜索操作符与专用前缀，做到 100% 零语法冲突
-    static constexpr std::array<std::string_view, 24> kFileOps = {
-        "content:", "c:", "ext:", "path:", "parent:", "p:", "file:", "folder:", "dir:",
-        "size:", "dm:", "date:", "modified:", "regex:", "r:", "case:", "cs:", "exact:",
-        "app:", "cmd:", "bm:", "set:", "setting:", "settings:"
-    };
-    const std::string low = toLowerAscii(trimmed);
-    if (low.find("内容:") != std::string::npos) return false;
-    for (const auto& op : kFileOps) {
-        const size_t pos = low.find(op);
-        if (pos != std::string::npos && (pos == 0 || std::isspace(static_cast<unsigned char>(low[pos - 1])))) {
-            return false;
-        }
-    }
-    // 排除纯通配符查询（如 *.png）
-    if (trimmed.find('*') != std::string_view::npos || trimmed.find('?') != std::string_view::npos) {
-        return false;
-    }
-    return true;
+    if (rawQuery.empty()) return false;
+    return fka_bm_should_mix_general_query(rawQuery.data(), rawQuery.size()) != 0;
 }
 
 void BrowserBookmarkIndex::parseChromiumBookmarkJson(
@@ -611,91 +527,46 @@ nlohmann::json BrowserBookmarkIndex::searchEntriesToJson(
     std::string_view query,
     size_t limit,
     int minScore) {
-    const auto terms = splitTermsLower(query);
-    const size_t cap = limit == 0 ? 50u : (std::min<size_t>)(limit, 200u);
+    nlohmann::json arr = nlohmann::json::array();
+    if (entries.empty()) return arr;
 
-    struct ScoredBookmark {
-        const BookmarkEntry* entry;
-        int score;
-    };
-    std::vector<ScoredBookmark> hits;
-    hits.reserve((std::min<size_t>)(entries.size(), 256u));
+    std::vector<FkaBookmarkScoreInput> inputs;
+    std::vector<FkaBmSlice> words;
+    inputs.reserve(entries.size());
+    words.reserve(entries.size() * 4);
 
     for (const auto& item : entries) {
-        if (terms.empty()) {
-            hits.push_back({&item, 50});
-            continue;
+        FkaBookmarkScoreInput in{};
+        in.title_lower = FkaBmSlice{item.titleLower.data(), item.titleLower.size()};
+        in.title_acronym_lower = FkaBmSlice{item.titleAcronymLower.data(), item.titleAcronymLower.size()};
+        in.host_lower = FkaBmSlice{item.hostLower.data(), item.hostLower.size()};
+        in.url_lower = FkaBmSlice{item.urlLower.data(), item.urlLower.size()};
+        in.folder_lower = FkaBmSlice{item.folderLower.data(), item.folderLower.size()};
+        in.folder_acronym_lower = FkaBmSlice{item.folderAcronymLower.data(), item.folderAcronymLower.size()};
+        in.words_offset = words.size();
+        in.words_count = item.titleWordsLower.size();
+        in.date_added_micros = item.dateAddedMicros;
+        for (const auto& w : item.titleWordsLower) {
+            words.push_back(FkaBmSlice{w.data(), w.size()});
         }
-
-        int totalScore = 0;
-        bool allMatched = true;
-        for (const auto& term : terms) {
-            const std::string termCompact = text_match::compactAlphaNumLower(term);
-            int termScore = 0;
-
-            if (item.titleLower == term) {
-                termScore = 130;
-            } else if (item.titleLower.starts_with(term)) {
-                termScore = 105;
-            } else if (!item.titleAcronymLower.empty() && item.titleAcronymLower == term) {
-                // 拼音首字母或英文词首全命中（如 blbl -> 哔哩哔哩、zh -> 知乎）
-                termScore = 98;
-            } else if (!termCompact.empty() && text_match::isPureAscii(termCompact)) {
-                const auto wb = text_match::matchWordBoundaryPrefix(item.titleWordsLower, termCompact);
-                if (wb.matched) {
-                    termScore = (wb.contiguous && (wb.coversAllWords || wb.fullLastWord)) ? 92 : 82;
-                }
-            }
-
-            if (termScore < 80 && item.titleLower.find(term) != std::string::npos) {
-                termScore = 80;
-            }
-            if (termScore < 74 && !item.titleAcronymLower.empty()) {
-                if (item.titleAcronymLower.starts_with(term)) {
-                    termScore = 74;
-                } else if (term.size() >= 2 && item.titleAcronymLower.find(term) != std::string::npos) {
-                    termScore = 62;
-                }
-            }
-            if (termScore < 72 && !item.hostLower.empty() && item.hostLower.find(term) != std::string::npos) {
-                termScore = 72;
-            }
-            if (termScore < 58 && item.urlLower.find(term) != std::string::npos) {
-                termScore = 58;
-            }
-            if (termScore < 42) {
-                if (item.folderLower.find(term) != std::string::npos) {
-                    termScore = 42;
-                } else if (term.size() >= 2 && !item.folderAcronymLower.empty() &&
-                           item.folderAcronymLower.find(term) != std::string::npos) {
-                    termScore = 38;
-                }
-            }
-
-            if (termScore == 0) {
-                allMatched = false;
-                break;
-            }
-            totalScore += termScore;
-        }
-
-        if (allMatched && totalScore >= minScore) {
-            hits.push_back({&item, totalScore});
-        }
+        inputs.push_back(in);
     }
 
-    std::stable_sort(hits.begin(), hits.end(), [](const ScoredBookmark& a, const ScoredBookmark& b) {
-        if (a.score != b.score) return a.score > b.score;
-        return a.entry->dateAddedMicros > b.entry->dateAddedMicros;
-    });
-
-    if (hits.size() > cap) {
-        hits.resize(cap);
+    size_t hitCount = 0;
+    FkaBookmarkScoreHit* hits = fka_bm_score_entries(
+        inputs.data(), inputs.size(),
+        words.empty() ? nullptr : words.data(), words.size(),
+        query.data(), query.size(),
+        limit, minScore,
+        &hitCount);
+    if (!hits || hitCount == 0) {
+        return arr;
     }
 
-    nlohmann::json arr = nlohmann::json::array();
-    for (const auto& hit : hits) {
-        const auto& e = *hit.entry;
+    for (size_t i = 0; i < hitCount; ++i) {
+        const auto& hit = hits[i];
+        if (hit.index >= entries.size()) continue;
+        const auto& e = entries[hit.index];
         // Chromium WebKit 1601 微秒 * 10 = Windows FILETIME 100ns 刻度，天然兼容前端时间格式化器
         const uint64_t fileTime = e.dateAddedMicros > 0 ? e.dateAddedMicros * 10u : 0u;
         arr.push_back({
@@ -710,6 +581,7 @@ nlohmann::json BrowserBookmarkIndex::searchEntriesToJson(
             {"matchRank", hit.score}
         });
     }
+    fka_bm_free_hits(hits, hitCount);
     return arr;
 }
 
@@ -737,23 +609,7 @@ namespace {
 
 const char* detectImageMimeFromBytes(const uint8_t* data, size_t size) noexcept {
     if (!data || size < 4) return nullptr;
-    if (size >= 8 && data[0] == 0x89 && data[1] == 'P' && data[2] == 'N' && data[3] == 'G') {
-        return "image/png";
-    }
-    if (size >= 12 && data[0] == 'R' && data[1] == 'I' && data[2] == 'F' && data[3] == 'F' &&
-        data[8] == 'W' && data[9] == 'E' && data[10] == 'B' && data[11] == 'P') {
-        return "image/webp";
-    }
-    if (data[0] == 0xFF && data[1] == 0xD8 && data[2] == 0xFF) {
-        return "image/jpeg";
-    }
-    if (data[0] == 0x00 && data[1] == 0x00 && data[2] == 0x01 && data[3] == 0x00) {
-        return "image/x-icon";
-    }
-    if (size >= 6 && data[0] == 'G' && data[1] == 'I' && data[2] == 'F' && data[3] == '8') {
-        return "image/gif";
-    }
-    return nullptr;
+    return fka_bm_detect_image_mime(data, size);
 }
 
 std::string queryFaviconBlobFromDb(const std::filesystem::path& dbPath,
@@ -893,49 +749,29 @@ std::string resolveBrowserFallbackNativeIcon(std::string_view browserSource) {
 std::vector<std::string> buildOriginFallbackPrefixes(const std::string& originLower) {
     std::vector<std::string> prefixes;
     if (originLower.empty()) return prefixes;
-    prefixes.push_back(originLower);
-
-    // 若为子域名（如 https://zhuanlan.zhihu.com/），补充尝试 https://www.zhihu.com/ 与 https://zhihu.com/
-    const size_t schemeEnd = originLower.find("://");
-    if (schemeEnd == std::string::npos) return prefixes;
-    const std::string scheme = originLower.substr(0, schemeEnd + 3);
-    std::string host = originLower.substr(schemeEnd + 3);
-    if (!host.empty() && host.back() == '/') host.pop_back();
-    const size_t colonPos = host.find(':');
-    if (colonPos != std::string::npos) host.resize(colonPos);
-
-    const size_t firstDot = host.find('.');
-    if (firstDot != std::string::npos) {
-        const std::string parentHost = host.substr(firstDot + 1);
-        if (parentHost.find('.') != std::string::npos) {
-            if (host.starts_with("www.")) {
-                prefixes.push_back(scheme + parentHost + "/");
-            } else {
-                prefixes.push_back(scheme + "www." + parentHost + "/");
-                prefixes.push_back(scheme + parentHost + "/");
+    size_t outLen = 0;
+    char* ptr = fka_bm_build_origin_prefixes_nul(originLower.data(), originLower.size(), &outLen);
+    if (!ptr || outLen == 0) return prefixes;
+    size_t start = 0;
+    for (size_t i = 0; i <= outLen; ++i) {
+        if (i == outLen || ptr[i] == '\0') {
+            if (i > start) {
+                prefixes.emplace_back(ptr + start, i - start);
             }
-        } else if (!host.starts_with("www.")) {
-            prefixes.push_back(scheme + "www." + host + "/");
+            start = i + 1;
         }
     }
+    fka_free_bytes(reinterpret_cast<uint8_t*>(ptr), outLen);
     return prefixes;
 }
 
 }  // namespace
 
 std::string BrowserBookmarkIndex::extractOriginLower(std::string_view url) {
-    if (!isSafeHttpUrl(url)) return {};
-    const size_t schemeEnd = url.find("://");
-    if (schemeEnd == std::string_view::npos) return {};
-    const size_t hostStart = schemeEnd + 3;
-    const size_t pathStart = url.find_first_of("/?#", hostStart);
-    const std::string_view originPart = (pathStart == std::string_view::npos)
-        ? url
-        : url.substr(0, pathStart);
-    if (originPart.size() <= hostStart) return {};
-    std::string out = toLowerAscii(originPart);
-    out.push_back('/');
-    return out;
+    if (url.empty()) return {};
+    size_t outLen = 0;
+    char* ptr = fka_bm_extract_origin_lower(url.data(), url.size(), &outLen);
+    return takeOwnedBmString(ptr, outLen);
 }
 
 std::string BrowserBookmarkIndex::getBookmarkIconBase64(std::string_view url,

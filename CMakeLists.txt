@@ -161,8 +161,60 @@ set_property(SOURCE src/Tools3000.rc PROPERTY OBJECT_DEPENDS
     "${CMAKE_SOURCE_DIR}/resources/tray_color.ico"
 )
 
+find_program(RUSTC_EXECUTABLE rustc HINTS "$ENV{USERPROFILE}/.cargo/bin")
+if(NOT RUSTC_EXECUTABLE)
+    message(FATAL_ERROR "rustc not found! Required for tools3000_content_rs.")
+endif()
+find_program(CARGO_EXECUTABLE cargo HINTS "$ENV{USERPROFILE}/.cargo/bin")
+if(NOT CARGO_EXECUTABLE)
+    message(FATAL_ERROR "cargo not found! Required for fuyukit_parsers_rs.")
+endif()
+if("${CMAKE_GENERATOR_PLATFORM}" STREQUAL "ARM64" OR "${VCPKG_TARGET_TRIPLET}" MATCHES "^arm64" OR "${CMAKE_SYSTEM_PROCESSOR}" MATCHES "^(ARM64|aarch64|arm64)$")
+    set(RUSTC_TARGET_TRIPLE "aarch64-pc-windows-msvc")
+else()
+    set(RUSTC_TARGET_TRIPLE "x86_64-pc-windows-msvc")
+endif()
+
+# Unified memory-safe Rust P0 parser kernel (ZIP/ZIP64, TAR/GZ, Font, PDF, OOXML, PSD/DWG/CDR/3D/DXF)
+set(RUST_PARSERS_CARGO_TARGET_DIR "${CMAKE_BINARY_DIR}/rust/parsers_rs")
+set(RUST_PARSERS_LIB "${RUST_PARSERS_CARGO_TARGET_DIR}/${RUSTC_TARGET_TRIPLE}/release/fuyukit_parsers_rs.lib")
+file(GLOB RUST_PARSERS_SOURCES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/src/parsers_rs/src/*.rs")
+add_custom_command(
+    OUTPUT "${RUST_PARSERS_LIB}"
+    COMMAND "${CARGO_EXECUTABLE}" build --release --lib --target "${RUSTC_TARGET_TRIPLE}" --manifest-path "${CMAKE_SOURCE_DIR}/src/parsers_rs/Cargo.toml" --target-dir "${RUST_PARSERS_CARGO_TARGET_DIR}"
+    DEPENDS
+        ${RUST_PARSERS_SOURCES}
+        "${CMAKE_SOURCE_DIR}/src/parsers_rs/Cargo.toml"
+        "${CMAKE_SOURCE_DIR}/src/parsers_rs/Cargo.lock"
+        "${CMAKE_SOURCE_DIR}/src/parsers_rs/FuyuKitParsersFfi.h"
+    COMMENT "Building unified Rust P0 parser kernel (fuyukit_parsers_rs.lib)..."
+    VERBATIM
+)
+add_custom_target(fuyukit_parsers_rs_target DEPENDS "${RUST_PARSERS_LIB}")
+
+# Unified zero-dependency Rust P1 pure algorithm kernel (TextExpanderMatcher, PinyinEngine, SearchTextMatcher, OcrTableReconstructor)
+set(RUST_ALGO_CARGO_TARGET_DIR "${CMAKE_BINARY_DIR}/rust/algo_rs")
+set(RUST_ALGO_LIB "${RUST_ALGO_CARGO_TARGET_DIR}/${RUSTC_TARGET_TRIPLE}/release/fuyukit_algo_rs.lib")
+file(GLOB RUST_ALGO_SOURCES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/src/algo_rs/src/*.rs")
+add_custom_command(
+    OUTPUT "${RUST_ALGO_LIB}"
+    COMMAND "${CARGO_EXECUTABLE}" build --release --lib --target "${RUSTC_TARGET_TRIPLE}" --manifest-path "${CMAKE_SOURCE_DIR}/src/algo_rs/Cargo.toml" --target-dir "${RUST_ALGO_CARGO_TARGET_DIR}"
+    DEPENDS
+        ${RUST_ALGO_SOURCES}
+        "${CMAKE_SOURCE_DIR}/src/algo_rs/Cargo.toml"
+        "${CMAKE_SOURCE_DIR}/src/algo_rs/Cargo.lock"
+        "${CMAKE_SOURCE_DIR}/src/algo_rs/FuyuKitAlgoFfi.h"
+    COMMENT "Building unified Rust P1 algorithm kernel (fuyukit_algo_rs.lib)..."
+    VERBATIM
+)
+add_custom_target(fuyukit_algo_rs_target DEPENDS "${RUST_ALGO_LIB}")
+
+# Rust staticlib (1.87+/1.100+ std::sys::sync futex -> WaitOnAddress/WakeByAddress*) 所需 Windows 系统导入库单一事实源
+set(TOOLS3000_RUST_STD_WIN_LIBS ntdll userenv ws2_32 bcrypt synchronization)
+
 # ── 1. Tools3000Core (动态库) ───────────────────────────────────────────────────────
 add_library(Tools3000Core SHARED ${CORE_SOURCES} "${CMAKE_BINARY_DIR}/generated/Tools3000Version.cpp")
+add_dependencies(Tools3000Core fuyukit_parsers_rs_target fuyukit_algo_rs_target)
 set_target_properties(Tools3000Core PROPERTIES OUTPUT_NAME "FuyuKitCore")
 tools3000_add_version_resource(Tools3000Core "FuyuKit Core Runtime" "FuyuKitCore.dll" VFT_DLL)
 target_compile_definitions(Tools3000Core PRIVATE TOOLS3000CORE_EXPORTS)
@@ -172,6 +224,7 @@ target_include_directories(Tools3000Core PUBLIC
     ${LUA_INCLUDE_DIR}
 )
 target_link_libraries(Tools3000Core PUBLIC
+    "${RUST_PARSERS_LIB}" "${RUST_ALGO_LIB}" ${TOOLS3000_RUST_STD_WIN_LIBS}
     spdlog::spdlog nlohmann_json::nlohmann_json sol2::sol2 ${LUA_LIBRARIES} fmt::fmt ZLIB::ZLIB
     user32 shell32 advapi32 dbghelp psapi shlwapi winhttp crypt32 bcrypt uiautomationcore oleaut32 ole32 dwmapi gdiplus imm32 shcore propsys windowsapp
     d2d1 dwrite d3d11 dxgi dcomp wbemuuid iphlpapi ws2_32 powrprof
@@ -331,9 +384,9 @@ add_custom_target(tools3000_content_rs_target DEPENDS "${RUST_CONTENT_LIB}")
 set(TOOLS3000_RUST_STD_WIN_LIBS ntdll userenv ws2_32 bcrypt synchronization)
 
 add_library(service_objects OBJECT ${SERVICE_OBJECT_SOURCES})
-add_dependencies(service_objects tools3000_content_rs_target)
+add_dependencies(service_objects tools3000_content_rs_target fuyukit_parsers_rs_target fuyukit_algo_rs_target)
 target_include_directories(service_objects PUBLIC ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(service_objects PUBLIC "${RUST_CONTENT_LIB}" spdlog::spdlog fmt::fmt nlohmann_json::nlohmann_json ZLIB::ZLIB advapi32 user32 shell32 ole32 dbghelp ${TOOLS3000_RUST_STD_WIN_LIBS})
+target_link_libraries(service_objects PUBLIC "${RUST_CONTENT_LIB}" "${RUST_PARSERS_LIB}" "${RUST_ALGO_LIB}" spdlog::spdlog fmt::fmt nlohmann_json::nlohmann_json ZLIB::ZLIB advapi32 user32 shell32 ole32 dbghelp ${TOOLS3000_RUST_STD_WIN_LIBS})
 
 # 4. dialog_objects (3 个源文件)
 set(DIALOG_OBJECT_SOURCES
@@ -724,11 +777,11 @@ endif()
 
 # ── 5. Tools3000_Service (后台高权限服务) ─────────────────────────────────────────────
 add_executable(Tools3000_Service src/service/main.cpp $<TARGET_OBJECTS:service_objects>)
-add_dependencies(Tools3000_Service tools3000_content_rs_target)
+add_dependencies(Tools3000_Service tools3000_content_rs_target fuyukit_parsers_rs_target fuyukit_algo_rs_target)
 set_target_properties(Tools3000_Service PROPERTIES OUTPUT_NAME "FuyuKit_Service")
 tools3000_add_version_resource(Tools3000_Service "FuyuKit File Index Service" "FuyuKit_Service.exe" VFT_APP)
 target_compile_definitions(Tools3000_Service PRIVATE UNICODE _UNICODE)
-target_link_libraries(Tools3000_Service PRIVATE "${RUST_CONTENT_LIB}" spdlog::spdlog fmt::fmt nlohmann_json::nlohmann_json ZLIB::ZLIB advapi32 user32 shell32 ole32 wtsapi32 dbghelp ${TOOLS3000_RUST_STD_WIN_LIBS})
+target_link_libraries(Tools3000_Service PRIVATE "${RUST_CONTENT_LIB}" "${RUST_PARSERS_LIB}" "${RUST_ALGO_LIB}" spdlog::spdlog fmt::fmt nlohmann_json::nlohmann_json ZLIB::ZLIB advapi32 user32 shell32 ole32 wtsapi32 dbghelp ${TOOLS3000_RUST_STD_WIN_LIBS})
 
 if(MSVC AND TOOLS3000_ENABLE_MSVC_ANALYSIS)
     foreach(ANALYSIS_TARGET Tools3000Core Plugin_Search Tools3000_Service service_objects)
@@ -919,9 +972,9 @@ if(BUILD_TESTING)
             tests/unit/test_task_manager_engine.cpp
             tests/unit/test_app_uninstaller_engine.cpp
         OBJECT_LIBS ui_objects gesture_objects service_objects dialog_objects
-        CMAKE_DEPS tools3000_content_rs_target tools3000_clipboard_rs_target tools3000_kbd_remap_rs_target
+        CMAKE_DEPS tools3000_content_rs_target tools3000_clipboard_rs_target tools3000_kbd_remap_rs_target fuyukit_parsers_rs_target fuyukit_algo_rs_target
         LINK_LIBS
-            "${RUST_CONTENT_LIB}" "${RUST_CLIPBOARD_LIB}" "${RUST_KBD_REMAP_LIB}"
+            "${RUST_CONTENT_LIB}" "${RUST_CLIPBOARD_LIB}" "${RUST_KBD_REMAP_LIB}" "${RUST_PARSERS_LIB}" "${RUST_ALGO_LIB}"
             ZLIB::ZLIB user32 shell32 gdi32 msimg32 dwmapi dcomp windowscodecs d3d11 dxgi
             ole32 oleaut32 wbemuuid shcore advapi32 shlwapi d2d1 dwrite winmm winhttp
             windowsapp dbghelp version propsys uiautomationcore ${TOOLS3000_RUST_STD_WIN_LIBS}
@@ -941,9 +994,9 @@ if(BUILD_TESTING)
         SOURCES
             tests/unit/test_gesture_suite.cpp
         OBJECT_LIBS gesture_objects ui_objects
-        CMAKE_DEPS tools3000_clipboard_rs_target tools3000_kbd_remap_rs_target Plugin_Gesture
+        CMAKE_DEPS tools3000_clipboard_rs_target tools3000_kbd_remap_rs_target fuyukit_algo_rs_target Plugin_Gesture
         LINK_LIBS
-            "${RUST_CLIPBOARD_LIB}" "${RUST_KBD_REMAP_LIB}"
+            "${RUST_CLIPBOARD_LIB}" "${RUST_KBD_REMAP_LIB}" "${RUST_ALGO_LIB}"
             user32 shell32 gdi32 dwmapi dcomp windowscodecs d3d11 dxgi
             ole32 oleaut32 wbemuuid shcore advapi32 shlwapi d2d1 dwrite winmm
             windowsapp version ${TOOLS3000_RUST_STD_WIN_LIBS}
@@ -961,9 +1014,9 @@ if(BUILD_TESTING)
         SOURCES
             tests/unit/test_search_suite.cpp
         OBJECT_LIBS service_objects search_objects
-        CMAKE_DEPS tools3000_content_rs_target Plugin_Search
+        CMAKE_DEPS tools3000_content_rs_target fuyukit_parsers_rs_target fuyukit_algo_rs_target Plugin_Search
         LINK_LIBS
-            "${RUST_CONTENT_LIB}"
+            "${RUST_CONTENT_LIB}" "${RUST_PARSERS_LIB}" "${RUST_ALGO_LIB}"
             ZLIB::ZLIB user32 shell32 ole32 oleaut32 advapi32 shlwapi
             windowscodecs propsys version dbghelp ${TOOLS3000_RUST_STD_WIN_LIBS}
         OWNED_DIRS src/search src/service
@@ -1002,9 +1055,9 @@ if(BUILD_TESTING)
             tests/unit/test_keycast_translator_suite.cpp
             tests/unit/test_text_expander_suite.cpp
         OBJECT_LIBS ui_objects keycast_objects
-        CMAKE_DEPS tools3000_clipboard_rs_target tools3000_kbd_remap_rs_target Plugin_Keycast
+        CMAKE_DEPS tools3000_clipboard_rs_target tools3000_kbd_remap_rs_target fuyukit_algo_rs_target Plugin_Keycast
         LINK_LIBS
-            "${RUST_CLIPBOARD_LIB}" "${RUST_KBD_REMAP_LIB}"
+            "${RUST_CLIPBOARD_LIB}" "${RUST_KBD_REMAP_LIB}" "${RUST_ALGO_LIB}"
             user32 shell32 gdi32 msimg32 dwmapi windowscodecs d2d1 dwrite
             ole32 oleaut32 shcore advapi32 shlwapi wtsapi32 version uiautomationcore ${TOOLS3000_RUST_STD_WIN_LIBS}
         OWNED_DIRS src/ui src/tray src/keycast src/text_expander src/core/remote
@@ -1026,10 +1079,10 @@ if(BUILD_TESTING)
         SOURCES
             tests/unit/test_capture_suite.cpp
         OBJECT_LIBS capture_objects ocr_objects
-        CMAKE_DEPS Plugin_Capture Tools3000
+        CMAKE_DEPS fuyukit_algo_rs_target Plugin_Capture Tools3000
         INCLUDE_DIRS ${FFMPEG_INCLUDE_DIR} ${WEBP_INCLUDE_DIR} ${OpenCV_INCLUDE_DIRS}
         LINK_LIBS
-            ZLIB::ZLIB user32 shell32 gdi32 msimg32 dwmapi dcomp windowscodecs d3d11 dxgi
+            "${RUST_ALGO_LIB}" ZLIB::ZLIB user32 shell32 gdi32 msimg32 dwmapi dcomp windowscodecs d3d11 dxgi
             ole32 oleaut32 wbemuuid shcore advapi32 mfplat mfreadwrite mfuuid shlwapi
             d2d1 dwrite winmm winhttp windowsapp dbghelp version
             propsys uiautomationcore ${TOOLS3000_RUST_STD_WIN_LIBS}
@@ -1050,10 +1103,10 @@ if(BUILD_TESTING)
         SOURCES
             tests/unit/test_live_ocr_suite.cpp
         OBJECT_LIBS ocr_objects capture_objects
-        CMAKE_DEPS Plugin_Capture Tools3000
+        CMAKE_DEPS fuyukit_algo_rs_target Plugin_Capture Tools3000
         INCLUDE_DIRS ${FFMPEG_INCLUDE_DIR} ${WEBP_INCLUDE_DIR} ${OpenCV_INCLUDE_DIRS}
         LINK_LIBS
-            ZLIB::ZLIB user32 shell32 gdi32 msimg32 dwmapi dcomp windowscodecs d3d11 dxgi
+            "${RUST_ALGO_LIB}" ZLIB::ZLIB user32 shell32 gdi32 msimg32 dwmapi dcomp windowscodecs d3d11 dxgi
             ole32 oleaut32 shcore advapi32 mfplat mfreadwrite mfuuid shlwapi
             d2d1 dwrite winmm winhttp windowsapp version ${TOOLS3000_RUST_STD_WIN_LIBS}
             ${AVCODEC_LIBRARY} ${AVFORMAT_LIBRARY} ${AVUTIL_LIBRARY}

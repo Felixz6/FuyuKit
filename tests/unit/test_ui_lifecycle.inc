@@ -2204,16 +2204,17 @@ TEST(QuickTranslatePopupContractTest, FormatsProviderLabelAndDirectionBadge) {
     EXPECT_EQ(swappedAutoBack.targetLang, "ja");
 
     // 单段纯文本直译解析器防回归：原文含双引号/换行/思考链/JSON 兜底均可无损提取
+    // MSVC 传统预处理器会在宏参数内误解析含 `\"` 的原始字符串字面量，先提取为具名常量
     using tools3000::core::translate::TranslationService;
     std::string plainOut;
-    EXPECT_TRUE(TranslationService::parseOpenAiSingleTextResponse(
-        R"({"choices":[{"message":{"content":"<think>reasoning</think>\nLine 1 with \"quotes\"\nLine 2"}}]})",
-        plainOut));
+    constexpr const char* kSingleThinkQuotesJson =
+        R"({"choices":[{"message":{"content":"<think>reasoning</think>\nLine 1 with \"quotes\"\nLine 2"}}]})";
+    EXPECT_TRUE(TranslationService::parseOpenAiSingleTextResponse(kSingleThinkQuotesJson, plainOut));
     EXPECT_EQ(plainOut, "Line 1 with \"quotes\"\nLine 2");
 
-    EXPECT_TRUE(TranslationService::parseOpenAiSingleTextResponse(
-        R"({"choices":[{"message":{"content":"{\"translations\":[{\"id\":0,\"text\":\"Unwrapped text\"}]}"}}]})",
-        plainOut));
+    constexpr const char* kSingleWrappedJson =
+        R"({"choices":[{"message":{"content":"{\"translations\":[{\"id\":0,\"text\":\"Unwrapped text\"}]}"}}]})";
+    EXPECT_TRUE(TranslationService::parseOpenAiSingleTextResponse(kSingleWrappedJson, plainOut));
     EXPECT_EQ(plainOut, "Unwrapped text");
 
     EXPECT_EQ(TranslationService::toDeepLSourceLangCode("zh-CN"), "ZH");
@@ -3724,7 +3725,7 @@ TEST(SlintClipboardUiDllFfiContractTest, LoadsAllExportsAndGuardsNullInputsWitho
 
     const auto exeDir = tools3000::core::WinUtils::getExeDirectory();
     std::error_code ec;
-    std::filesystem::path dllPath = exeDir / L"Tools3000_ClipboardUi.dll";
+    std::filesystem::path dllPath = exeDir / L"FuyuKit_ClipboardUi.dll";
     if (!std::filesystem::is_regular_file(dllPath, ec)) {
 #if defined(_M_ARM64)
         constexpr const wchar_t* kTriple = L"aarch64-pc-windows-msvc";
@@ -3733,7 +3734,7 @@ TEST(SlintClipboardUiDllFfiContractTest, LoadsAllExportsAndGuardsNullInputsWitho
 #endif
         std::filesystem::path cur = exeDir;
         for (int depth = 0; depth < 6; ++depth) {
-            const auto relCand = cur / L"src" / L"clipboard_ui" / L"target" / kTriple / L"release" / L"Tools3000_ClipboardUi.dll";
+            const auto relCand = cur / L"src" / L"clipboard_ui" / L"target" / kTriple / L"release" / L"FuyuKit_ClipboardUi.dll";
             if (std::filesystem::is_regular_file(relCand, ec)) {
                 dllPath = relCand;
                 break;
@@ -3743,7 +3744,7 @@ TEST(SlintClipboardUiDllFfiContractTest, LoadsAllExportsAndGuardsNullInputsWitho
         }
     }
     ASSERT_TRUE(std::filesystem::is_regular_file(dllPath, ec))
-        << "Tools3000_ClipboardUi.dll must be built and discoverable for FFI contract verification";
+        << "FuyuKit_ClipboardUi.dll must be built and discoverable for FFI contract verification";
 
     ClipboardUiDllApi api{};
     ASSERT_TRUE(api.load(dllPath.c_str()));
@@ -3793,7 +3794,7 @@ TEST(SlintClipboardUiLiveWindowContractTest, DispatchesSameThreadDragTriggerAndI
 
     const auto exeDir = tools3000::core::WinUtils::getExeDirectory();
     std::error_code ec;
-    std::filesystem::path dllPath = exeDir / L"Tools3000_ClipboardUi.dll";
+    std::filesystem::path dllPath = exeDir / L"FuyuKit_ClipboardUi.dll";
     if (!std::filesystem::is_regular_file(dllPath, ec)) {
 #if defined(_M_ARM64)
         constexpr const wchar_t* kTriple = L"aarch64-pc-windows-msvc";
@@ -3802,7 +3803,7 @@ TEST(SlintClipboardUiLiveWindowContractTest, DispatchesSameThreadDragTriggerAndI
 #endif
         std::filesystem::path cur = exeDir;
         for (int depth = 0; depth < 6; ++depth) {
-            const auto relCand = cur / L"src" / L"clipboard_ui" / L"target" / kTriple / L"release" / L"Tools3000_ClipboardUi.dll";
+            const auto relCand = cur / L"src" / L"clipboard_ui" / L"target" / kTriple / L"release" / L"FuyuKit_ClipboardUi.dll";
             if (std::filesystem::is_regular_file(relCand, ec)) {
                 dllPath = relCand;
                 break;

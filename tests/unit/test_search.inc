@@ -4106,6 +4106,35 @@ TEST(SearchPluginInteractionAndSettingsSyncTest, ReturnsFileNotFoundCodeAndPersi
     EXPECT_TRUE(callSync("search.toggleMaximized", nlohmann::json::object()).value("maximized", false));
     EXPECT_FALSE(callSync("search.resetPlacement", nlohmann::json::object()).value("maximized", true));
     EXPECT_FALSE(callSync("search.getMaximized", nlohmann::json::object()).value("maximized", true));
+
+    // 4. 验证原生搜索窗依赖的 IPC 契约（仅只读/安全边界调用，避免清空真实历史或向回收站写入垃圾）
+    EXPECT_TRUE(bridge.hasHandler("search.openFile"));
+    EXPECT_TRUE(bridge.hasHandler("search.openFileAsAdmin"));
+    EXPECT_TRUE(bridge.hasHandler("search.deleteFile"));
+    EXPECT_TRUE(bridge.hasHandler("search.getSearchHistory"));
+    EXPECT_TRUE(bridge.hasHandler("search.clearSearchHistory"));
+    const auto historyResp = nlohmann::json::parse(bridge.handleMessage(
+        nlohmann::json({{"id", 902}, {"method", "search.getSearchHistory"}, {"params", nlohmann::json::object()}}).dump()));
+    EXPECT_FALSE(historyResp.contains("error"));
+    ASSERT_TRUE(historyResp.contains("result") && historyResp["result"].is_object());
+    EXPECT_TRUE(historyResp["result"].contains("history") && historyResp["result"]["history"].is_array());
+
+    // search.deleteFile 必须拒绝空路径、非本地目标、根目录与相对路径，并对缺失文件返回 FILE_NOT_FOUND
+    for (const char* rejected : {
+             "",
+             "cmd://taskmgr",
+             "https://example.com",
+             "shell:AppsFolder\\Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
+             "C:\\",
+             "relative\\file.txt",
+             "C:\\foo\\..\\bar.txt",
+         }) {
+        const auto delRes = callSync("search.deleteFile", {{"path", rejected}});
+        EXPECT_FALSE(delRes.value("success", true)) << "path=" << rejected;
+    }
+    const auto missingDelRes = callSync("search.deleteFile", {{"path", missingFile}});
+    EXPECT_FALSE(missingDelRes.value("success", true));
+    EXPECT_EQ(missingDelRes.value("errorCode", ""), "FILE_NOT_FOUND");
 }
 
 TEST(SearchServiceWakeupNonBlockingTest, MarkMetadataDirtyAndFastConcurrentDbStats) {

@@ -12,6 +12,8 @@
 
 #include <windows.h>
 #include <shellapi.h>
+#include <shobjidl.h>
+#include <wrl/client.h>
 #include <algorithm>
 #include <cwctype>
 #include <filesystem>
@@ -122,6 +124,82 @@ json executeWhitelistedSystemCommandResponse(const std::string& commandId, bool 
     }
     const bool ok = SystemCommandCatalog::executeWhitelistedCommand(commandId, asAdmin);
     return {{"success", ok}};
+}
+
+bool isRootOrUnsafeDeleteTarget(const std::wstring& wpath) noexcept {
+    const std::filesystem::path p(wpath);
+    if (!p.has_root_path() || p.is_relative()) {
+        return true;
+    }
+    const auto rel = p.relative_path();
+    if (rel.empty()) {
+        return true;
+    }
+    for (const auto& part : rel) {
+        if (part == L"." || part == L"..") {
+            return true;
+        }
+    }
+    return false;
+}
+
+std::wstring normalizeDeleteTargetPath(std::wstring wpath) {
+    const std::filesystem::path p(wpath);
+    const size_t minRootLen = p.root_path().native().size();
+    while (wpath.size() > minRootLen && (wpath.back() == L'\\' || wpath.back() == L'/')) {
+        wpath.pop_back();
+    }
+    return wpath;
+}
+
+bool movePathToRecycleBin(const std::wstring& wpath, std::string& outError) {
+    const HRESULT initHr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+    struct ScopedComUninit {
+        bool active = false;
+        ~ScopedComUninit() {
+            if (active) CoUninitialize();
+        }
+    } comGuard{SUCCEEDED(initHr)};
+
+    Microsoft::WRL::ComPtr<IFileOperation> fileOp;
+    HRESULT hr = CoCreateInstance(CLSID_FileOperation, nullptr, CLSCTX_ALL, IID_PPV_ARGS(&fileOp));
+    if (FAILED(hr) || !fileOp) {
+        outError = "Recycle Bin API unavailable";
+        return false;
+    }
+    hr = fileOp->SetOperationFlags(
+        FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_SILENT | FOFX_RECYCLEONDELETE);
+    if (FAILED(hr)) {
+        outError = "Failed to configure Recycle Bin flags";
+        return false;
+    }
+
+    Microsoft::WRL::ComPtr<IShellItem> item;
+    hr = SHCreateItemFromParsingName(wpath.c_str(), nullptr, IID_PPV_ARGS(&item));
+    if (FAILED(hr) || !item) {
+        outError = "Failed to resolve target item";
+        return false;
+    }
+
+    hr = fileOp->DeleteItem(item.Get(), nullptr);
+    if (FAILED(hr)) {
+        outError = "Failed to queue Recycle Bin deletion";
+        return false;
+    }
+
+    hr = fileOp->PerformOperations();
+    BOOL aborted = FALSE;
+    fileOp->GetAnyOperationsAborted(&aborted);
+    std::error_code ec;
+    if (SUCCEEDED(hr) && !aborted && !std::filesystem::exists(wpath, ec)) {
+        return true;
+    }
+    if (aborted) {
+        outError = "Recycle Bin operation aborted or blocked";
+        return false;
+    }
+    outError = "Failed to move item to Recycle Bin";
+    return false;
 }
 
 HWND currentProcessSearchWindow() {
@@ -249,6 +327,35 @@ void registerSearchInteractionHandlers(tools3000::core::MessageBridge& bridge) {
             ? (tools3000::core::WinUtils::copyGifToClipboard(wpath) || tools3000::core::WinUtils::copyFileToClipboard(wpath))
             : tools3000::core::WinUtils::copyFileToClipboard(wpath);
         return {{"success", ok}};
+    });
+
+    bridge.registerAsyncHandler("search.deleteFile", [](const json& params) -> json {
+        const std::string path = extractSearchRequestPath(params);
+        std::string ignoredCmd;
+        if (isSystemCommandRequest(params, path, ignoredCmd)) {
+            return {{"success", false}, {"error", "not applicable to system command"}};
+        }
+        if (path.empty()) return {{"success", false}, {"error", "path is empty"}};
+        if (BrowserBookmarkIndex::isSafeHttpUrl(path)) {
+            return {{"success", false}, {"error", "not applicable to bookmark url"}};
+        }
+        std::wstring wpath = tools3000::core::WinUtils::utf8ToWstring(path);
+        if (isSafeAppsFolderUri(wpath)) {
+            return {{"success", false}, {"error", "not applicable to shell apps uri"}};
+        }
+        if (isRootOrUnsafeDeleteTarget(wpath)) {
+            return {{"success", false}, {"error", "refusing to delete root or relative path"}};
+        }
+        wpath = normalizeDeleteTargetPath(std::move(wpath));
+        if (isMissingLocalPathTarget(wpath)) {
+            return makeFileNotFoundError();
+        }
+        std::string error;
+        const bool ok = movePathToRecycleBin(wpath, error);
+        if (!ok) {
+            return {{"success", false}, {"error", error}};
+        }
+        return {{"success", true}, {"recycled", true}};
     });
 
     bridge.registerHandler("search.renamePath", [](const json& params) -> json {

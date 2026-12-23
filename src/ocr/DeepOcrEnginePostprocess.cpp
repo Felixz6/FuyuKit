@@ -5,6 +5,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 #include "ocr/DeepOcrEngineInternal.h"
+#include "algo_rs/FuyuKitAlgoFfi.h"
 
 #include <opencv2/imgproc.hpp>
 
@@ -723,86 +724,75 @@ cv::Mat DeepOcrEngine::warpPerspectiveQuad(
     return warped;
 }
 
-namespace {
-
-struct CtcRawSpan {
-    int classIdx = 0;
-    int startStep = 0;
-    int endStep = 0;
-    int peakStep = 0;
-    float peakProb = 0.0f;
-};
-
-CtcDecodeOutput assembleCtcSpansToOutput(
-    const std::vector<CtcRawSpan>& spans,
+CtcDecodeOutput DeepOcrEngine::decodeCtcGreedy(
+    const cv::Mat& timeByClassMat,
     const std::vector<std::string>& dictKeys,
-    float validSteps) {
+    float validWidthRatio) {
     CtcDecodeOutput output{};
-    if (spans.empty()) {
+    if (timeByClassMat.empty() || timeByClassMat.rows <= 0 || timeByClassMat.cols <= 1) {
         return output;
     }
 
+    cv::Mat mat32f;
+    if (timeByClassMat.type() == CV_32FC1) {
+        mat32f = timeByClassMat;
+    } else {
+        timeByClassMat.convertTo(mat32f, CV_32FC1);
+    }
+    if (!mat32f.isContinuous()) {
+        mat32f = mat32f.clone();
+    }
+
+    float validSteps = 1.0f;
+    size_t spanCount = 0;
+    FkaCtcSpan* rawSpans = fka_deep_ocr_ctc_decode_spans(
+        mat32f.ptr<float>(0),
+        static_cast<size_t>(mat32f.rows),
+        static_cast<size_t>(mat32f.cols),
+        validWidthRatio,
+        &validSteps,
+        &spanCount);
+    if (!rawSpans || spanCount == 0) {
+        if (rawSpans) fka_deep_ocr_free_ctc_spans(rawSpans, spanCount);
+        return output;
+    }
+
+    std::vector<FkaCtcSpan> keptSpans;
     std::vector<CtcDecodedChar> rawChars;
-    rawChars.reserve(spans.size());
+    keptSpans.reserve(spanCount);
+    rawChars.reserve(spanCount);
     float probSum = 0.0f;
 
-    for (const auto& sp : spans) {
+    for (size_t i = 0; i < spanCount; ++i) {
+        const FkaCtcSpan& sp = rawSpans[i];
         std::string tokenStr;
-        if (sp.classIdx >= 1 && static_cast<size_t>(sp.classIdx) <= dictKeys.size()) {
-            tokenStr = dictKeys[static_cast<size_t>(sp.classIdx - 1)];
-        } else if (static_cast<size_t>(sp.classIdx) == dictKeys.size() + 1) {
+        if (sp.class_idx >= 1 && static_cast<size_t>(sp.class_idx) <= dictKeys.size()) {
+            tokenStr = dictKeys[static_cast<size_t>(sp.class_idx - 1)];
+        } else if (static_cast<size_t>(sp.class_idx) == dictKeys.size() + 1) {
             tokenStr = " ";
         }
         if (tokenStr.empty()) continue;
 
         CtcDecodedChar dc;
         dc.utf8Char = std::move(tokenStr);
-        dc.confidence = sp.peakProb;
-        dc.startStep = sp.startStep;
-        dc.peakStep = sp.peakStep;
-        dc.endStep = sp.endStep;
+        dc.confidence = sp.peak_prob;
+        dc.startStep = sp.start_step;
+        dc.peakStep = sp.peak_step;
+        dc.endStep = sp.end_step;
         rawChars.push_back(std::move(dc));
-        probSum += sp.peakProb;
+        keptSpans.push_back(sp);
+        probSum += sp.peak_prob;
     }
+    fka_deep_ocr_free_ctc_spans(rawSpans, spanCount);
 
     if (rawChars.empty()) {
         return output;
     }
 
-    // 计算每个解码字符在有效裁剪宽度上的精确归一化区间 [normLeft, normRight]
-    const size_t N = rawChars.size();
-    std::vector<float> centers(N, 0.0f);
-    for (size_t i = 0; i < N; ++i) {
-        const float midStep = 0.5f * static_cast<float>(rawChars[i].startStep + rawChars[i].endStep) + 0.5f;
-        centers[i] = std::clamp(midStep / validSteps, 0.0f, 1.0f);
-    }
-
-    for (size_t i = 0; i < N; ++i) {
-        const float spanHalf = static_cast<float>(rawChars[i].endStep - rawChars[i].startStep + 1) / (2.0f * validSteps);
-        float neighborHalf = 0.45f / static_cast<float>(N);
-        if (N > 1) {
-            if (i == 0) neighborHalf = (centers[1] - centers[0]) * 0.5f;
-            else if (i + 1 == N) neighborHalf = (centers[N - 1] - centers[N - 2]) * 0.5f;
-            else neighborHalf = ((centers[i] - centers[i - 1]) + (centers[i + 1] - centers[i])) * 0.25f;
-        }
-        const float halfW = (std::max)(spanHalf, (std::max)(0.005f, neighborHalf));
-
-        float left = (std::max)(0.0f, centers[i] - halfW);
-        float right = (std::min)(1.0f, centers[i] + halfW);
-        if (i > 0) {
-            const float midPrev = 0.5f * (centers[i - 1] + centers[i]);
-            left = (std::max)(left, midPrev);
-        }
-        if (i + 1 < N) {
-            const float midNext = 0.5f * (centers[i] + centers[i + 1]);
-            right = (std::min)(right, midNext);
-        }
-        if (right <= left) {
-            right = (std::min)(1.0f, left + (1.0f / static_cast<float>(N + 1)));
-            if (right <= left) left = (std::max)(0.0f, right - 0.01f);
-        }
-        rawChars[i].normLeft = left;
-        rawChars[i].normRight = right;
+    fka_deep_ocr_ctc_compute_intervals(keptSpans.data(), keptSpans.size(), validSteps);
+    for (size_t i = 0; i < rawChars.size(); ++i) {
+        rawChars[i].normLeft = keptSpans[i].norm_left;
+        rawChars[i].normRight = keptSpans[i].norm_right;
     }
 
     // 若某字典项包含多个 Unicode 码点，按码点数线性细分，严格保证 1 个码点 = 1 个 CtcDecodedChar
@@ -826,112 +816,6 @@ CtcDecodeOutput assembleCtcSpansToOutput(
 
     output.confidence = probSum / static_cast<float>(rawChars.size());
     return output;
-}
-
-} // namespace
-
-CtcDecodeOutput DeepOcrEngine::decodeCtcGreedy(
-    const cv::Mat& timeByClassMat,
-    const std::vector<std::string>& dictKeys,
-    float validWidthRatio) {
-    CtcDecodeOutput output{};
-    if (timeByClassMat.empty() || timeByClassMat.rows <= 0 || timeByClassMat.cols <= 1) {
-        return output;
-    }
-
-    cv::Mat mat32f;
-    if (timeByClassMat.type() == CV_32FC1) {
-        mat32f = timeByClassMat;
-    } else {
-        timeByClassMat.convertTo(mat32f, CV_32FC1);
-    }
-
-    const int T = mat32f.rows;
-    const int C = mat32f.cols;
-
-    const float safeValidRatio = std::clamp(validWidthRatio, 0.05f, 1.0f);
-    const float validSteps = (std::max)(1.0f, static_cast<float>(T) * safeValidRatio);
-    const int scanSteps = (safeValidRatio < 0.99f)
-        ? (std::min)(T, static_cast<int>(std::ceil(validSteps)) + 2)
-        : T;
-
-    std::vector<CtcRawSpan> spans;
-    spans.reserve(static_cast<size_t>((std::min)(scanSteps, 256)));
-
-    // 数学精确加速：在 t=0 一次性判定该张量是否已是标准非负概率分布 (Softmax 后每行非负且和≈1，PP-OCRv4 ONNX 100% 满足)。
-    // 若满足概率分布，则：
-    //   1) 当 row[0] (blank) > 0.5f 时，其余 C-1 类之和必 < 0.5f，argmax 100% 必为 0，直接跳过 6624 次比较 (省 75% 时间步)；
-    //   2) 当任意类 row[c] > 0.5f 时，它 100% 必为全局最大值，立即提前结束内层循环 (再省 50%+ 比较)；
-    // 0.000% 精度误差，CTC 解码总遍历次数骤降 ~88%。
-    bool isNormalizedProb = false;
-    if (scanSteps > 0) {
-        const float* row0 = mat32f.ptr<float>(0);
-        float minV = row0[0];
-        double sumV = 0.0;
-        for (int c = 0; c < C; ++c) {
-            const float v = row0[c];
-            if (v < minV) minV = v;
-            sumV += static_cast<double>(v);
-        }
-        isNormalizedProb = (minV >= -0.002f && sumV >= 0.96 && sumV <= 1.04);
-    }
-
-    int prevIdx = 0;
-    for (int t = 0; t < scanSteps; ++t) {
-        const float* row = mat32f.ptr<float>(t);
-        if (isNormalizedProb && row[0] > 0.50f) {
-            prevIdx = 0;
-            continue;
-        }
-        int bestIdx = 0;
-        float bestVal = row[0];
-        if (isNormalizedProb) {
-            for (int c = 1; c < C; ++c) {
-                const float v = row[c];
-                if (v > bestVal) {
-                    bestVal = v;
-                    bestIdx = c;
-                    if (v > 0.50f) {
-                        break;
-                    }
-                }
-            }
-        } else {
-            for (int c = 1; c < C; ++c) {
-                const float v = row[c];
-                if (v > bestVal) {
-                    bestVal = v;
-                    bestIdx = c;
-                }
-            }
-        }
-
-        if (bestIdx > 0) {
-            float prob = bestVal;
-            if (!isNormalizedProb && (bestVal > 1.001f || row[0] < -0.001f)) {
-                double sumExp = 0.0;
-                for (int c = 0; c < C; ++c) {
-                    sumExp += std::exp(static_cast<double>(row[c] - bestVal));
-                }
-                prob = sumExp > 0.0 ? static_cast<float>(1.0 / sumExp) : 0.0f;
-            }
-            prob = std::clamp(prob, 0.0f, 1.0f);
-
-            if (bestIdx == prevIdx && !spans.empty()) {
-                auto& back = spans.back();
-                back.endStep = t;
-                if (prob > back.peakProb) {
-                    back.peakProb = prob;
-                    back.peakStep = t;
-                }
-            } else {
-                spans.push_back(CtcRawSpan{bestIdx, t, t, t, prob});
-            }
-        }
-        prevIdx = bestIdx;
-    }
-
-    return assembleCtcSpansToOutput(spans, dictKeys, validSteps);
 }
 
 std::vector<cv::Rect> DeepOcrEngine::projectCharSpansToImage(
@@ -1065,56 +949,6 @@ bool isChevronCandidateCodepoint(std::string_view cp) noexcept {
            cp == "\xE2\x88\xA8" || // ∨
            cp == "\xE2\x8C\x84";   // ⌄
 }
-
-
-bool isAsciiKeyCodepoint(std::string_view cp, bool isFirst) noexcept {
-    if (cp.size() != 1) return false;
-    const unsigned char c = static_cast<unsigned char>(cp[0]);
-    if (isFirst) {
-        return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '_' || c == '@' || c == '$';
-    }
-    return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ||
-           c == '_' || c == '.' || c == '-' || c == ' ';
-}
-
-bool isSmartOrAsciiQuote(std::string_view cp) noexcept {
-    return cp == "\"" || cp == "\xE2\x80\x9C" || cp == "\xE2\x80\x9D"; // ", “, ”
-}
-
-bool isColonOrFullWidthColon(std::string_view cp) noexcept {
-    return cp == ":" || cp == "\xEF\xBC\x9A"; // :, ：
-}
-
-// 若从 openQuoteIdx 开始是合法的 `"<ascii_key>"` + 可选空白 + `:`/`：`，返回冒号下标，否则返回 npos
-size_t matchAsciiJsonKeyColon(const std::vector<std::string>& cps, size_t openQuoteIdx) noexcept {
-    const size_t n = cps.size();
-    if (openQuoteIdx + 3 >= n || !isSmartOrAsciiQuote(cps[openQuoteIdx])) {
-        return std::string::npos;
-    }
-    size_t i = openQuoteIdx + 1;
-    if (!isAsciiKeyCodepoint(cps[i], true)) {
-        return std::string::npos;
-    }
-    size_t keyLen = 0;
-    while (i < n && !isSmartOrAsciiQuote(cps[i])) {
-        if (!isAsciiKeyCodepoint(cps[i], false) || ++keyLen > 48) {
-            return std::string::npos;
-        }
-        ++i;
-    }
-    if (i >= n || keyLen == 0 || !isSmartOrAsciiQuote(cps[i])) {
-        return std::string::npos;
-    }
-    ++i; // skip closing quote
-    while (i < n && cps[i] == " ") {
-        ++i;
-    }
-    if (i < n && isColonOrFullWidthColon(cps[i])) {
-        return i;
-    }
-    return std::string::npos;
-}
-
 
 } // namespace
 
@@ -2248,119 +2082,15 @@ void DeepOcrEngine::rescueMissedUnderscores(
 
 void DeepOcrEngine::normalizeStructuredJsonPunctuation(OcrResult& item) {
     if (item.text.empty()) return;
-    auto cps = OcrEngine::splitUtf8Codepoints(item.text);
-    if (cps.size() < 5) return;
-
-    // 门禁：仅当行内存在至少一个明确的 JSON 键值结构 `"<ascii_key>"` + `:`/`：` 时才激活，
-    // 严格确保中文散文、自然语言句子与常规代码 100% 零改动。
-    bool hasJsonKeyColon = false;
-    for (size_t i = 0; i < cps.size(); ++i) {
-        if (matchAsciiJsonKeyColon(cps, i) != std::string::npos) {
-            hasJsonKeyColon = true;
-            break;
-        }
+    int32_t changed = 0;
+    size_t outLen = 0;
+    char* rebuilt = fka_deep_ocr_normalize_json_punct(
+        item.text.data(), item.text.size(), &changed, &outLen);
+    if (changed != 0 && rebuilt && outLen > 0) {
+        item.text.assign(rebuilt, outLen);
     }
-    if (!hasJsonKeyColon) return;
-
-    bool changed = false;
-
-    // 1. JSON 语法行中的中式弯引号 `“` / `”` 统一规整为标准 ASCII `"`（1-to-1 码点替换）
-    for (auto& cp : cps) {
-        if (cp == "\xE2\x80\x9C" || cp == "\xE2\x80\x9D") {
-            cp = "\"";
-            changed = true;
-        }
-    }
-
-    // 2. JSON 键后的结构性全角冒号 `：` -> `:`（绝不碰字符串值内部的中文冒号，如 `型号：SY-F19-L`）
-    for (size_t i = 0; i < cps.size(); ++i) {
-        const size_t colonIdx = matchAsciiJsonKeyColon(cps, i);
-        if (colonIdx != std::string::npos && cps[colonIdx] == "\xEF\xBC\x9A") {
-            cps[colonIdx] = ":";
-            changed = true;
-        }
-    }
-
-    // 3. JSON 字段结束位的结构性全角逗号 `，` -> `,`（紧邻 `"`/数字/`]`/`}` 之后且位于行尾或下一键引号前）
-    for (size_t i = 1; i < cps.size(); ++i) {
-        if (cps[i] != "\xEF\xBC\x8C") continue; // `，`
-        const std::string& prev = cps[i - 1];
-        const bool prevEndsValue =
-            prev == "\"" || prev == "]" || prev == "}" ||
-            (prev.size() == 1 && prev[0] >= '0' && prev[0] <= '9');
-        if (!prevEndsValue) continue;
-        size_t next = i + 1;
-        while (next < cps.size() && cps[next] == " ") ++next;
-        const bool nextStartsKeyOrEol = (next >= cps.size()) || (cps[next] == "\"");
-        if (nextStartsKeyOrEol) {
-            cps[i] = ",";
-            changed = true;
-        }
-    }
-
-    // 4. 保守 JSON 对象花括号修复（合法 JSON 中不存在圆括号对象或裸单字符 `f` 值）：
-    //    4a. 行首 `("Key":` / `f"Key":` -> `{"Key":`
-    {
-        size_t p = 0;
-        while (p < cps.size() && cps[p] == " ") ++p;
-        if (p < cps.size() && (cps[p] == "(" || cps[p] == "f")) {
-            size_t q = p + 1;
-            while (q < cps.size() && cps[q] == " ") ++q;
-            if (matchAsciiJsonKeyColon(cps, q) != std::string::npos) {
-                cps[p] = "{";
-                changed = true;
-            }
-        }
-    }
-
-    //    4b. 数组内对象 `[("Key":` / `[f"Key":` -> `[{"Key":`（并同步规整尾部 `)]` -> `}]`）
-    bool hasArrayObjOpen = false;
-    for (size_t i = 0; i + 1 < cps.size(); ++i) {
-        if (cps[i] == "[" && (cps[i + 1] == "(" || cps[i + 1] == "f")) {
-            size_t q = i + 2;
-            while (q < cps.size() && cps[q] == " ") ++q;
-            if (matchAsciiJsonKeyColon(cps, q) != std::string::npos) {
-                cps[i + 1] = "{";
-                hasArrayObjOpen = true;
-                changed = true;
-            }
-        } else if (cps[i] == "[" && cps[i + 1] == "{") {
-            hasArrayObjOpen = true;
-        }
-    }
-    if (hasArrayObjOpen) {
-        for (size_t i = 0; i + 1 < cps.size(); ++i) {
-            if (cps[i] == ")" && cps[i + 1] == "]") {
-                cps[i] = "}";
-                changed = true;
-            }
-        }
-    }
-
-    //    4c. 键值对嵌套对象起始 `"key": f` (行尾孤立单字符 `f`/`(`) 或 `"key": f"childKey":` -> `"key": {`
-    //        （严格保护 `"flag": false` 与 `"code": "f"` 绝不误改）
-    for (size_t i = 0; i < cps.size(); ++i) {
-        const size_t colonIdx = matchAsciiJsonKeyColon(cps, i);
-        if (colonIdx == std::string::npos) continue;
-        size_t v = colonIdx + 1;
-        while (v < cps.size() && cps[v] == " ") ++v;
-        if (v < cps.size() && (cps[v] == "f" || cps[v] == "(")) {
-            size_t after = v + 1;
-            while (after < cps.size() && cps[after] == " ") ++after;
-            if (after >= cps.size() || matchAsciiJsonKeyColon(cps, after) != std::string::npos) {
-                cps[v] = "{";
-                changed = true;
-            }
-        }
-    }
-
-    if (changed) {
-        std::string rebuilt;
-        rebuilt.reserve(item.text.size());
-        for (const auto& cp : cps) {
-            rebuilt += cp;
-        }
-        item.text = std::move(rebuilt);
+    if (rebuilt && outLen > 0) {
+        fka_free_bytes(reinterpret_cast<uint8_t*>(rebuilt), outLen);
     }
 }
 

@@ -1333,7 +1333,9 @@ TEST(PinWindowTest, LiveWindowKeyboardRotationFlipAndFoldIntegration) {
     SendMessageW(pinHwnd, WM_KEYDOWN, 'M', 0);
     RECT rcFolded{};
     ASSERT_TRUE(GetWindowRect(pinHwnd, &rcFolded));
-    EXPECT_LT(rcFolded.bottom - rcFolded.top, 60);
+    const float foldDpiScale = tools3000::core::dpi::scaleForWindow(pinHwnd);
+    const int expectedFoldH = static_cast<int>(std::lround(38.0f * foldDpiScale));
+    EXPECT_EQ(rcFolded.bottom - rcFolded.top, expectedFoldH);
     SendMessageW(pinHwnd, WM_KEYDOWN, 'R', 0);
     RECT rcUnfoldedRot{};
     ASSERT_TRUE(GetWindowRect(pinHwnd, &rcUnfoldedRot));
@@ -7162,7 +7164,7 @@ TEST(ClipboardUtilsTest, TimestampedHdropFileNamePatternAndContent) {
     std::error_code ec;
     EXPECT_TRUE(std::filesystem::exists(retrievedPath, ec));
     std::wstring filename = std::filesystem::path(retrievedPath).filename().wstring();
-    EXPECT_TRUE(filename.rfind(L"Tools3000_", 0) == 0);
+    EXPECT_TRUE(filename.rfind(L"FuyuKit_", 0) == 0);
     EXPECT_EQ(std::filesystem::path(retrievedPath).extension(), L".png");
     EXPECT_GT(std::filesystem::file_size(retrievedPath, ec), 50u);
 
@@ -13291,9 +13293,12 @@ TEST(PinWindowDragFirstAndZeroOcclusionTest, SmallPinZeroToolbarOcclusionAndDrag
         EXPECT_FALSE(IsWindow(pinHwnd));
     }
 
-    // 2B. 大尺寸贴图 (420x220)：验证悬浮工具栏按钮 Drag-First（按住拖动移动窗口不触发按钮，原地单击抬起才触发按钮）及选字模式空白区拖拽
+    // 2B. 大尺寸贴图：按目标显示器 DPI 动态保障宽于 kMinToolbarPinWidthDip，验证悬浮工具栏按钮 Drag-First 及选字模式空白区拖拽
     {
-        cv::Mat largeImg(220, 420, CV_8UC3, cv::Scalar(40, 46, 56));
+        const float testDpiScale = tools3000::core::dpi::scaleAtPoint(POINT{300, 300});
+        const int largeW = (std::max)(420, static_cast<int>(std::ceil(280.0f * testDpiScale)));
+        const int largeH = (std::max)(220, static_cast<int>(std::ceil(130.0f * testDpiScale)));
+        cv::Mat largeImg(largeH, largeW, CV_8UC3, cv::Scalar(40, 46, 56));
         std::vector<uchar> pngBuf;
         ASSERT_TRUE(cv::imencode(".png", largeImg, pngBuf));
         {
