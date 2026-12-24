@@ -131,7 +131,7 @@ interface OperationResult {
 }
 
 const ACCENT_PRESETS = [
-  { id: 'blue',     labelKey: 'general.accentBlue',     color: '#007aff' },
+  { id: 'blue',     labelKey: 'general.accentBlue',     color: '#3b82f6' },
   { id: 'cyan',     labelKey: 'general.accentCyan',     color: '#06b6d4' },
   { id: 'amber',    labelKey: 'general.accentAmber',    color: '#f59e0b' },
   { id: 'mint',     labelKey: 'general.accentMint',     color: '#10b981' },

@@ -19,14 +19,14 @@ export global ThemeTokens {
         Palette.color-scheme = is-dark ? ColorScheme.dark : ColorScheme.light;
     }
 
-    // 动态强调色派生令牌（高对比度、深浅色自适应）
+    // 动态强调色派生令牌（高对比度、深浅色自适应，与 Web index.css 对齐）
     out property <color> accent-hover: root.dark ? root.accent.brighter(0.14) : root.accent.darker(0.10);
     out property <color> accent-soft-bg: root.dark
-        ? root.accent.with-alpha(0.18)
-        : root.accent.with-alpha(0.09);
+        ? root.accent.with-alpha(0.16)
+        : root.accent.with-alpha(0.11);
     out property <color> accent-pill-bg: root.dark
         ? root.accent.with-alpha(0.22)
-        : root.accent.with-alpha(0.10);
+        : root.accent.with-alpha(0.11);
     out property <color> accent-border: root.dark
         ? root.accent.with-alpha(0.75)
         : root.accent.with-alpha(0.72);
@@ -34,7 +34,7 @@ export global ThemeTokens {
         ? root.accent.with-alpha(0.45)
         : root.accent.with-alpha(0.42);
     out property <color> accent-glow: root.dark
-        ? root.accent.with-alpha(0.28)
+        ? root.accent.with-alpha(0.30)
         : root.accent.with-alpha(0.22);
     out property <color> focus-ring-halo: root.dark
         ? root.accent.with-alpha(0.30)
@@ -43,14 +43,14 @@ export global ThemeTokens {
         ? root.accent.brighter(0.10)
         : root.accent-hover;
 
-    // 画布底色（冬川主题：偏白高明度 145deg 斜向粉→近白→浅蓝微渐变 + 通透白玻璃分层；其他主题维持液态玻璃）
+    // 画布底色（全 7 套强调色统一 145deg 斜向微渐变 + 高明度白玻璃分层；冬川粉蓝保留粉→近白→浅蓝双色端点）
     out property <brush> glass-canvas: root.is-fuyukawa
         ? (root.dark
             ? @linear-gradient(145deg, #2d1c2b 0%, #171a26 50%, #13253a 100%)
             : @linear-gradient(145deg, #faf0f7 0%, #f5f7fd 50%, #e2f1ff 100%))
         : (root.dark
-            ? @linear-gradient(136deg, #1b2133 0%, #0f121b 50%, #141c2e 100%)
-            : @linear-gradient(136deg, #e8f0fc 0%, #f8fbff 50%, #e4effc 100%));
+            ? @linear-gradient(145deg, #141722.mix(root.accent, 0.84) 0%, #161924 50%, #131a29.mix(root.accent.brighter(0.12), 0.87) 100%)
+            : @linear-gradient(145deg, #ffffff.mix(root.accent, 0.935) 0%, #f6f8fc 50%, #f4f7fc.mix(root.accent.darker(0.08), 0.90) 100%));
     // 卡片五态洁净表面与双层同心圆角包边令牌（洁净白卡底 + 顺滑圆弧同心包边，100% 跟随 6 套动态主题色与深浅模式）
     // 注：Slint color.mix(other, factor) = self * factor + other * (1 - factor)
     out property <color> card-active-bg: root.dark
@@ -71,9 +71,7 @@ export global ThemeTokens {
     out property <color> card-active-border: root.dark
         ? root.accent.with-alpha(0.42)
         : root.accent.with-alpha(0.36);
-    out property <color> card-hover-rim: root.dark
-        ? #ffffff2e
-        : (root.is-fuyukawa ? #18181b20 : #18181b22);
+    out property <color> card-hover-rim: root.dark ? #ffffff2e : #18181b20;
     out property <color> grab-handle: root.dark ? #ffffff38 : #18181b26;
     out property <color> grab-handle-hover: root.dark ? #ffffff60 : #18181b4a;
     out property <color> checkbox-ring-border: root.dark ? #ffffff3d : #18181b33;
@@ -84,80 +82,47 @@ export global ThemeTokens {
         ? root.accent.with-alpha(0.14)
         : root.accent.with-alpha(0.08);
 
-    // 多层光学表面（冬川浅色保持偏白通透白玻璃，杜绝发灰发脏）
-    out property <brush> glass-header-fill: root.is-fuyukawa && !root.dark
-        ? @linear-gradient(180deg, #ffffff40 0%, #ffffff18 100%)
-        : (root.dark
-            ? @linear-gradient(145deg, #22283a88 0%, #15192666 55%, #1a213277 100%)
-            : @linear-gradient(145deg, #ffffffa8 0%, #ffffff58 55%, #ffffff80 100%));
-    out property <brush> glass-card-fill: root.is-fuyukawa && !root.dark
-        ? @linear-gradient(145deg, #ffffffea 0%, #ffffffd4 100%)
-        : (root.dark
-            ? @linear-gradient(142deg, #252b3d92 0%, #171b2870 52%, #1d243682 100%)
-            : @linear-gradient(142deg, #ffffffc2 0%, #ffffff68 50%, #ffffff96 100%));
-    out property <brush> glass-card-hover-fill: root.is-fuyukawa && !root.dark
-        ? @linear-gradient(180deg, #ffffff 0%, #ffffff 100%)
-        : (root.dark
-            ? @linear-gradient(142deg, #2e364cb8 0%, #1e243690 52%, #263047a6 100%)
-            : @linear-gradient(142deg, #ffffffe0 0%, #ffffff8c 50%, #ffffffb8 100%));
-    out property <brush> glass-pill-fill: root.is-fuyukawa && !root.dark
-        ? @linear-gradient(150deg, #ffffffd8 0%, #ffffffa6 100%)
-        : (root.dark
-            ? @linear-gradient(150deg, #2a304488 0%, #1b202e64 100%)
-            : @linear-gradient(150deg, #ffffffb8 0%, #ffffff66 100%));
-    out property <brush> glass-pill-hover-fill: root.is-fuyukawa && !root.dark
-        ? @linear-gradient(150deg, #fffffff2 0%, #ffffffd8 100%)
-        : (root.dark
-            ? @linear-gradient(150deg, #353d54b0 0%, #242b3d8c 100%)
-            : @linear-gradient(150deg, #ffffffdc 0%, #ffffff94 100%));
-    out property <brush> accent-pill-fill: root.is-fuyukawa
-        ? @linear-gradient(180deg, root.accent.brighter(0.06) 0%, root.accent 100%)
-        : @linear-gradient(180deg, root.accent.brighter(0.16) 0%, root.accent 100%);
-    out property <color> glass-specular: root.dark ? #ffffff28 : (root.is-fuyukawa ? #fffffff4 : #fffffff0);
-    out property <color> glass-rim: root.dark ? #ffffff24 : (root.is-fuyukawa ? #ffffffdc : #ffffffcc);
+    // 多层光学表面（全 7 套强调色统一偏白通透白玻璃 / 深色光学玻璃质感）
+    out property <brush> glass-header-fill: root.dark
+        ? @linear-gradient(145deg, #22283a88 0%, #15192666 55%, #1a213277 100%)
+        : @linear-gradient(180deg, #ffffff40 0%, #ffffff18 100%);
+    out property <brush> glass-card-fill: root.dark
+        ? @linear-gradient(142deg, #252b3d92 0%, #171b2870 52%, #1d243682 100%)
+        : @linear-gradient(145deg, #ffffffea 0%, #ffffffd4 100%);
+    out property <brush> glass-card-hover-fill: root.dark
+        ? @linear-gradient(142deg, #2e364cb8 0%, #1e243690 52%, #263047a6 100%)
+        : @linear-gradient(180deg, #ffffff 0%, #ffffff 100%);
+    out property <brush> glass-pill-fill: root.dark
+        ? @linear-gradient(150deg, #2a304488 0%, #1b202e64 100%)
+        : @linear-gradient(150deg, #ffffffd8 0%, #ffffffa6 100%);
+    out property <brush> glass-pill-hover-fill: root.dark
+        ? @linear-gradient(150deg, #353d54b0 0%, #242b3d8c 100%)
+        : @linear-gradient(150deg, #fffffff2 0%, #ffffffd8 100%);
+    out property <brush> accent-pill-fill:
+        @linear-gradient(180deg, root.accent.brighter(0.08) 0%, root.accent 100%);
+    out property <color> glass-specular: root.dark ? #ffffff28 : #fffffff4;
+    out property <color> glass-rim: root.dark ? #ffffff24 : #ffffffdc;
 
     out property <color> bg-base: root.dark
-        ? (root.is-fuyukawa ? #171a26 : #11131a)
-        : (root.is-fuyukawa ? #faf0f7 : #f6faff);
-    out property <color> bg-surface: root.dark
-        ? #11152266
-        : (root.is-fuyukawa ? #ffffff78 : #eef6ff52);
-    out property <color> bg-elevated: root.dark
-        ? #181c287a
-        : (root.is-fuyukawa ? #ffffffd4 : #ffffff78);
-    out property <color> card-bg: root.dark
-        ? #1d22328c
-        : (root.is-fuyukawa ? #ffffffdc : #ffffff92);
-    out property <color> card-hover: root.dark
-        ? #272e42b2
-        : (root.is-fuyukawa ? #fffffff5 : #ffffffc4);
-    out property <color> input-bg: root.dark
-        ? #161a2678
-        : (root.is-fuyukawa ? #ffffffb8 : #ffffff7a);
-    out property <color> input-bg-focused: root.dark
-        ? #202638b8
-        : (root.is-fuyukawa ? #fffffff0 : #ffffffcc);
-    out property <color> pill-bg: root.dark
-        ? #1e243478
-        : (root.is-fuyukawa ? #ffffffb8 : #ffffff78);
-    out property <color> pill-hover: root.dark
-        ? #2b3246a8
-        : (root.is-fuyukawa ? #ffffffe6 : #ffffffba);
-    out property <color> keycap-bg: root.dark
-        ? #ffffff18
-        : (root.is-fuyukawa ? #ffffffd4 : #ffffffa6);
-    out property <color> keycap-border: root.dark
-        ? #ffffff2a
-        : (root.is-fuyukawa ? #18181b14 : #ffffffcc);
-    out property <color> badge-bg: root.dark
-        ? #ffffff16
-        : (root.is-fuyukawa ? #f4f4f8 : #ffffff88);
+        ? #171a26
+        : (root.is-fuyukawa ? #faf0f7 : #f6f8fc);
+    out property <color> bg-surface: root.dark ? #11152266 : #ffffff78;
+    out property <color> bg-elevated: root.dark ? #181c287a : #ffffffd4;
+    out property <color> card-bg: root.dark ? #1d22328c : #ffffffdc;
+    out property <color> card-hover: root.dark ? #272e42b2 : #fffffff5;
+    out property <color> input-bg: root.dark ? #161a2678 : #ffffffb8;
+    out property <color> input-bg-focused: root.dark ? #202638b8 : #fffffff0;
+    out property <color> pill-bg: root.dark ? #1e243478 : #ffffffb8;
+    out property <color> pill-hover: root.dark ? #2b3246a8 : #ffffffe6;
+    out property <color> keycap-bg: root.dark ? #ffffff18 : #ffffffd4;
+    out property <color> keycap-border: root.dark ? #ffffff2a : #18181b14;
+    out property <color> badge-bg: root.dark ? #ffffff16 : #f4f4f8;
 
-    // 晶体玻璃描边（外圈亮白高光 + 内部分割 8% 低对比细线）
-    out property <color> border-outer: root.dark ? #ffffff30 : (root.is-fuyukawa ? #ffffffe6 : #ffffffd8);
-    out property <color> border-subtle: root.dark ? #ffffff1c : (root.is-fuyukawa ? #18181b12 : #ffffffaa);
-    out property <color> border-strong: root.dark ? #ffffff38 : (root.is-fuyukawa ? #18181b1f : #ffffffea);
-    out property <color> divider-line: root.dark ? #ffffff22 : (root.is-fuyukawa ? #18181b14 : #18181b1a);
+    // 晶体玻璃描边（外圈亮白高光 + 内部分割低对比细线，全 7 套强调色统一）
+    out property <color> border-outer: root.dark ? #ffffff30 : #ffffffe6;
+    out property <color> border-subtle: root.dark ? #ffffff1c : #18181b12;
+    out property <color> border-strong: root.dark ? #ffffff38 : #18181b1f;
+    out property <color> divider-line: root.dark ? #ffffff22 : #18181b14;
     out property <color> media-border: root.dark ? #ffffff1f : #18181b1a;
     out property <color> media-badge-bg: root.dark ? #0f121ac4 : #18181bb0;
 

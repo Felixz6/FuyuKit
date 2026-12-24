@@ -106,6 +106,7 @@ const ACCENT_COLOR_MAP: Record<string, string> = {
   mint: '#10b981',
   coral: '#f43f5e',
   violet: '#8b5cf6',
+  fuyukawa: '#e882a6',
 };
 
 /** 颜色双态分段胶囊组件 */

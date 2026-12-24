@@ -578,6 +578,7 @@ std::string resolveAccentHex(const std::string& accentName) {
     if (accentName == "amber") return "#F59E0B";
     if (accentName == "mint") return "#10B981";
     if (accentName == "coral") return "#F43F5E";
+    if (accentName == "fuyukawa") return "#E882A6";
     return "#3B82F6";
 }
 

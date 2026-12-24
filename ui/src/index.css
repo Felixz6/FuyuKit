@@ -15,11 +15,11 @@
 
 /* ── CSS 变量 (暗色主题 = 默认 · Apple Liquid Glass Dark) ────────────────── */
 :root {
-  /* 主色调: Apple System Blue (动态强调色会覆写) */
-  --primary: #0a84ff;
-  --primary-hover: #409cff;
-  --primary-dim: rgba(10, 132, 255, 0.18);
-  --primary-glow: rgba(10, 132, 255, 0.34);
+  /* 主色调: 深海蓝 (动态强调色会覆写；与 C++/Rust/Slint 统一为 #3b82f6) */
+  --primary: #3b82f6;
+  --primary-hover: #60a5fa;
+  --primary-dim: rgba(59, 130, 246, 0.16);
+  --primary-glow: rgba(59, 130, 246, 0.30);
 
   /* 语义色 (Apple System Colors Dark) */
   --success: #30d158;
@@ -27,15 +27,20 @@
   --danger: #ff453a;
   --info: #64d2ff;
 
-  /* Apple × Lens 液态玻璃暗色光学分层 (高透清玻璃 + 极光丝绸折射带) */
-  --bg-base: #101420;
-  --bg-surface: rgba(24, 30, 48, 0.26);
+  /* 统一 145deg 斜向光学画布端点（全 7 套强调色同构，仅冬川粉蓝覆写双色端点） */
+  --ambient-start: color-mix(in srgb, var(--primary) 16%, #141722);
+  --ambient-mid: #161924;
+  --ambient-end: color-mix(in srgb, var(--primary-hover) 13%, #131a29);
+
+  /* Apple × Lens 液态玻璃暗色光学分层 (全 7 套强调色统一玻璃材质与透明度) */
+  --bg-base: #171a26;
+  --bg-surface: rgba(31, 35, 54, 0.42);
   --bg-elevated: rgba(28, 36, 56, 0.50);
   --bg-overlay: rgba(8, 10, 18, 0.54);
 
   /* 高透厚切面液态玻璃卡片 (--card-bg 保持纯色令牌，100% 兼容全站 color-mix) */
-  --card-bg: rgba(34, 42, 62, 0.34);
-  --card-border: rgba(255, 255, 255, 0.22);
+  --card-bg: rgba(38, 44, 66, 0.36);
+  --card-border: rgba(255, 255, 255, 0.18);
   --card-hover: rgba(46, 56, 80, 0.44);
   --glass-sheen: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.01) 48%, rgba(255, 255, 255, 0.05) 100%);
   --glass-blur: blur(13px) saturate(215%) contrast(104%);
@@ -44,10 +49,7 @@
     inset 1.5px 1.5px 2px rgba(255, 255, 255, 0.26),
     inset -1.5px -1.5px 3px rgba(255, 255, 255, 0.08),
     inset 0 0 18px rgba(255, 255, 255, 0.04);
-  --glass-ambient:
-    radial-gradient(54% 42% at 14% 10%, color-mix(in srgb, var(--primary) 18%, transparent) 0%, transparent 66%),
-    radial-gradient(50% 40% at 86% 84%, color-mix(in srgb, var(--primary-hover) 13%, transparent) 0%, transparent 68%),
-    linear-gradient(160deg, #10131a 0%, #151924 55%, #12151e 100%);
+  --glass-ambient: linear-gradient(145deg, var(--ambient-start) 0%, var(--ambient-mid) 50%, var(--ambient-end) 100%);
 
   /* 液态玻璃凹槽与晶体滑块令牌 */
   --well-bg: rgba(255, 255, 255, 0.075);
@@ -73,8 +75,8 @@
 
   /* 文本 (Apple HIG Dark Label Hierarchy) */
   --text-primary: #f5f5f7;
-  --text-secondary: #b4b6be;
-  --text-muted: #8a8d98;
+  --text-secondary: #c9d2e3;
+  --text-muted: #97a5bf;
   --text-disabled: #555863;
 
   /* 输入框 */
@@ -83,8 +85,8 @@
   --input-focus: var(--primary);
 
   /* 滚动条 */
-  --scrollbar-thumb: rgba(255, 255, 255, 0.18);
-  --scrollbar-hover: rgba(255, 255, 255, 0.30);
+  --scrollbar-thumb: color-mix(in srgb, var(--primary) 36%, transparent);
+  --scrollbar-hover: color-mix(in srgb, var(--primary) 58%, transparent);
 
   /* 间距 */
   --spacing-xs: 4px;
@@ -232,10 +234,10 @@
 
 /* ── 亮色主题 (Apple Liquid Glass Light · 通透光学折射 + 菲涅耳镜面高光) ──── */
 [data-theme="light"] {
-  --primary: #007aff;
-  --primary-hover: #0066d6;
-  --primary-dim: rgba(0, 122, 255, 0.12);
-  --primary-glow: rgba(0, 122, 255, 0.26);
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-dim: rgba(37, 99, 235, 0.11);
+  --primary-glow: rgba(37, 99, 235, 0.22);
 
   /* Apple System Colors Light (WCAG AA 高对比度) */
   --success: #248a3d;
@@ -243,16 +245,21 @@
   --danger: #d70015;
   --info: #0071a4;
 
-  /* Apple × Lens 液态玻璃亮色光学分层 (纯净白底为主 + 克制强调色局部折射) */
-  --bg-base: #f7f9fc;
-  --bg-surface: rgba(255, 255, 255, 0.42);
-  --bg-elevated: rgba(255, 255, 255, 0.78);
+  /* 统一偏白高明度 145deg 斜向微渐变端点（全 7 套强调色同构，仅冬川粉蓝覆写双色端点） */
+  --ambient-start: color-mix(in srgb, var(--primary) 6.5%, #ffffff);
+  --ambient-mid: #f6f8fc;
+  --ambient-end: color-mix(in srgb, var(--primary-hover) 10%, #f4f7fc);
+
+  /* Apple × Lens 液态玻璃亮色光学分层 (全 7 套强调色统一偏白通透白玻璃材质) */
+  --bg-base: #f6f8fc;
+  --bg-surface: rgba(255, 255, 255, 0.48);
+  --bg-elevated: rgba(255, 255, 255, 0.84);
   --bg-overlay: rgba(20, 30, 52, 0.22);
 
   /* 高透厚切面液态玻璃卡片 (--card-bg 保持纯色令牌，100% 兼容全站 color-mix) */
-  --card-bg: rgba(255, 255, 255, 0.44);
-  --card-border: rgba(255, 255, 255, 0.90);
-  --card-hover: rgba(255, 255, 255, 0.64);
+  --card-bg: rgba(255, 255, 255, 0.86);
+  --card-border: rgba(255, 255, 255, 0.94);
+  --card-hover: rgba(255, 255, 255, 0.98);
   --glass-sheen: linear-gradient(135deg, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0.04) 48%, rgba(255, 255, 255, 0.22) 100%);
   --glass-blur: blur(12px) saturate(200%) contrast(103%);
   --glass-blur-strong: blur(17px) saturate(210%);
@@ -260,21 +267,17 @@
     inset 1.5px 1.5px 2px rgba(255, 255, 255, 0.96),
     inset -1.5px -1.5px 3px rgba(255, 255, 255, 0.52),
     inset 0 0 18px rgba(255, 255, 255, 0.24);
-  /* 白底为主 + 随强调色局部轻轻透出的光学折射带（克制不喧宾夺主） */
-  --glass-ambient:
-    radial-gradient(52% 40% at 14% 8%, color-mix(in srgb, var(--primary) 16%, transparent) 0%, transparent 66%),
-    radial-gradient(50% 40% at 86% 84%, color-mix(in srgb, var(--primary-hover) 12%, transparent) 0%, transparent 68%),
-    linear-gradient(180deg, #ffffff 0%, #f7f9fc 56%, #f3f6fb 100%);
+  --glass-ambient: linear-gradient(145deg, var(--ambient-start) 0%, var(--ambient-mid) 50%, var(--ambient-end) 100%);
 
   /* 液态玻璃凹槽与晶体滑块令牌 */
-  --well-bg: rgba(255, 255, 255, 0.28);
-  --well-border: rgba(255, 255, 255, 0.72);
+  --well-bg: rgba(255, 255, 255, 0.60);
+  --well-border: rgba(24, 24, 27, 0.08);
   --well-shadow: inset 0 1px 3px rgba(31, 45, 72, 0.08), inset 0 -1px 0 rgba(255, 255, 255, 0.75);
   --thumb-bg: rgba(255, 255, 255, 0.82);
   --thumb-border: rgba(255, 255, 255, 0.96);
   --thumb-shadow: 0 4px 14px -2px rgba(31, 45, 72, 0.14), 0 1px 2px rgba(31, 45, 72, 0.08), inset 1px 1px 1px #ffffff;
-  --ghost-hover-bg: rgba(255, 255, 255, 0.34);
-  --hairline: rgba(31, 45, 72, 0.085);
+  --ghost-hover-bg: rgba(24, 24, 27, 0.055);
+  --hairline: rgba(24, 24, 27, 0.08);
 
   /* 表面与导航胶囊令牌 */
   --surface-sheen: none;
@@ -286,18 +289,18 @@
   --nav-active-shadow: 0 6px 18px -4px color-mix(in srgb, var(--primary) 46%, transparent), inset 1px 1px 1px rgba(255, 255, 255, 0.56);
 
   /* Apple HIG Light Label Hierarchy (高对比确保清玻璃上字字清晰) */
-  --text-primary: #1a2232;
-  --text-secondary: #374357;
-  --text-muted: #526075;
+  --text-primary: #18181b;
+  --text-secondary: #4a5568;
+  --text-muted: #667085;
   --text-disabled: #8f9bb0;
 
   --input-bg: rgba(255, 255, 255, 0.44);
-  --input-border: rgba(255, 255, 255, 0.82);
+  --input-border: rgba(24, 24, 27, 0.08);
 
-  --scrollbar-thumb: rgba(31, 45, 72, 0.18);
-  --scrollbar-hover: rgba(31, 45, 72, 0.32);
+  --scrollbar-thumb: color-mix(in srgb, var(--primary) 36%, transparent);
+  --scrollbar-hover: color-mix(in srgb, var(--primary-hover) 58%, transparent);
 
-  --shadow-sm: 0 12px 32px -8px rgba(31, 45, 72, 0.14), 0 2px 6px rgba(31, 45, 72, 0.06);
+  --shadow-sm: 0 8px 24px -10px rgba(31, 45, 72, 0.11), 0 0 0 1px rgba(24, 24, 27, 0.05);
   --shadow-md: 0 16px 40px -8px rgba(31, 45, 72, 0.18), 0 3px 8px rgba(31, 45, 72, 0.08);
   --shadow-lg: 0 24px 56px -10px rgba(31, 45, 72, 0.24), 0 6px 16px rgba(31, 45, 72, 0.10);
   --card-highlight: var(--glass-specular);
@@ -382,17 +385,17 @@
 }
 
 [data-accent="blue"] {
-  --primary: #0a84ff;
-  --primary-hover: #409cff;
-  --primary-dim: rgba(10, 132, 255, 0.16);
-  --primary-glow: rgba(10, 132, 255, 0.28);
+  --primary: #3b82f6;
+  --primary-hover: #60a5fa;
+  --primary-dim: rgba(59, 130, 246, 0.16);
+  --primary-glow: rgba(59, 130, 246, 0.30);
 }
 [data-theme="light"][data-accent="blue"],
 [data-theme="light"] [data-accent="blue"] {
-  --primary: #007aff;
-  --primary-hover: #0066d6;
-  --primary-dim: rgba(0, 122, 255, 0.11);
-  --primary-glow: rgba(0, 122, 255, 0.22);
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-dim: rgba(37, 99, 235, 0.11);
+  --primary-glow: rgba(37, 99, 235, 0.22);
 }
 
 [data-accent="mint"] {
@@ -423,52 +426,27 @@
   --primary-glow: rgba(225, 29, 72, 0.22);
 }
 
-/* ── 冬川粉蓝 (偏白高明度 145deg 斜向粉→近白→浅蓝微渐变 + 通透白玻璃 + 樱粉强调色) ─ */
+/* ── 冬川粉蓝 (共享统一玻璃材质，仅覆写樱粉主色与 145deg 双色微渐变端点) ───── */
 [data-accent="fuyukawa"] {
   --primary: #f294b4;
   --primary-hover: #f8b1c9;
-  --primary-dim: rgba(242, 148, 180, 0.20);
-  --primary-glow: rgba(242, 148, 180, 0.34);
+  --primary-dim: rgba(242, 148, 180, 0.16);
+  --primary-glow: rgba(242, 148, 180, 0.30);
   --info: #9fc8eb;
-  --bg-base: #171a26;
-  --bg-surface: rgba(31, 35, 54, 0.42);
-  --card-bg: rgba(38, 44, 66, 0.36);
-  --card-border: rgba(255, 226, 234, 0.18);
-  --glass-ambient: linear-gradient(145deg, #2d1c2b 0%, #171a26 50%, #13253a 100%);
-  --text-primary: #f8f3f6;
-  --text-secondary: #c9d2e3;
-  --text-muted: #97a5bf;
-  --scrollbar-thumb: rgba(242, 148, 180, 0.36);
-  --scrollbar-hover: rgba(242, 148, 180, 0.58);
+  --ambient-start: #2d1c2b;
+  --ambient-mid: #171a26;
+  --ambient-end: #13253a;
 }
 [data-theme="light"][data-accent="fuyukawa"],
 [data-theme="light"] [data-accent="fuyukawa"] {
   --primary: #e882a6;
   --primary-hover: #dc6f96;
-  --primary-dim: rgba(232, 130, 166, 0.13);
-  --primary-glow: rgba(232, 130, 166, 0.24);
+  --primary-dim: rgba(232, 130, 166, 0.11);
+  --primary-glow: rgba(232, 130, 166, 0.22);
   --info: #7ab4e6;
-  --success: #35836b;
-  --danger: #d45276;
-  --bg-base: #faf0f7;
-  --bg-surface: rgba(255, 255, 255, 0.48);
-  --bg-elevated: rgba(255, 255, 255, 0.84);
-  --card-bg: rgba(255, 255, 255, 0.86);
-  --card-border: rgba(255, 255, 255, 0.94);
-  --card-hover: rgba(255, 255, 255, 0.98);
-  /* 偏白高明度 145deg 斜向微渐变：左上柔白淡粉 → 中间近白 → 右下清澈浅蓝 */
-  --glass-ambient: linear-gradient(145deg, #faf0f7 0%, #f5f7fd 50%, #e2f1ff 100%);
-  --well-bg: rgba(255, 255, 255, 0.60);
-  --well-border: rgba(24, 24, 27, 0.08);
-  --hairline: rgba(24, 24, 27, 0.08);
-  --ghost-hover-bg: rgba(24, 24, 27, 0.055);
-  --text-primary: #18181b;
-  --text-secondary: #4a5568;
-  --text-muted: #667085;
-  --input-border: rgba(24, 24, 27, 0.08);
-  --scrollbar-thumb: rgba(232, 130, 166, 0.36);
-  --scrollbar-hover: rgba(220, 111, 150, 0.58);
-  --shadow-sm: 0 8px 24px -10px rgba(154, 132, 156, 0.11), 0 0 0 1px rgba(24, 24, 27, 0.05);
+  --ambient-start: #faf0f7;
+  --ambient-mid: #f5f7fd;
+  --ambient-end: #e2f1ff;
 }
 
 /* ── 全局重置 ────────────────────────────────────────────────────────────── */

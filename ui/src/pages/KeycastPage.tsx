@@ -83,6 +83,7 @@ const ACCENT_COLOR_MAP: Record<string, string> = {
   mint: '#10b981',
   coral: '#f43f5e',
   violet: '#8b5cf6',
+  fuyukawa: '#e882a6',
 };
 
 const WindowsLogoIcon: FC<{ size?: number; className?: string }> = ({ size = 11, className = '' }) => (

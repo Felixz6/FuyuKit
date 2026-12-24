@@ -328,7 +328,7 @@ impl Model for SearchResultModel {
 
 fn parse_hex_color(hex: &str, fallback: Color) -> Color {
     let s = hex.trim().trim_start_matches('#');
-    if s.len() == 6 {
+    if s.len() == 6 && s.is_ascii() {
         if let (Ok(r), Ok(g), Ok(b)) = (
             u8::from_str_radix(&s[0..2], 16),
             u8::from_str_radix(&s[2..4], 16),
@@ -338,6 +338,37 @@ fn parse_hex_color(hex: &str, fallback: Color) -> Color {
         }
     }
     fallback
+}
+
+/// 1:1 对齐 clipboard_ui 与 Web index.css 的 7 套强调色（含浅色模式压暗）及自定义 HEX 兜底
+fn resolve_accent_color(accent_id: &str, accent_hex: &str, dark: bool) -> Color {
+    let fallback = if dark {
+        Color::from_rgb_u8(0x3b, 0x82, 0xf6)
+    } else {
+        Color::from_rgb_u8(0x25, 0x63, 0xeb)
+    };
+    match accent_id.trim().to_ascii_lowercase().as_str() {
+        "violet" => {
+            if dark { Color::from_rgb_u8(0x8b, 0x5c, 0xf6) } else { Color::from_rgb_u8(0x7c, 0x3a, 0xed) }
+        }
+        "cyan" => {
+            if dark { Color::from_rgb_u8(0x06, 0xb6, 0xd4) } else { Color::from_rgb_u8(0x08, 0x91, 0xb2) }
+        }
+        "amber" => {
+            if dark { Color::from_rgb_u8(0xf5, 0x9e, 0x0b) } else { Color::from_rgb_u8(0xd9, 0x77, 0x06) }
+        }
+        "mint" | "emerald" => {
+            if dark { Color::from_rgb_u8(0x10, 0xb9, 0x81) } else { Color::from_rgb_u8(0x05, 0x96, 0x69) }
+        }
+        "coral" | "rose" => {
+            if dark { Color::from_rgb_u8(0xf4, 0x3f, 0x5e) } else { Color::from_rgb_u8(0xe1, 0x1d, 0x48) }
+        }
+        "fuyukawa" => {
+            if dark { Color::from_rgb_u8(0xf2, 0x94, 0xb4) } else { Color::from_rgb_u8(0xe8, 0x82, 0xa6) }
+        }
+        "blue" => fallback,
+        _ => parse_hex_color(accent_hex, fallback),
+    }
 }
 
 fn folder_scope_label(path: &str) -> String {
@@ -394,15 +425,11 @@ impl UiThreadState {
         let tokens = win.global::<ThemeTokens>();
         tokens.invoke_sync_palette(self.appearance.dark);
         let is_fuyukawa = self.appearance.accent_id.eq_ignore_ascii_case("fuyukawa");
-        let accent = if is_fuyukawa {
-            if self.appearance.dark {
-                Color::from_rgb_u8(0xf2, 0x94, 0xb4)
-            } else {
-                Color::from_rgb_u8(0xe8, 0x82, 0xa6)
-            }
-        } else {
-            parse_hex_color(&self.appearance.accent_hex, Color::from_rgb_u8(59, 130, 246))
-        };
+        let accent = resolve_accent_color(
+            &self.appearance.accent_id,
+            &self.appearance.accent_hex,
+            self.appearance.dark,
+        );
         tokens.set_accent(accent);
         tokens.set_is_fuyukawa(is_fuyukawa);
         tokens.set_is_rtl(self.locale.is_rtl);
@@ -2024,15 +2051,11 @@ pub fn run_file_locksmith_blocking(
     let tokens = win.global::<ThemeTokens>();
     tokens.invoke_sync_palette(appearance.dark);
     let is_fuyukawa = appearance.accent_id.eq_ignore_ascii_case("fuyukawa");
-    let accent = if is_fuyukawa {
-        if appearance.dark {
-            Color::from_rgb_u8(0xf2, 0x94, 0xb4)
-        } else {
-            Color::from_rgb_u8(0xe8, 0x82, 0xa6)
-        }
-    } else {
-        parse_hex_color(&appearance.accent_hex, Color::from_rgb_u8(59, 130, 246))
-    };
+    let accent = resolve_accent_color(
+        &appearance.accent_id,
+        &appearance.accent_hex,
+        appearance.dark,
+    );
     tokens.set_accent(accent);
     tokens.set_is_fuyukawa(is_fuyukawa);
     tokens.set_is_rtl(locale.is_rtl);
