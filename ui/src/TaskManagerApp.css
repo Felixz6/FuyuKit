@@ -2,28 +2,8 @@
  * TaskManagerApp.css — Tools3000 任务管理器 · Apple 液态玻璃统一界面样式
  * ───────────────────────────────────────────────────────────────────────────── */
 
-/* ── 图表语义色令牌（随主题与强调色统一，避免绿/橙/粉撞色割裂） ────────────── */
+/* ── 图表语义色令牌（全 7 套强调色统一，避免单主题分叉割裂） ──────────────── */
 :root {
-  --tm-thead-bg: #1e2230;
-  --tm-chart-cpu: var(--primary);
-  --tm-chart-mem: var(--info);
-  --tm-chart-disk-read: #59c3aa;
-  --tm-chart-disk-write: #f0b175;
-  --tm-chart-net-recv: #6ea8f0;
-  --tm-chart-net-send: #9db2cc;
-  --tm-chart-gpu: #eab377;
-}
-
-[data-theme="light"] {
-  --tm-thead-bg: #f4f5f8;
-  --tm-chart-disk-read: #3f9c88;
-  --tm-chart-disk-write: #cf8f54;
-  --tm-chart-net-recv: #4886cc;
-  --tm-chart-net-send: #7c96b2;
-  --tm-chart-gpu: #c9864e;
-}
-
-[data-accent="fuyukawa"] {
   --tm-thead-bg: #202436;
   --tm-chart-cpu: var(--primary);
   --tm-chart-mem: var(--info);
@@ -34,11 +14,8 @@
   --tm-chart-gpu: #e6ac7b;
 }
 
-[data-theme="light"][data-accent="fuyukawa"],
-[data-theme="light"] [data-accent="fuyukawa"] {
-  --tm-thead-bg: #f8f6fa;
-  --tm-chart-cpu: var(--primary);
-  --tm-chart-mem: var(--info);
+[data-theme="light"] {
+  --tm-thead-bg: #f6f7fa;
   --tm-chart-disk-read: #4aa392;
   --tm-chart-disk-write: #d49a68;
   --tm-chart-net-recv: #5291d4;

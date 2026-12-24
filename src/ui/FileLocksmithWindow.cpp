@@ -53,7 +53,9 @@ struct LocksmithColors {
     D2D1_COLOR_F ok;
 };
 
-LocksmithColors buildColors(bool dark) noexcept {
+LocksmithColors buildColors(bool dark) {
+    const auto accRgb = tools3000::core::NativeThemePalette::getEffectiveAccentColorRGB();
+    const D2D1_COLOR_F accent = D2D1::ColorF(accRgb.r, accRgb.g, accRgb.b, 1.0f);
     if (dark) {
         return {
             D2D1::ColorF(0x16181E, 1.0f),
@@ -62,7 +64,7 @@ LocksmithColors buildColors(bool dark) noexcept {
             D2D1::ColorF(0x323947, 1.0f),
             D2D1::ColorF(0xF1F5F9, 1.0f),
             D2D1::ColorF(0x94A3B8, 1.0f),
-            D2D1::ColorF(0x3B82F6, 1.0f),
+            accent,
             D2D1::ColorF(0xEF4444, 1.0f),
             D2D1::ColorF(0xF59E0B, 1.0f),
             D2D1::ColorF(0x10B981, 1.0f)
@@ -75,7 +77,7 @@ LocksmithColors buildColors(bool dark) noexcept {
         D2D1::ColorF(0xCBD5E1, 1.0f),
         D2D1::ColorF(0x0F172A, 1.0f),
         D2D1::ColorF(0x475569, 1.0f),
-        D2D1::ColorF(0x2563EB, 1.0f),
+        accent,
         D2D1::ColorF(0xDC2626, 1.0f),
         D2D1::ColorF(0xD97706, 1.0f),
         D2D1::ColorF(0x059669, 1.0f)

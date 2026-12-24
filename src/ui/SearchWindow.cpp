@@ -1057,7 +1057,12 @@ void SearchWindow::paintStatusBackdrop(HDC hdc, const RECT& clientRect) const {
     const bool zh = tools3000::core::isUiLanguageChinese();
     const COLORREF titleColor = dark ? RGB(241, 245, 249) : RGB(15, 23, 42);
     const COLORREF subColor = dark ? RGB(148, 163, 184) : RGB(71, 85, 105);
-    const COLORREF accentColor = dark ? RGB(96, 165, 250) : RGB(37, 99, 235);
+    const auto accRgb = tools3000::core::NativeThemePalette::getEffectiveAccentColorRGB();
+    auto toByte = [](float c) noexcept -> int {
+        const int v = static_cast<int>(c * 255.0f + 0.5f);
+        return v < 0 ? 0 : (v > 255 ? 255 : v);
+    };
+    const COLORREF accentColor = RGB(toByte(accRgb.r), toByte(accRgb.g), toByte(accRgb.b));
 
     // Loading 状态绘制与真实搜索界面 1:1 同色系的原生圆角搜索框骨架轮廓，
     // 即使在机械盘冷启瞬间用户手速极快抢先呼出，也绝对不会看到冷硬黑框。

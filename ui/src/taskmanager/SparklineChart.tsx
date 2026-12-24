@@ -32,7 +32,7 @@ function resolveCssColorCached(tokenOrColor: string): string {
   if (hit) return hit;
 
   const inner = tokenOrColor.slice(4, -1).trim();
-  const resolved = getComputedStyle(root).getPropertyValue(inner).trim() || '#0a84ff';
+  const resolved = getComputedStyle(root).getPropertyValue(inner).trim() || '#3b82f6';
   colorCache.set(tokenOrColor, resolved);
   return resolved;
 }

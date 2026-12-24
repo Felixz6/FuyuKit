@@ -4,6 +4,7 @@
 #include "core/config/ConfigManager.h"
 #include "core/hotkey/MouseHook.h"
 #include "core/utils/WinUtils.h"
+#include "core/utils/ThemeUtils.h"
 #include "core/utils/UiThreadJoin.h"
 #include "core/events/EventBus.h"
 #include "core/events/MainThreadDispatcher.h"
@@ -48,12 +49,14 @@ D2D1_COLOR_F SpotlightOverlay::hslToRgb(float h, float s, float l, float alpha) 
 namespace {
 
 uint32_t accentNameToRgb(const std::string& accent) noexcept {
-    if (accent == "cyan") return 0x06B6D4u;
-    if (accent == "amber") return 0xF59E0Bu;
-    if (accent == "mint") return 0x10B981u;
-    if (accent == "coral") return 0xF43F5Eu;
-    if (accent == "violet") return 0x8B5CF6u;
-    return 0x3B82F6u; // 默认蓝色
+    const auto rgb = (!accent.empty() && accent.front() == '#')
+        ? tools3000::core::parseHexColor(accent)
+        : tools3000::core::getAccentColorRGB(accent);
+    auto toByte = [](float c) noexcept -> uint32_t {
+        const int v = static_cast<int>(c * 255.0f + 0.5f);
+        return static_cast<uint32_t>(v < 0 ? 0 : (v > 255 ? 255 : v));
+    };
+    return (toByte(rgb.r) << 16u) | (toByte(rgb.g) << 8u) | toByte(rgb.b);
 }
 
 } // namespace

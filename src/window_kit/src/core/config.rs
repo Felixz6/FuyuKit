@@ -1822,6 +1822,7 @@ pub fn parse_hex_color(hex: &str, fallback: [f32; 3]) -> [f32; 3] {
         "teal" | "cyan" => return [0.024, 0.714, 0.831],
         "amber" | "orange" => return [0.961, 0.620, 0.043],
         "rose" | "red" | "coral" => return [0.957, 0.247, 0.369],
+        "fuyukawa" => return [0.910, 0.510, 0.651],
         "pink" => return [0.925, 0.282, 0.600],
         "slate" | "gray" => return [0.392, 0.455, 0.545],
         _ => {}
@@ -2229,6 +2230,11 @@ mod tests {
         // 合法十六进制不受影响
         let ok = parse_hex_color("#3b82f6", fb);
         assert!((ok[0] - 59.0 / 255.0).abs() < 1e-5);
+        // 冬川粉蓝命名主题色映射
+        let fuyu = parse_hex_color("fuyukawa", fb);
+        assert!((fuyu[0] - 0.910).abs() < 1e-3);
+        assert!((fuyu[1] - 0.510).abs() < 1e-3);
+        assert!((fuyu[2] - 0.651).abs() < 1e-3);
     }
 
     #[test]
