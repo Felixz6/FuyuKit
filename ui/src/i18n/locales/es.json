@@ -5257,6 +5257,10 @@
     "resume": "Resume",
     "openFile": "Open File",
     "showInFolder": "Show in Folder",
+    "fileMissing": "El archivo ya no existe o fue movido",
+    "openFileFailed": "No se pudo abrir el archivo",
+    "openFolderFailed": "No se pudo abrir la carpeta",
+    "fileMissingOpenedFolder": "El archivo fue movido o eliminado; se abrió la carpeta de destino",
     "remove": "Remove from list",
     "urlLabel": "Download URL",
     "urlRequired": "Please enter a valid HTTP/HTTPS/FTP URL",
@@ -5361,7 +5365,16 @@
     "browserReady": "Captura lista",
     "browserOffline": "Captura no registrada",
     "activeCategoryChip": "Categoría: {{category}}",
-    "emptyCategoryTitle": "No hay descargas en {{category}}"
+    "emptyCategoryTitle": "No hay descargas en {{category}}",
+    "trackAndInstall": "Rastrear e instalar",
+    "trackAndInstallDisabled": "El módulo Desinstalador de aplicaciones está desactivado",
+    "trackAndInstallBusy": "Ya hay otra sesión de rastreo de instalación en curso",
+    "trackPromptTitle": "Instalador listo: {{name}}",
+    "trackPromptDesc": "Rastrea los cambios con el desinstalador para una limpieza más completa más adelante",
+    "trackPromptFrom": "Origen: {{domain}}",
+    "trackStarted": "Rastreo de instalación iniciado para {{name}}",
+    "trackFailed": "No se pudo iniciar el rastreo de instalación: {{error}}",
+    "trackInstallShort": "Rastrear"
   },
   "taskbar": {
     "heroTitle": "Taskbar Beautifier",
@@ -5563,6 +5576,11 @@
     "regBackupDesc": "Exporta archivos .reg UTF-16LE antes de borrar claves del registro",
     "backupFolderLabel": "Copias e informes",
     "backupFolderDesc": "Ver copias .reg guardadas e informes HTML/CSV",
-    "zeroResidentNotice": "Cero hilos ni ganchos en segundo plano: solo usa recursos con la ventana abierta y nunca despierta la búsqueda."
+    "zeroResidentNotice": "Cero hilos ni ganchos en segundo plano: solo usa recursos con la ventana abierta y nunca despierta la búsqueda.",
+    "traceSourceDownloader": "Gestor de descargas",
+    "traceSourceOpenBtn": "Abrir origen",
+    "traceSourceCopyBtn": "Copiar URL de origen",
+    "traceSourceCopied": "URL de origen copiada",
+    "traceSourceOpenFailed": "No se pudo abrir la URL de origen"
   }
 }

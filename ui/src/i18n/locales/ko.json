@@ -5257,6 +5257,10 @@
     "resume": "Resume",
     "openFile": "Open File",
     "showInFolder": "Show in Folder",
+    "fileMissing": "로컬 파일이 없거나 이동되었습니다",
+    "openFileFailed": "파일을 열지 못했습니다",
+    "openFolderFailed": "폴더를 열지 못했습니다",
+    "fileMissingOpenedFolder": "파일이 이동되거나 삭제되어 저장 폴더를 대신 열었습니다",
     "remove": "Remove from list",
     "urlLabel": "Download URL",
     "urlRequired": "Please enter a valid HTTP/HTTPS/FTP URL",
@@ -5361,7 +5365,16 @@
     "browserReady": "브라우저 연동 준비됨",
     "browserOffline": "브라우저 연동 미등록",
     "activeCategoryChip": "분류: {{category}}",
-    "emptyCategoryTitle": "{{category}} 다운로드가 없습니다"
+    "emptyCategoryTitle": "{{category}} 다운로드가 없습니다",
+    "trackAndInstall": "추적 및 설치",
+    "trackAndInstallDisabled": "앱 제거 프로그램 모듈이 비활성화되어 있습니다",
+    "trackAndInstallBusy": "다른 설치 추적 세션이 이미 실행 중입니다",
+    "trackPromptTitle": "설치 파일 준비됨: {{name}}",
+    "trackPromptDesc": "앱 제거 프로그램으로 설치 변경 사항을 추적하면 나중에 더 깔끔하게 제거할 수 있습니다",
+    "trackPromptFrom": "출처: {{domain}}",
+    "trackStarted": "설치 추적을 시작했습니다: {{name}}",
+    "trackFailed": "설치 추적을 시작하지 못했습니다: {{error}}",
+    "trackInstallShort": "추적 설치"
   },
   "taskbar": {
     "heroTitle": "Taskbar Beautifier",
@@ -5563,6 +5576,11 @@
     "regBackupDesc": "삭제 전 UTF-16LE .reg 백업을 저장해 언제든 더블클릭으로 복원할 수 있습니다",
     "backupFolderLabel": "백업 및 내보낸 보고서",
     "backupFolderDesc": "저장된 .reg 백업과 HTML/CSV 보고서 폴더를 엽니다",
-    "zeroResidentNotice": "백그라운드 스레드나 훅이 없습니다. 창을 열 때만 동작하며 검색 서비스를 깨우지 않습니다."
+    "zeroResidentNotice": "백그라운드 스레드나 훅이 없습니다. 창을 열 때만 동작하며 검색 서비스를 깨우지 않습니다.",
+    "traceSourceDownloader": "다운로드 관리자",
+    "traceSourceOpenBtn": "출처 열기",
+    "traceSourceCopyBtn": "출처 URL 복사",
+    "traceSourceCopied": "출처 URL을 복사했습니다",
+    "traceSourceOpenFailed": "출처 URL을 열지 못했습니다"
   }
 }

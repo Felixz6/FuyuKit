@@ -5257,6 +5257,10 @@
     "resume": "Resume",
     "openFile": "Open File",
     "showInFolder": "Show in Folder",
+    "fileMissing": "Tệp không còn tồn tại hoặc đã bị di chuyển",
+    "openFileFailed": "Không thể mở tệp",
+    "openFolderFailed": "Không thể mở thư mục",
+    "fileMissingOpenedFolder": "Tệp đã bị di chuyển hoặc xóa; đã mở thư mục lưu thay thế",
     "remove": "Remove from list",
     "urlLabel": "Download URL",
     "urlRequired": "Please enter a valid HTTP/HTTPS/FTP URL",
@@ -5361,7 +5365,16 @@
     "browserReady": "Sẵn sàng bắt tải",
     "browserOffline": "Chưa đăng ký bắt tải",
     "activeCategoryChip": "Danh mục: {{category}}",
-    "emptyCategoryTitle": "Không có tải xuống nào thuộc {{category}}"
+    "emptyCategoryTitle": "Không có tải xuống nào thuộc {{category}}",
+    "trackAndInstall": "Theo dõi và cài đặt",
+    "trackAndInstallDisabled": "Mô-đun gỡ cài đặt ứng dụng đang tắt",
+    "trackAndInstallBusy": "Một phiên theo dõi cài đặt khác đang chạy",
+    "trackPromptTitle": "Tệp cài đặt sẵn sàng: {{name}}",
+    "trackPromptDesc": "Theo dõi thay đổi bằng trình gỡ cài đặt để quét và dọn sạch tàn dư về sau",
+    "trackPromptFrom": "Nguồn: {{domain}}",
+    "trackStarted": "Đã bắt đầu theo dõi cài đặt: {{name}}",
+    "trackFailed": "Không thể bắt đầu theo dõi cài đặt: {{error}}",
+    "trackInstallShort": "Theo dõi"
   },
   "taskbar": {
     "heroTitle": "Taskbar Beautifier",
@@ -5563,6 +5576,11 @@
     "regBackupDesc": "Xuất tệp .reg UTF-16LE trước khi xóa khóa registry",
     "backupFolderLabel": "Sao lưu & Báo cáo",
     "backupFolderDesc": "Mở thư mục chứa bản sao lưu .reg và báo cáo HTML/CSV",
-    "zeroResidentNotice": "Không luồng nền hay hook hệ thống: chỉ dùng tài nguyên khi mở cửa sổ và không đánh thức dịch vụ tìm kiếm."
+    "zeroResidentNotice": "Không luồng nền hay hook hệ thống: chỉ dùng tài nguyên khi mở cửa sổ và không đánh thức dịch vụ tìm kiếm.",
+    "traceSourceDownloader": "Trình quản lý tải xuống",
+    "traceSourceOpenBtn": "Mở nguồn",
+    "traceSourceCopyBtn": "Sao chép URL nguồn",
+    "traceSourceCopied": "Đã sao chép URL nguồn",
+    "traceSourceOpenFailed": "Không thể mở URL nguồn"
   }
 }

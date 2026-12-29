@@ -5257,6 +5257,10 @@
     "resume": "Resume",
     "openFile": "Open File",
     "showInFolder": "Show in Folder",
+    "fileMissing": "File no longer exists or has been moved",
+    "openFileFailed": "Failed to open file",
+    "openFolderFailed": "Failed to open folder",
+    "fileMissingOpenedFolder": "File was moved or deleted; opened its save folder instead",
     "remove": "Remove from list",
     "urlLabel": "Download URL",
     "urlRequired": "Please enter a valid HTTP/HTTPS/FTP URL",
@@ -5361,7 +5365,16 @@
     "browserReady": "Takeover ready",
     "browserOffline": "Takeover not registered",
     "activeCategoryChip": "Category: {{category}}",
-    "emptyCategoryTitle": "No {{category}} downloads"
+    "emptyCategoryTitle": "No {{category}} downloads",
+    "trackAndInstall": "Track & Install",
+    "trackAndInstallDisabled": "App Uninstaller module is disabled",
+    "trackAndInstallBusy": "Another install trace session is already running",
+    "trackPromptTitle": "Installer ready: {{name}}",
+    "trackPromptDesc": "Trace installer changes with App Uninstaller for cleaner removal later",
+    "trackPromptFrom": "From: {{domain}}",
+    "trackStarted": "Install tracing started for {{name}}",
+    "trackFailed": "Failed to start install trace: {{error}}",
+    "trackInstallShort": "Track Install"
   },
   "taskbar": {
     "heroTitle": "Taskbar Beautifier",
@@ -5563,6 +5576,11 @@
     "regBackupDesc": "Export UTF-16LE .reg backup snapshots before removing registry leftovers",
     "backupFolderLabel": "Backups & Reports",
     "backupFolderDesc": "View saved .reg backups and exported HTML/CSV software reports",
-    "zeroResidentNotice": "Zero background threads or hooks: resources are allocated only while the uninstaller window is open and never wake the search service."
+    "zeroResidentNotice": "Zero background threads or hooks: resources are allocated only while the uninstaller window is open and never wake the search service.",
+    "traceSourceDownloader": "Download Manager",
+    "traceSourceOpenBtn": "Open source",
+    "traceSourceCopyBtn": "Copy source URL",
+    "traceSourceCopied": "Source URL copied",
+    "traceSourceOpenFailed": "Failed to open source URL"
   }
 }

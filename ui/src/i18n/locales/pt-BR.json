@@ -5257,6 +5257,10 @@
     "resume": "Resume",
     "openFile": "Open File",
     "showInFolder": "Show in Folder",
+    "fileMissing": "O arquivo não existe mais ou foi movido",
+    "openFileFailed": "Falha ao abrir o arquivo",
+    "openFolderFailed": "Falha ao abrir a pasta",
+    "fileMissingOpenedFolder": "O arquivo foi movido ou excluído; a pasta de destino foi aberta",
     "remove": "Remove from list",
     "urlLabel": "Download URL",
     "urlRequired": "Please enter a valid HTTP/HTTPS/FTP URL",
@@ -5361,7 +5365,16 @@
     "browserReady": "Captura pronta",
     "browserOffline": "Captura não registrada",
     "activeCategoryChip": "Categoria: {{category}}",
-    "emptyCategoryTitle": "Nenhum download em {{category}}"
+    "emptyCategoryTitle": "Nenhum download em {{category}}",
+    "trackAndInstall": "Rastrear e instalar",
+    "trackAndInstallDisabled": "O módulo Desinstalador de aplicativos está desativado",
+    "trackAndInstallBusy": "Outra sessão de rastreamento de instalação já está em execução",
+    "trackPromptTitle": "Instalador pronto: {{name}}",
+    "trackPromptDesc": "Rastreie as alterações com o desinstalador para uma remoção mais limpa depois",
+    "trackPromptFrom": "Origem: {{domain}}",
+    "trackStarted": "Rastreamento de instalação iniciado para {{name}}",
+    "trackFailed": "Falha ao iniciar o rastreamento de instalação: {{error}}",
+    "trackInstallShort": "Rastrear"
   },
   "taskbar": {
     "heroTitle": "Taskbar Beautifier",
@@ -5563,6 +5576,11 @@
     "regBackupDesc": "Exporta arquivos .reg UTF-16LE antes de remover chaves do registro",
     "backupFolderLabel": "Backups e relatórios",
     "backupFolderDesc": "Visualizar backups .reg salvos e relatórios HTML/CSV",
-    "zeroResidentNotice": "Zero threads ou ganchos em segundo plano: recursos alocados apenas com a janela aberta e sem acordar o serviço de busca."
+    "zeroResidentNotice": "Zero threads ou ganchos em segundo plano: recursos alocados apenas com a janela aberta e sem acordar o serviço de busca.",
+    "traceSourceDownloader": "Gerenciador de downloads",
+    "traceSourceOpenBtn": "Abrir origem",
+    "traceSourceCopyBtn": "Copiar URL de origem",
+    "traceSourceCopied": "URL de origem copiada",
+    "traceSourceOpenFailed": "Falha ao abrir a URL de origem"
   }
 }

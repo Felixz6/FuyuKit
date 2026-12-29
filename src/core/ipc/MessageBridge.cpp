@@ -5474,8 +5474,32 @@ void MessageBridge::registerBuiltinHandlers() {
     });
 
     registerAsyncHostHandler("appUninstaller.pickInstallerAndMonitor", [](const json& params) -> json {
+        const auto& cfg = ConfigManager::instance();
+        const bool auEnabled = cfg.has("/plugins/app_uninstaller/enabled")
+            ? cfg.get<bool>("/plugins/app_uninstaller/enabled", true)
+            : cfg.get<bool>("/appUninstaller/enabled", true);
+        if (!auEnabled) {
+            return {
+                {"started", false},
+                {"cancelled", false},
+                {"error", "App Uninstaller module is disabled"},
+                {"state", AppUninstallerMonitor::stateToJson(AppUninstallerMonitor::instance().getState())},
+            };
+        }
         std::string installerPath = params.is_object() ? params.value("installerPath", std::string{}) : std::string{};
         const std::string extraWatchDir = params.is_object() ? params.value("extraWatchDir", std::string{}) : std::string{};
+        InstallSourceInfo sourceInfo;
+        if (params.is_object() && params.contains("source") && params["source"].is_object()) {
+            const auto& src = params["source"];
+            sourceInfo.sourceType = src.value("sourceType", std::string{});
+            sourceInfo.sourceUrl = src.value("sourceUrl", std::string{});
+            sourceInfo.sourcePageUrl = src.value("sourcePageUrl", std::string{});
+            sourceInfo.sourceDomain = src.value("sourceDomain", std::string{});
+            sourceInfo.sourceBrowser = src.value("sourceBrowser", std::string{});
+            if (src.contains("downloadTaskId") && src["downloadTaskId"].is_number_unsigned()) {
+                sourceInfo.downloadTaskId = src["downloadTaskId"].get<uint64_t>();
+            }
+        }
         if (installerPath.empty()) {
             const bool isZh = tools3000::core::isUiLanguageChinese();
             tools3000::core::FileDialogRequest req;
@@ -5492,13 +5516,23 @@ void MessageBridge::registerBuiltinHandlers() {
             installerPath = WinUtils::pathToUtf8(dlgRes.selectedPath);
         }
         std::string err;
-        const bool ok = AppUninstallerMonitor::instance().start(installerPath, extraWatchDir, err);
+        const bool ok = AppUninstallerMonitor::instance().startWithSource(installerPath, extraWatchDir, sourceInfo, err);
         return {
             {"started", ok},
             {"cancelled", false},
             {"error", err},
             {"state", AppUninstallerMonitor::stateToJson(AppUninstallerMonitor::instance().getState())},
         };
+    });
+
+    registerAsyncHostHandler("appUninstaller.openSourceUrl", [](const json& params) -> json {
+        const std::string rawUrl = params.is_object() ? params.value("url", std::string{}) : std::string{};
+        const std::string safeUrl = AppUninstallerMonitor::extractSafeHttpUrl(rawUrl);
+        if (safeUrl.empty()) {
+            return {{"success", false}, {"error", "Invalid or unsupported URL"}};
+        }
+        const bool ok = WinUtils::openUrl(WinUtils::utf8ToWstring(safeUrl));
+        return {{"success", ok}, {"error", ok ? "" : "Failed to open URL"}};
     });
 
     registerHostHandler("appUninstaller.getMonitorState", [](const json&) -> json {

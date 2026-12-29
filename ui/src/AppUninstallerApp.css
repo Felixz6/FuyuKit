@@ -457,6 +457,55 @@
   color: var(--success);
 }
 
+.au-tag--source {
+  gap: 3px;
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  color: var(--primary);
+}
+
+.au-tag--browser {
+  background: var(--well-bg);
+  color: var(--text-secondary);
+  border: 1px solid var(--hairline);
+}
+
+.au-source-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.au-source-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
+  color: var(--text-primary);
+  font-size: 0.83rem;
+  font-weight: 550;
+  font-family: var(--font-sans);
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.au-source-link-btn:hover {
+  background: var(--card-hover);
+  border-color: color-mix(in srgb, var(--primary) 42%, var(--card-border));
+  color: var(--primary);
+}
+
+.au-trace-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 /* ── Install Monitor Banner & Traces List ─────────────────────────────────── */
 
 .au-monitor-banner {

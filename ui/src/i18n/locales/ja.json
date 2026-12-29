@@ -5257,6 +5257,10 @@
     "resume": "Resume",
     "openFile": "Open File",
     "showInFolder": "Show in Folder",
+    "fileMissing": "ファイルが存在しないか、移動または削除されています",
+    "openFileFailed": "ファイルを開けませんでした",
+    "openFolderFailed": "フォルダーを開けませんでした",
+    "fileMissingOpenedFolder": "ファイルが移動または削除されたため、保存先フォルダーを開きました",
     "remove": "Remove from list",
     "urlLabel": "Download URL",
     "urlRequired": "Please enter a valid HTTP/HTTPS/FTP URL",
@@ -5361,7 +5365,16 @@
     "browserReady": "ブラウザー連携の準備完了",
     "browserOffline": "ブラウザー連携が未登録です",
     "activeCategoryChip": "カテゴリ: {{category}}",
-    "emptyCategoryTitle": "{{category}} のダウンロードはありません"
+    "emptyCategoryTitle": "{{category}} のダウンロードはありません",
+    "trackAndInstall": "追跡してインストール",
+    "trackAndInstallDisabled": "アプリ アンインストーラーが無効です",
+    "trackAndInstallBusy": "別のインストール追跡セッションが実行中です",
+    "trackPromptTitle": "インストーラーのダウンロード完了: {{name}}",
+    "trackPromptDesc": "アンインストーラーで変更内容を追跡すると、後で残存ファイルを徹底削除できます",
+    "trackPromptFrom": "取得元: {{domain}}",
+    "trackStarted": "インストール追跡を開始しました: {{name}}",
+    "trackFailed": "インストール追跡を開始できませんでした: {{error}}",
+    "trackInstallShort": "追跡して導入"
   },
   "taskbar": {
     "heroTitle": "Taskbar Beautifier",
@@ -5563,6 +5576,11 @@
     "regBackupDesc": "削除前に UTF-16LE の .reg ファイルを保存し、いつでもダブルクリックで復元できます",
     "backupFolderLabel": "バックアップと出力レポート",
     "backupFolderDesc": "保存された .reg バックアップおよび HTML/CSV レポートフォルダーを開きます",
-    "zeroResidentNotice": "バックグラウンドスレッドとフックはゼロ。ウィンドウを開いた時のみオンデマンドでスキャンし、検索サービスを起動しません。"
+    "zeroResidentNotice": "バックグラウンドスレッドとフックはゼロ。ウィンドウを開いた時のみオンデマンドでスキャンし、検索サービスを起動しません。",
+    "traceSourceDownloader": "ダウンロード マネージャー",
+    "traceSourceOpenBtn": "取得元を開く",
+    "traceSourceCopyBtn": "取得元 URL をコピー",
+    "traceSourceCopied": "取得元 URL をコピーしました",
+    "traceSourceOpenFailed": "取得元 URL を開けませんでした"
   }
 }

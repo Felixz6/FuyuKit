@@ -341,3 +341,56 @@ TEST(AppUninstallerMonitorTest, DiffSnapshotsPickBestAppAndRoundTripJson) {
     EXPECT_EQ(parsed.items[0].reason, "install_trace");
     EXPECT_TRUE(parsed.items[0].defaultSelected);
 }
+
+TEST(AppUninstallerMonitorTest, SourceUrlSanitizationAndMetadataRoundTrip) {
+    using tools3000::core::AppUninstallerMonitor;
+    using tools3000::core::InstallTraceRecord;
+
+    EXPECT_EQ(AppUninstallerMonitor::extractSafeHttpUrl("  HTTPS://user:secret@GitHub.com:443/org/repo/releases/setup.exe?a=1  "),
+              "https://GitHub.com:443/org/repo/releases/setup.exe?a=1");
+    EXPECT_EQ(AppUninstallerMonitor::extractUrlDomain("https://user:pass@Release-Assets.Example.com:8443/file.exe"),
+              "release-assets.example.com");
+    EXPECT_EQ(AppUninstallerMonitor::extractUrlDomain("http://[::1]:8080/installer.msi"), "::1");
+    EXPECT_EQ(AppUninstallerMonitor::extractSafeHttpUrl("javascript:alert(1)"), "");
+    EXPECT_EQ(AppUninstallerMonitor::extractSafeHttpUrl("file:///C:/Windows/System32/cmd.exe"), "");
+    EXPECT_EQ(AppUninstallerMonitor::extractSafeHttpUrl("https://example.com/\r\nbad"), "");
+
+    InstallTraceRecord rec;
+    rec.summary.traceId = "win32_HKLM_64_FromDL";
+    rec.summary.appId = "win32:HKLM:64:FromDL";
+    rec.summary.appName = "FromDL";
+    rec.summary.sourceType = "downloader";
+    rec.summary.sourceUrl = "https://github.com/org/app/releases/download/v1/setup.exe";
+    rec.summary.sourcePageUrl = "https://github.com/org/app/releases";
+    rec.summary.sourceDomain = "github.com";
+    rec.summary.sourceBrowser = "Chrome";
+    rec.summary.downloadTaskId = 42;
+
+    nlohmann::json serialized;
+    ASSERT_TRUE(AppUninstallerMonitor::buildTraceRecordJson(rec, serialized));
+    EXPECT_EQ(serialized.value("sourceDomain", ""), "github.com");
+    EXPECT_EQ(serialized.value("downloadTaskId", uint64_t{0}), uint64_t{42});
+
+    InstallTraceRecord parsed;
+    ASSERT_TRUE(AppUninstallerMonitor::parseTraceRecordJson(serialized, parsed));
+    EXPECT_EQ(parsed.summary.sourceType, "downloader");
+    EXPECT_EQ(parsed.summary.sourceUrl, rec.summary.sourceUrl);
+    EXPECT_EQ(parsed.summary.sourcePageUrl, rec.summary.sourcePageUrl);
+    EXPECT_EQ(parsed.summary.sourceDomain, "github.com");
+    EXPECT_EQ(parsed.summary.sourceBrowser, "Chrome");
+    EXPECT_EQ(parsed.summary.downloadTaskId, uint64_t{42});
+
+    // Legacy v1 trace JSON without source fields remains valid.
+    nlohmann::json legacy = {
+        {"version", 1},
+        {"traceId", "legacy_1"},
+        {"appId", "win32:HKCU:64:Legacy"},
+        {"appName", "Legacy"},
+        {"items", nlohmann::json::array()},
+    };
+    InstallTraceRecord legacyParsed;
+    ASSERT_TRUE(AppUninstallerMonitor::parseTraceRecordJson(legacy, legacyParsed));
+    EXPECT_EQ(legacyParsed.summary.sourceType, "");
+    EXPECT_EQ(legacyParsed.summary.sourceUrl, "");
+    EXPECT_EQ(legacyParsed.summary.downloadTaskId, uint64_t{0});
+}

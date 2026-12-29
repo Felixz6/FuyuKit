@@ -109,6 +109,19 @@ export interface DownloadTaskRecord {
   events?: TaskEventRecord[];
 }
 
+export interface TaskCompletedEvent {
+  id: number;
+  fileName: string;
+  saveDir: string;
+  savePath: string;
+  url: string;
+  finalUrl?: string;
+  pageUrl?: string;
+  sourceBrowser?: string;
+  size?: number;
+  completedAtMs?: number;
+}
+
 export interface DownloaderStateSnapshot {
   tasks: DownloadTaskRecord[];
   totalSpeedBps: number;
@@ -184,4 +197,9 @@ export function calcProgressPercent(task: DownloadTaskRecord): number {
   if (task.status === 'completed') return 100;
   if (!task.size || task.size <= 0) return 0;
   return Math.max(0, Math.min(100, (task.downloaded / task.size) * 100));
+}
+
+export function isTrackableInstallerFile(nameOrPath?: string | null): boolean {
+  if (!nameOrPath) return false;
+  return /\.(exe|msi)$/i.test(nameOrPath.trim());
 }

@@ -655,6 +655,33 @@ export const AppUninstallerApp: FC = () => {
     await bridgeRequest('appUninstaller.openTracesFolder', undefined, { silent: true });
   };
 
+  const handleOpenTraceSource = async (url?: string) => {
+    if (!url) return;
+    const res = await bridgeRequest<{ success?: boolean; error?: string }>(
+      'appUninstaller.openSourceUrl',
+      { url },
+      { silent: true },
+    );
+    if (!res?.success) {
+      toast.error(res?.error || t('appUninstaller.traceSourceOpenFailed'));
+    }
+  };
+
+  const handleCopyTraceSource = async (url?: string) => {
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success(t('appUninstaller.traceSourceCopied'));
+    } catch {
+      toast.error(t('appUninstaller.traceSourceOpenFailed'));
+    }
+  };
+
+  const activeScanTrace = useMemo(() => {
+    if (!scanResult?.hasTrace) return null;
+    return traces.find((tr) => tr.appId === scanResult.appId) || null;
+  }, [scanResult, traces]);
+
   const monitorActive =
     monitorState.status === 'snapshotting' ||
     monitorState.status === 'monitoring' ||
@@ -1305,6 +1332,22 @@ export const AppUninstallerApp: FC = () => {
                     </span>
                   )}
                 </p>
+                {activeScanTrace && (activeScanTrace.sourceDomain || activeScanTrace.sourceUrl) && (
+                  <div className="au-source-row">
+                    <span className="au-tag au-tag--source">
+                      <Download size={11} />
+                      {activeScanTrace.sourceDomain || t('appUninstaller.traceSourceDownloader')}
+                    </span>
+                    <button
+                      type="button"
+                      className="au-source-link-btn"
+                      onClick={() => void handleOpenTraceSource(activeScanTrace.sourcePageUrl || activeScanTrace.sourceUrl)}
+                    >
+                      <ExternalLink size={11} />
+                      {t('appUninstaller.traceSourceOpenBtn')}
+                    </button>
+                  </div>
+                )}
               </div>
               <button
                 type="button"
@@ -1523,29 +1566,70 @@ export const AppUninstallerApp: FC = () => {
                   <span>{t('appUninstaller.tracesEmpty')}</span>
                 </div>
               ) : (
-                traces.map((tr) => (
-                  <div key={tr.traceId} className="au-trace-row">
-                    <div className="au-leftover-row__info">
-                      <span className="au-app-name">{tr.appName || tr.traceId}</span>
-                      <div className="au-leftover-row__meta">
-                        <span className="au-mono">{tr.createdAt}</span>
-                        <span>{t('appUninstaller.traceItemCountLabel', { count: tr.itemCount })}</span>
-                        {tr.overflowed && (
-                          <span className="au-tag au-tag--medium">{t('appUninstaller.monitorOverflowBadge')}</span>
+                traces.map((tr) => {
+                  const sourceOpenUrl = tr.sourcePageUrl || tr.sourceUrl || '';
+                  const hasSource = tr.sourceType === 'downloader' || Boolean(tr.sourceDomain || sourceOpenUrl);
+                  return (
+                    <div key={tr.traceId} className="au-trace-row">
+                      <div className="au-leftover-row__info">
+                        <span className="au-app-name">{tr.appName || tr.traceId}</span>
+                        <div className="au-leftover-row__meta">
+                          <span className="au-mono">{tr.createdAt}</span>
+                          <span>{t('appUninstaller.traceItemCountLabel', { count: tr.itemCount })}</span>
+                          {hasSource && (
+                            <span className="au-tag au-tag--source">
+                              <Download size={11} />
+                              {tr.sourceDomain
+                                ? `${t('appUninstaller.traceSourceDownloader')} · ${tr.sourceDomain}`
+                                : t('appUninstaller.traceSourceDownloader')}
+                            </span>
+                          )}
+                          {tr.sourceBrowser && (
+                            <span className="au-tag au-tag--browser">{tr.sourceBrowser}</span>
+                          )}
+                          {tr.overflowed && (
+                            <span className="au-tag au-tag--medium">{t('appUninstaller.monitorOverflowBadge')}</span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="au-trace-actions">
+                        {sourceOpenUrl && (
+                          <>
+                            <button
+                              type="button"
+                              className="au-btn"
+                              style={{ height: '30px', padding: '0 9px' }}
+                              title={t('appUninstaller.traceSourceOpenBtn')}
+                              aria-label={t('appUninstaller.traceSourceOpenBtn')}
+                              onClick={() => void handleOpenTraceSource(sourceOpenUrl)}
+                            >
+                              <ExternalLink size={13} />
+                            </button>
+                            <button
+                              type="button"
+                              className="au-btn"
+                              style={{ height: '30px', padding: '0 9px' }}
+                              title={t('appUninstaller.traceSourceCopyBtn')}
+                              aria-label={t('appUninstaller.traceSourceCopyBtn')}
+                              onClick={() => void handleCopyTraceSource(tr.sourceUrl || sourceOpenUrl)}
+                            >
+                              <Copy size={13} />
+                            </button>
+                          </>
                         )}
+                        <button
+                          type="button"
+                          className="au-btn au-btn--danger"
+                          style={{ height: '30px', padding: '0 9px' }}
+                          aria-label={t('appUninstaller.deleteTraceBtn')}
+                          onClick={() => void handleDeleteTrace(tr.traceId)}
+                        >
+                          <Trash2 size={13} />
+                        </button>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      className="au-btn au-btn--danger"
-                      style={{ height: '30px', padding: '0 9px' }}
-                      aria-label={t('appUninstaller.deleteTraceBtn')}
-                      onClick={() => void handleDeleteTrace(tr.traceId)}
-                    >
-                      <Trash2 size={13} />
-                    </button>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
             <div className="au-modal__footer">
