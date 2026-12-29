@@ -5257,6 +5257,10 @@
     "resume": "Resume",
     "openFile": "Open File",
     "showInFolder": "Show in Folder",
+    "fileMissing": "Die Datei existiert nicht mehr oder wurde verschoben",
+    "openFileFailed": "Datei konnte nicht geöffnet werden",
+    "openFolderFailed": "Ordner konnte nicht geöffnet werden",
+    "fileMissingOpenedFolder": "Datei wurde verschoben oder gelöscht; Speicherordner wurde stattdessen geöffnet",
     "remove": "Remove from list",
     "urlLabel": "Download URL",
     "urlRequired": "Please enter a valid HTTP/HTTPS/FTP URL",
@@ -5361,7 +5365,16 @@
     "browserReady": "Übernahme bereit",
     "browserOffline": "Übernahme nicht registriert",
     "activeCategoryChip": "Kategorie: {{category}}",
-    "emptyCategoryTitle": "Keine Downloads in {{category}}"
+    "emptyCategoryTitle": "Keine Downloads in {{category}}",
+    "trackAndInstall": "Überwachen & Installieren",
+    "trackAndInstallDisabled": "Das App-Deinstaller-Modul ist deaktiviert",
+    "trackAndInstallBusy": "Eine andere Installationsüberwachung läuft bereits",
+    "trackPromptTitle": "Installer bereit: {{name}}",
+    "trackPromptDesc": "Installationsänderungen mit dem App-Deinstaller verfolgen, um Reste später sauber zu entfernen",
+    "trackPromptFrom": "Quelle: {{domain}}",
+    "trackStarted": "Installationsüberwachung gestartet für {{name}}",
+    "trackFailed": "Installationsüberwachung konnte nicht gestartet werden: {{error}}",
+    "trackInstallShort": "Überwachen"
   },
   "taskbar": {
     "heroTitle": "Taskbar Beautifier",
@@ -5563,6 +5576,11 @@
     "regBackupDesc": "Exportiert UTF-16LE-.reg-Dateien vor dem Löschen von Registrierungsschlüsseln",
     "backupFolderLabel": "Sicherungen & Berichte",
     "backupFolderDesc": "Gespeicherte .reg-Backups und HTML/CSV-Berichte öffnen",
-    "zeroResidentNotice": "Keine Hintergrund-Threads oder Hooks: Ressourcen werden nur bei offenem Fenster belegt, der Suchdienst bleibt aus."
+    "zeroResidentNotice": "Keine Hintergrund-Threads oder Hooks: Ressourcen werden nur bei offenem Fenster belegt, der Suchdienst bleibt aus.",
+    "traceSourceDownloader": "Download-Manager",
+    "traceSourceOpenBtn": "Quelle öffnen",
+    "traceSourceCopyBtn": "Quell-URL kopieren",
+    "traceSourceCopied": "Quell-URL kopiert",
+    "traceSourceOpenFailed": "Quell-URL konnte nicht geöffnet werden"
   }
 }

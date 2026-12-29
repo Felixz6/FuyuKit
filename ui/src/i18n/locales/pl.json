@@ -5257,6 +5257,10 @@
     "resume": "Resume",
     "openFile": "Open File",
     "showInFolder": "Show in Folder",
+    "fileMissing": "Plik już nie istnieje lub został przeniesiony",
+    "openFileFailed": "Nie udało się otworzyć pliku",
+    "openFolderFailed": "Nie udało się otworzyć folderu",
+    "fileMissingOpenedFolder": "Plik został przeniesiony lub usunięty; otwarto folder zapisu",
     "remove": "Remove from list",
     "urlLabel": "Download URL",
     "urlRequired": "Please enter a valid HTTP/HTTPS/FTP URL",
@@ -5361,7 +5365,16 @@
     "browserReady": "Przechwytywanie gotowe",
     "browserOffline": "Przechwytywanie niezarejestrowane",
     "activeCategoryChip": "Kategoria: {{category}}",
-    "emptyCategoryTitle": "Brak pobrań w kategorii {{category}}"
+    "emptyCategoryTitle": "Brak pobrań w kategorii {{category}}",
+    "trackAndInstall": "Śledź i zainstaluj",
+    "trackAndInstallDisabled": "Moduł dezinstalatora aplikacji jest wyłączony",
+    "trackAndInstallBusy": "Inna sesja śledzenia instalacji jest już uruchomiona",
+    "trackPromptTitle": "Instalator gotowy: {{name}}",
+    "trackPromptDesc": "Śledź zmiany instalatora w dezinstalatorze, aby później dokładniej usunąć pozostałości",
+    "trackPromptFrom": "Źródło: {{domain}}",
+    "trackStarted": "Rozpoczęto śledzenie instalacji: {{name}}",
+    "trackFailed": "Nie udało się uruchomić śledzenia instalacji: {{error}}",
+    "trackInstallShort": "Śledź"
   },
   "taskbar": {
     "heroTitle": "Taskbar Beautifier",
@@ -5563,6 +5576,11 @@
     "regBackupDesc": "Eksportuj pliki UTF-16LE .reg przed usunięciem kluczy rejestru",
     "backupFolderLabel": "Kopie i raporty",
     "backupFolderDesc": "Zobacz zapisane kopie .reg i raporty HTML/CSV",
-    "zeroResidentNotice": "Zero wątków i haków w tle: zasoby przydzielane tylko przy otwartym oknie, bez budzenia wyszukiwania."
+    "zeroResidentNotice": "Zero wątków i haków w tle: zasoby przydzielane tylko przy otwartym oknie, bez budzenia wyszukiwania.",
+    "traceSourceDownloader": "Menedżer pobierania",
+    "traceSourceOpenBtn": "Otwórz źródło",
+    "traceSourceCopyBtn": "Kopiuj URL źródła",
+    "traceSourceCopied": "Skopiowano URL źródła",
+    "traceSourceOpenFailed": "Nie udało się otworzyć adresu URL źródła"
   }
 }

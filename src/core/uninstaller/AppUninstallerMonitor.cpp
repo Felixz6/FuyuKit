@@ -19,6 +19,7 @@
 #pragma comment(lib, "taskschd.lib")
 
 #include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <cwctype>
 #include <filesystem>
@@ -579,6 +580,13 @@ InstallMonitorState AppUninstallerMonitor::getState() const {
 bool AppUninstallerMonitor::start(const std::string& installerUtf8Path,
                                   const std::string& extraWatchDirUtf8,
                                   std::string& outError) {
+    return startWithSource(installerUtf8Path, extraWatchDirUtf8, InstallSourceInfo{}, outError);
+}
+
+bool AppUninstallerMonitor::startWithSource(const std::string& installerUtf8Path,
+                                            const std::string& extraWatchDirUtf8,
+                                            const InstallSourceInfo& sourceInfo,
+                                            std::string& outError) {
     if (m_running.load()) {
         outError = "Install monitor is already running";
         return false;
@@ -602,6 +610,26 @@ bool AppUninstallerMonitor::start(const std::string& installerUtf8Path,
     if (watchDirs.empty()) {
         outError = "No watchable directories found";
         return false;
+    }
+
+    InstallSourceInfo sanitizedSource;
+    if (!sourceInfo.sourceType.empty() && sourceInfo.sourceType.size() <= 32) {
+        sanitizedSource.sourceType = sourceInfo.sourceType;
+    }
+    sanitizedSource.sourceUrl = extractSafeHttpUrl(sourceInfo.sourceUrl);
+    sanitizedSource.sourcePageUrl = extractSafeHttpUrl(sourceInfo.sourcePageUrl);
+    sanitizedSource.sourceDomain = extractUrlDomain(
+        !sanitizedSource.sourcePageUrl.empty() ? sanitizedSource.sourcePageUrl : sanitizedSource.sourceUrl);
+    if (sanitizedSource.sourceDomain.empty() && !sourceInfo.sourceDomain.empty() && sourceInfo.sourceDomain.size() <= 128) {
+        sanitizedSource.sourceDomain = sourceInfo.sourceDomain;
+    }
+    if (!sourceInfo.sourceBrowser.empty() && sourceInfo.sourceBrowser.size() <= 64) {
+        sanitizedSource.sourceBrowser = sourceInfo.sourceBrowser;
+    }
+    sanitizedSource.downloadTaskId = sourceInfo.downloadTaskId;
+    if (sanitizedSource.sourceType.empty() &&
+        (!sanitizedSource.sourceUrl.empty() || !sanitizedSource.sourcePageUrl.empty() || sanitizedSource.downloadTaskId > 0)) {
+        sanitizedSource.sourceType = "downloader";
     }
 
     if (m_stopEvent) {
@@ -633,9 +661,10 @@ bool AppUninstallerMonitor::start(const std::string& installerUtf8Path,
     }
     pushStateEvent(initState);
 
-    m_sessionThread = std::thread([this, installerW, watchDirs = std::move(watchDirs)]() mutable {
-        runSession(std::move(installerW), std::move(watchDirs));
-    });
+    m_sessionThread = std::thread(
+        [this, installerW, watchDirs = std::move(watchDirs), sanitizedSource = std::move(sanitizedSource)]() mutable {
+            runSession(std::move(installerW), std::move(watchDirs), std::move(sanitizedSource));
+        });
     return true;
 }
 
@@ -658,7 +687,8 @@ InstallMonitorState AppUninstallerMonitor::cancel() {
 }
 
 void AppUninstallerMonitor::runSession(std::wstring installerPath,
-                                       std::vector<std::wstring> watchDirs) {
+                                       std::vector<std::wstring> watchDirs,
+                                       InstallSourceInfo sourceInfo) {
     const HRESULT comHr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     const bool comInited = SUCCEEDED(comHr);
 
@@ -929,6 +959,12 @@ void AppUninstallerMonitor::runSession(std::wstring installerPath,
     record.summary.createdAt = formatLocalTimestamp();
     record.summary.durationMs = GetTickCount64() - m_sessionStartTick;
     record.summary.overflowed = m_overflowed.load();
+    record.summary.sourceType = sourceInfo.sourceType;
+    record.summary.sourceUrl = sourceInfo.sourceUrl;
+    record.summary.sourcePageUrl = sourceInfo.sourcePageUrl;
+    record.summary.sourceDomain = sourceInfo.sourceDomain;
+    record.summary.sourceBrowser = sourceInfo.sourceBrowser;
+    record.summary.downloadTaskId = sourceInfo.downloadTaskId;
 
     if (hasMatchedApp) {
         const auto& app = newApps[bestIdx];
@@ -1202,8 +1238,94 @@ bool AppUninstallerMonitor::openTracesFolder(std::string& outError) {
 // JSON Serialization
 // ─────────────────────────────────────────────────────────────────────────────
 
+std::string AppUninstallerMonitor::extractSafeHttpUrl(std::string_view rawUrl) {
+    size_t start = 0;
+    while (start < rawUrl.size() && (rawUrl[start] == ' ' || rawUrl[start] == '\t' || rawUrl[start] == '\r' || rawUrl[start] == '\n')) {
+        ++start;
+    }
+    size_t end = rawUrl.size();
+    while (end > start && (rawUrl[end - 1] == ' ' || rawUrl[end - 1] == '\t' || rawUrl[end - 1] == '\r' || rawUrl[end - 1] == '\n')) {
+        --end;
+    }
+    std::string_view trimmed = rawUrl.substr(start, end - start);
+    if (trimmed.empty() || trimmed.size() > 2048) return {};
+    for (unsigned char ch : trimmed) {
+        if (ch <= 0x20 || ch == 0x7f) return {};
+    }
+
+    auto startsWithCaseInsensitive = [](std::string_view hay, std::string_view prefix) {
+        if (hay.size() < prefix.size()) return false;
+        for (size_t i = 0; i < prefix.size(); ++i) {
+            if (static_cast<char>(std::tolower(static_cast<unsigned char>(hay[i]))) != prefix[i]) return false;
+        }
+        return true;
+    };
+
+    size_t schemeEnd = 0;
+    if (startsWithCaseInsensitive(trimmed, "https://")) {
+        schemeEnd = 8;
+    } else if (startsWithCaseInsensitive(trimmed, "http://")) {
+        schemeEnd = 7;
+    } else {
+        return {};
+    }
+
+    const size_t authEnd = trimmed.find_first_of("/?#", schemeEnd);
+    const std::string_view authority = (authEnd == std::string_view::npos)
+        ? trimmed.substr(schemeEnd)
+        : trimmed.substr(schemeEnd, authEnd - schemeEnd);
+    if (authority.empty()) return {};
+
+    // Strip embedded user:pass@ credentials so secrets are never persisted in trace files.
+    const size_t atPos = authority.rfind('@');
+    const std::string_view hostPort = (atPos == std::string_view::npos) ? authority : authority.substr(atPos + 1);
+    if (hostPort.empty()) return {};
+
+    std::string out;
+    out.reserve(trimmed.size());
+    out.append(trimmed.substr(0, schemeEnd));
+    std::transform(out.begin(), out.end(), out.begin(), [](unsigned char c) {
+        return static_cast<char>(std::tolower(c));
+    });
+    out.append(hostPort);
+    if (authEnd != std::string_view::npos) {
+        out.append(trimmed.substr(authEnd));
+    }
+    return out;
+}
+
+std::string AppUninstallerMonitor::extractUrlDomain(std::string_view safeUrl) {
+    const std::string normalized = extractSafeHttpUrl(safeUrl);
+    if (normalized.empty()) return {};
+    const size_t schemePos = normalized.find("://");
+    if (schemePos == std::string::npos) return {};
+    const size_t hostStart = schemePos + 3;
+    const size_t authEnd = normalized.find_first_of("/?#", hostStart);
+    const std::string_view authority = (authEnd == std::string::npos)
+        ? std::string_view(normalized).substr(hostStart)
+        : std::string_view(normalized).substr(hostStart, authEnd - hostStart);
+    if (authority.empty()) return {};
+
+    std::string_view host = authority;
+    if (host.front() == '[') {
+        const size_t closeBracket = host.find(']');
+        if (closeBracket == std::string_view::npos) return {};
+        host = host.substr(1, closeBracket - 1);
+    } else {
+        const size_t colon = host.rfind(':');
+        if (colon != std::string_view::npos) host = host.substr(0, colon);
+    }
+    if (host.empty() || host.size() > 128) return {};
+
+    std::string out(host);
+    std::transform(out.begin(), out.end(), out.begin(), [](unsigned char c) {
+        return static_cast<char>(std::tolower(c));
+    });
+    return out;
+}
+
 nlohmann::json AppUninstallerMonitor::summaryToJson(const InstallTraceSummary& s) {
-    return {
+    nlohmann::json obj = {
         {"traceId", s.traceId},
         {"appId", s.appId},
         {"appName", s.appName},
@@ -1215,6 +1337,13 @@ nlohmann::json AppUninstallerMonitor::summaryToJson(const InstallTraceSummary& s
         {"itemCount", s.itemCount},
         {"overflowed", s.overflowed},
     };
+    if (!s.sourceType.empty()) obj["sourceType"] = s.sourceType;
+    if (!s.sourceUrl.empty()) obj["sourceUrl"] = s.sourceUrl;
+    if (!s.sourcePageUrl.empty()) obj["sourcePageUrl"] = s.sourcePageUrl;
+    if (!s.sourceDomain.empty()) obj["sourceDomain"] = s.sourceDomain;
+    if (!s.sourceBrowser.empty()) obj["sourceBrowser"] = s.sourceBrowser;
+    if (s.downloadTaskId > 0) obj["downloadTaskId"] = s.downloadTaskId;
+    return obj;
 }
 
 nlohmann::json AppUninstallerMonitor::stateToJson(const InstallMonitorState& st) {
@@ -1251,6 +1380,12 @@ bool AppUninstallerMonitor::buildTraceRecordJson(const InstallTraceRecord& recor
         {"overflowed", record.summary.overflowed},
         {"items", std::move(arr)},
     };
+    if (!record.summary.sourceType.empty()) outJson["sourceType"] = record.summary.sourceType;
+    if (!record.summary.sourceUrl.empty()) outJson["sourceUrl"] = record.summary.sourceUrl;
+    if (!record.summary.sourcePageUrl.empty()) outJson["sourcePageUrl"] = record.summary.sourcePageUrl;
+    if (!record.summary.sourceDomain.empty()) outJson["sourceDomain"] = record.summary.sourceDomain;
+    if (!record.summary.sourceBrowser.empty()) outJson["sourceBrowser"] = record.summary.sourceBrowser;
+    if (record.summary.downloadTaskId > 0) outJson["downloadTaskId"] = record.summary.downloadTaskId;
     return true;
 }
 
@@ -1266,6 +1401,16 @@ bool AppUninstallerMonitor::parseTraceRecordJson(const nlohmann::json& obj, Inst
     outRecord.summary.createdAt = obj.value("createdAt", std::string{});
     outRecord.summary.durationMs = obj.value("durationMs", uint64_t{0});
     outRecord.summary.overflowed = obj.value("overflowed", false);
+    outRecord.summary.sourceType = obj.value("sourceType", std::string{});
+    outRecord.summary.sourceUrl = extractSafeHttpUrl(obj.value("sourceUrl", std::string{}));
+    outRecord.summary.sourcePageUrl = extractSafeHttpUrl(obj.value("sourcePageUrl", std::string{}));
+    outRecord.summary.sourceDomain = obj.value("sourceDomain", std::string{});
+    if (outRecord.summary.sourceDomain.empty()) {
+        outRecord.summary.sourceDomain = extractUrlDomain(
+            !outRecord.summary.sourcePageUrl.empty() ? outRecord.summary.sourcePageUrl : outRecord.summary.sourceUrl);
+    }
+    outRecord.summary.sourceBrowser = obj.value("sourceBrowser", std::string{});
+    outRecord.summary.downloadTaskId = obj.value("downloadTaskId", uint64_t{0});
     if (obj.contains("items") && obj["items"].is_array()) {
         for (const auto& raw : obj["items"]) {
             LeftoverItem item;

@@ -42,6 +42,15 @@ struct RegValueSnapshotEntry {
     }
 };
 
+struct InstallSourceInfo {
+    std::string sourceType;    // "" | "downloader"
+    std::string sourceUrl;     // sanitized http/https URL (credentials stripped)
+    std::string sourcePageUrl; // sanitized http/https page URL
+    std::string sourceDomain;  // extracted lowercase hostname
+    std::string sourceBrowser; // optional browser label
+    uint64_t downloadTaskId = 0;
+};
+
 struct InstallTraceSummary {
     std::string traceId;
     std::string appId;
@@ -53,6 +62,12 @@ struct InstallTraceSummary {
     uint64_t durationMs = 0;
     uint32_t itemCount = 0;
     bool overflowed = false;
+    std::string sourceType;
+    std::string sourceUrl;
+    std::string sourcePageUrl;
+    std::string sourceDomain;
+    std::string sourceBrowser;
+    uint64_t downloadTaskId = 0;
 };
 
 struct InstallTraceRecord {
@@ -81,6 +96,10 @@ public:
     bool start(const std::string& installerUtf8Path,
                const std::string& extraWatchDirUtf8,
                std::string& outError);
+    bool startWithSource(const std::string& installerUtf8Path,
+                         const std::string& extraWatchDirUtf8,
+                         const InstallSourceInfo& sourceInfo,
+                         std::string& outError);
     InstallMonitorState finishAndSave();
     InstallMonitorState cancel();
     InstallMonitorState getState() const;
@@ -112,6 +131,8 @@ public:
                                    const std::vector<std::wstring>& trackedPaths);
     static std::string classifyTrackedFileCategory(std::wstring_view absPath,
                                                    std::wstring_view installLocationNorm);
+    static std::string extractSafeHttpUrl(std::string_view rawUrl);
+    static std::string extractUrlDomain(std::string_view safeUrl);
     static bool buildTraceRecordJson(const InstallTraceRecord& record, nlohmann::json& outJson);
     static bool parseTraceRecordJson(const nlohmann::json& obj, InstallTraceRecord& outRecord);
 
@@ -128,7 +149,8 @@ private:
     struct SessionSnapshot;
 
     void runSession(std::wstring installerPath,
-                    std::vector<std::wstring> watchDirs);
+                    std::vector<std::wstring> watchDirs,
+                    InstallSourceInfo sourceInfo);
 
     mutable std::mutex m_stateMutex;
     InstallMonitorState m_state;

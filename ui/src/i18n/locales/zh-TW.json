@@ -5257,6 +5257,10 @@
     "resume": "继续",
     "openFile": "打开文件",
     "showInFolder": "打开所在文件夹",
+    "fileMissing": "本機檔案不存在或已被移動",
+    "openFileFailed": "開啟檔案失敗",
+    "openFolderFailed": "開啟資料夾失敗",
+    "fileMissingOpenedFolder": "檔案已被移動或刪除，已為你開啟原儲存資料夾",
     "remove": "从列表移除",
     "urlLabel": "下载链接",
     "urlRequired": "请输入有效的 HTTP / HTTPS / FTP 下载链接",
@@ -5361,7 +5365,16 @@
     "browserReady": "瀏覽器接管已註冊",
     "browserOffline": "瀏覽器接管未註冊",
     "activeCategoryChip": "分類：{{category}}",
-    "emptyCategoryTitle": "「{{category}}」分類下暫無任務"
+    "emptyCategoryTitle": "「{{category}}」分類下暫無任務",
+    "trackAndInstall": "追蹤並安裝",
+    "trackAndInstallDisabled": "軟體解除安裝器模組已關閉",
+    "trackAndInstallBusy": "已有安裝追蹤工作階段正在執行",
+    "trackPromptTitle": "安裝檔下載完成：{{name}}",
+    "trackPromptDesc": "透過軟體解除安裝器追蹤安裝變更，日後可更徹底地掃描與清理殘留",
+    "trackPromptFrom": "來源：{{domain}}",
+    "trackStarted": "已啟動安裝追蹤：{{name}}",
+    "trackFailed": "無法啟動安裝追蹤：{{error}}",
+    "trackInstallShort": "追蹤安裝"
   },
   "taskbar": {
     "heroTitle": "工作列美化",
@@ -5563,6 +5576,11 @@
     "regBackupDesc": "自動匯出登錄檔備份檔案，便於隨時雙擊還原",
     "backupFolderLabel": "備份與匯出報告",
     "backupFolderDesc": "開啟自動儲存的登錄檔備份及匯出的 HTML 與 CSV 清單",
-    "zeroResidentNotice": "零背景執行緒與零系統掛鉤：僅在開啟解除安裝器視窗時按需掃描，且不會主動喚醒搜尋服務。"
+    "zeroResidentNotice": "零背景執行緒與零系統掛鉤：僅在開啟解除安裝器視窗時按需掃描，且不會主動喚醒搜尋服務。",
+    "traceSourceDownloader": "下載管理器",
+    "traceSourceOpenBtn": "開啟來源",
+    "traceSourceCopyBtn": "複製來源連結",
+    "traceSourceCopied": "已複製來源連結",
+    "traceSourceOpenFailed": "無法開啟來源連結"
   }
 }

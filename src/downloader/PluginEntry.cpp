@@ -156,7 +156,8 @@ private:
             if (!std::filesystem::exists(wpath, ec)) {
                 return json{{"ok", false}, {"error", "file not found"}};
             }
-            return json{{"ok", tools3000::core::WinUtils::openFile(wpath)}};
+            const bool ok = tools3000::core::WinUtils::openFile(wpath);
+            return ok ? json{{"ok", true}} : json{{"ok", false}, {"error", "open failed"}};
         });
 
         bridge.registerHandler("downloader.showInFolder", [](const json& params) -> json {
@@ -165,7 +166,20 @@ private:
                 return json{{"ok", false}, {"error", "empty path"}};
             }
             const std::wstring wpath = tools3000::core::WinUtils::utf8ToWstring(pathUtf8);
-            return json{{"ok", tools3000::core::WinUtils::openFolderAndSelectItem(wpath)}};
+            std::error_code ec;
+            if (std::filesystem::exists(wpath, ec)) {
+                const bool ok = tools3000::core::WinUtils::openFolderAndSelectItem(wpath);
+                return ok ? json{{"ok", true}} : json{{"ok", false}, {"error", "open folder failed"}};
+            }
+            const std::filesystem::path parentDir = std::filesystem::path(wpath).parent_path();
+            if (!parentDir.empty() && std::filesystem::is_directory(parentDir, ec)) {
+                const bool ok = tools3000::core::WinUtils::openDirectory(parentDir.wstring());
+                if (ok) {
+                    return json{{"ok", true}, {"fallbackToParent", true}};
+                }
+                return json{{"ok", false}, {"error", "open folder failed"}};
+            }
+            return json{{"ok", false}, {"error", "file not found"}};
         });
 
         bridge.registerHandler("downloader.openExtensionStore", [](const json& params) -> json {

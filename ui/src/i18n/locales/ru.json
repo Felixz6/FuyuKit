@@ -5257,6 +5257,10 @@
     "resume": "Resume",
     "openFile": "Open File",
     "showInFolder": "Show in Folder",
+    "fileMissing": "Файл больше не существует или был перемещён",
+    "openFileFailed": "Не удалось открыть файл",
+    "openFolderFailed": "Не удалось открыть папку",
+    "fileMissingOpenedFolder": "Файл перемещён или удалён; открыта папка сохранения",
     "remove": "Remove from list",
     "urlLabel": "Download URL",
     "urlRequired": "Please enter a valid HTTP/HTTPS/FTP URL",
@@ -5361,7 +5365,16 @@
     "browserReady": "Перехват готов",
     "browserOffline": "Перехват не зарегистрирован",
     "activeCategoryChip": "Категория: {{category}}",
-    "emptyCategoryTitle": "Нет загрузок в категории «{{category}}»"
+    "emptyCategoryTitle": "Нет загрузок в категории «{{category}}»",
+    "trackAndInstall": "Отследить и установить",
+    "trackAndInstallDisabled": "Модуль деинсталлятора приложений отключён",
+    "trackAndInstallBusy": "Другой сеанс отслеживания установки уже выполняется",
+    "trackPromptTitle": "Установщик готов: {{name}}",
+    "trackPromptDesc": "Отслеживайте изменения через деинсталлятор, чтобы позже удалить остатки полностью",
+    "trackPromptFrom": "Источник: {{domain}}",
+    "trackStarted": "Отслеживание установки запущено: {{name}}",
+    "trackFailed": "Не удалось запустить отслеживание установки: {{error}}",
+    "trackInstallShort": "Отследить"
   },
   "taskbar": {
     "heroTitle": "Taskbar Beautifier",
@@ -5563,6 +5576,11 @@
     "regBackupDesc": "Сохранять резервную копию UTF-16LE .reg перед удалением ключей реестра",
     "backupFolderLabel": "Бэкапы и отчеты",
     "backupFolderDesc": "Открыть папку сохраненных .reg бэкапов и HTML/CSV отчетов",
-    "zeroResidentNotice": "Ноль фоновых потоков и хуков: ресурсы выделяются только при открытом окне, служба поиска не запускается."
+    "zeroResidentNotice": "Ноль фоновых потоков и хуков: ресурсы выделяются только при открытом окне, служба поиска не запускается.",
+    "traceSourceDownloader": "Менеджер загрузок",
+    "traceSourceOpenBtn": "Открыть источник",
+    "traceSourceCopyBtn": "Копировать URL источника",
+    "traceSourceCopied": "URL источника скопирован",
+    "traceSourceOpenFailed": "Не удалось открыть URL источника"
   }
 }

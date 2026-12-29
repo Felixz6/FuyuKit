@@ -5257,6 +5257,10 @@
     "resume": "继续",
     "openFile": "打开文件",
     "showInFolder": "打开所在文件夹",
+    "fileMissing": "本地文件不存在或已被移动",
+    "openFileFailed": "打开文件失败",
+    "openFolderFailed": "打开文件夹失败",
+    "fileMissingOpenedFolder": "文件已被移动或删除，已为你打开原保存文件夹",
     "remove": "从列表移除",
     "urlLabel": "下载链接",
     "urlRequired": "请输入有效的 HTTP / HTTPS / FTP 下载链接",
@@ -5361,7 +5365,16 @@
     "browserReady": "浏览器接管已注册",
     "browserOffline": "浏览器接管未注册",
     "activeCategoryChip": "分类：{{category}}",
-    "emptyCategoryTitle": "「{{category}}」分类下暂无任务"
+    "emptyCategoryTitle": "「{{category}}」分类下暂无任务",
+    "trackAndInstall": "追踪并安装",
+    "trackAndInstallDisabled": "软件卸载器模块已关闭",
+    "trackAndInstallBusy": "已有安装追踪会话正在运行",
+    "trackPromptTitle": "安装包下载完成：{{name}}",
+    "trackPromptDesc": "通过软件卸载器追踪安装变更，日后可更彻底地扫描与清理残留",
+    "trackPromptFrom": "来源：{{domain}}",
+    "trackStarted": "已启动安装追踪：{{name}}",
+    "trackFailed": "无法启动安装追踪：{{error}}",
+    "trackInstallShort": "追踪安装"
   },
   "taskbar": {
     "heroTitle": "任务栏美化",
@@ -5563,6 +5576,11 @@
     "regBackupDesc": "自动导出注册表备份文件，便于随时双击还原",
     "backupFolderLabel": "备份与导出报告",
     "backupFolderDesc": "打开自动保存的注册表备份及导出的 HTML 与 CSV 清单",
-    "zeroResidentNotice": "零后台线程与零系统钩子：仅在打开卸载器窗口时按需扫描，且不会主动唤醒搜索服务。"
+    "zeroResidentNotice": "零后台线程与零系统钩子：仅在打开卸载器窗口时按需扫描，且不会主动唤醒搜索服务。",
+    "traceSourceDownloader": "下载管理器",
+    "traceSourceOpenBtn": "打开来源",
+    "traceSourceCopyBtn": "复制来源链接",
+    "traceSourceCopied": "已复制来源链接",
+    "traceSourceOpenFailed": "无法打开来源链接"
   }
 }

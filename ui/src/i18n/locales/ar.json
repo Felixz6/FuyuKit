@@ -5257,6 +5257,10 @@
     "resume": "Resume",
     "openFile": "Open File",
     "showInFolder": "Show in Folder",
+    "fileMissing": "الملف لم يعد موجودا أو تم نقله",
+    "openFileFailed": "تعذر فتح الملف",
+    "openFolderFailed": "تعذر فتح المجلد",
+    "fileMissingOpenedFolder": "تم نقل الملف أو حذفه؛ تم فتح مجلد الحفظ بدلا من ذلك",
     "remove": "Remove from list",
     "urlLabel": "Download URL",
     "urlRequired": "Please enter a valid HTTP/HTTPS/FTP URL",
@@ -5361,7 +5365,16 @@
     "browserReady": "الالتقاط جاهز",
     "browserOffline": "الالتقاط غير مسجل",
     "activeCategoryChip": "الفئة: {{category}}",
-    "emptyCategoryTitle": "لا توجد تنزيلات ضمن {{category}}"
+    "emptyCategoryTitle": "لا توجد تنزيلات ضمن {{category}}",
+    "trackAndInstall": "تتبع وتثبيت",
+    "trackAndInstallDisabled": "وحدة إلغاء تثبيت التطبيقات معطلة",
+    "trackAndInstallBusy": "هناك جلسة تتبع تثبيت أخرى قيد التشغيل بالفعل",
+    "trackPromptTitle": "ملف التثبيت جاهز: {{name}}",
+    "trackPromptDesc": "تتبع تغييرات التثبيت عبر مزيل التطبيقات لإزالة البقايا بشكل أنظف لاحقا",
+    "trackPromptFrom": "المصدر: {{domain}}",
+    "trackStarted": "بدأ تتبع التثبيت لـ {{name}}",
+    "trackFailed": "تعذر بدء تتبع التثبيت: {{error}}",
+    "trackInstallShort": "تتبع"
   },
   "taskbar": {
     "heroTitle": "Taskbar Beautifier",
@@ -5563,6 +5576,11 @@
     "regBackupDesc": "تصدير ملفات .reg UTF-16LE قبل حذف مفاتيح السجل",
     "backupFolderLabel": "النسخ الاحتياطية والتقارير",
     "backupFolderDesc": "عرض نسخ .reg المحفوظة وتقارير HTML/CSV",
-    "zeroResidentNotice": "صفر خيوط أو خطافات خلفية: تستهلك الموارد فقط أثناء فتح النافذة ولا توقظ خدمة البحث."
+    "zeroResidentNotice": "صفر خيوط أو خطافات خلفية: تستهلك الموارد فقط أثناء فتح النافذة ولا توقظ خدمة البحث.",
+    "traceSourceDownloader": "مدير التنزيلات",
+    "traceSourceOpenBtn": "فتح المصدر",
+    "traceSourceCopyBtn": "نسخ رابط المصدر",
+    "traceSourceCopied": "تم نسخ رابط المصدر",
+    "traceSourceOpenFailed": "تعذر فتح رابط المصدر"
   }
 }

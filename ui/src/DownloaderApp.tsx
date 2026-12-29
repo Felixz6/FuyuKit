@@ -11,9 +11,9 @@ import {
   Clock,
   Copy,
   Download,
+  ExternalLink,
   File,
   FileArchive,
-  FileOutput,
   FileText,
   Film,
   FolderOpen,
@@ -22,16 +22,16 @@ import {
   Info,
   LayoutGrid,
   Link2,
-  Maximize2,
-  Minimize2,
   Minus,
   Music,
   Package,
   Pause,
   Play,
   Plus,
+  Radar,
   Search,
   ShieldCheck,
+  Square,
   Trash2,
   X,
   AlertTriangle,
@@ -43,22 +43,21 @@ import {
   formatBytes,
   formatEta,
   formatSpeed,
+  isTrackableInstallerFile,
   type BrowserHandoffPayload,
   type BrowserIntegrationStatus,
   type CategoryResolution,
   type ChecksumResult,
-  type DownloaderSettings,
   type DownloaderStateSnapshot,
   type DownloadTaskRecord,
   type ProbeResult,
+  type TaskCompletedEvent,
 } from './downloader/types';
 import './DownloaderApp.css';
 
 type FilterTab = 'all' | 'active' | 'completed' | 'failed';
 type SortMode = 'newest' | 'oldest' | 'sizeDesc' | 'nameAsc';
 type FileIconKind = 'documents' | 'compressed' | 'programs' | 'video' | 'music' | 'other';
-
-const SPEED_LIMIT_PRESETS_KBPS = [0, 1024, 2048, 5120, 10240, 20480] as const;
 
 function isTaskActiveStatus(status: DownloadTaskRecord['status']): boolean {
   return (
@@ -172,13 +171,9 @@ export const DownloaderApp: FC = () => {
   const [sortMode, setSortMode] = useState<SortMode>('newest');
   const [isMaximized, setIsMaximized] = useState(false);
 
-  // Speed limit popover, sort menu & browser takeover status
-  const [showSpeedPopover, setShowSpeedPopover] = useState(false);
+  // Sort menu & browser takeover status
   const [showSortMenu, setShowSortMenu] = useState(false);
-  const [customSpeedKbps, setCustomSpeedKbps] = useState('0');
-  const [speedSaving, setSpeedSaving] = useState(false);
   const [browserStatus, setBrowserStatus] = useState<BrowserIntegrationStatus | null>(null);
-  const speedWrapRef = useRef<HTMLDivElement | null>(null);
   const sortWrapRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -218,6 +213,21 @@ export const DownloaderApp: FC = () => {
   const [checksumError, setChecksumError] = useState<string | null>(null);
   const [expectedHash, setExpectedHash] = useState('');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  // App Uninstaller Install Monitor integration (A + B + C)
+  const [uninstallerEnabled, setUninstallerEnabled] = useState(true);
+  const [monitorStatus, setMonitorStatus] = useState<string>('idle');
+  const [completedInstallerPrompt, setCompletedInstallerPrompt] =
+    useState<TaskCompletedEvent | null>(null);
+  const [justCompletedTaskId, setJustCompletedTaskId] = useState<number | null>(null);
+  const [trackNotice, setTrackNotice] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
+  const [startingTrack, setStartingTrack] = useState(false);
+  const lastPromptedTaskIdRef = useRef<number | null>(null);
+
+  const isMonitorBusy =
+    monitorStatus === 'snapshotting' ||
+    monitorStatus === 'monitoring' ||
+    monitorStatus === 'diffing';
 
   const detailTask = useMemo(
     () => (detailTaskId !== null ? state?.tasks.find((x) => x.id === detailTaskId) ?? null : null),
@@ -265,10 +275,74 @@ export const DownloaderApp: FC = () => {
         setBrowserStatus(res);
       }
     });
+    void bridgeRequest<{ enabled?: boolean }>('appUninstaller.getConfig', undefined, {
+      silent: true,
+    }).then((cfg) => {
+      if (active && cfg && typeof cfg.enabled === 'boolean') {
+        setUninstallerEnabled(cfg.enabled);
+      }
+    });
+    void bridgeRequest<{ status?: string }>('appUninstaller.getMonitorState', undefined, {
+      silent: true,
+    }).then((st) => {
+      if (active && st && typeof st.status === 'string') {
+        setMonitorStatus(st.status);
+      }
+    });
     return () => {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!trackNotice) return;
+    const timer = window.setTimeout(() => setTrackNotice(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [trackNotice]);
+
+  useEffect(() => {
+    if (justCompletedTaskId === null) return;
+    const timer = window.setTimeout(() => setJustCompletedTaskId(null), 10_000);
+    return () => window.clearTimeout(timer);
+  }, [justCompletedTaskId]);
+
+  useBridgeEvent('appUninstaller:stateChanged', (raw: unknown) => {
+    if (raw && typeof raw === 'object' && 'enabled' in raw) {
+      setUninstallerEnabled(Boolean((raw as { enabled?: boolean }).enabled));
+    }
+  });
+
+  useBridgeEvent('plugins:changed', (raw: unknown) => {
+    if (raw && typeof raw === 'object') {
+      const payload = raw as { id?: string; enabled?: boolean };
+      if (payload.id === 'app_uninstaller' && typeof payload.enabled === 'boolean') {
+        setUninstallerEnabled(payload.enabled);
+      }
+    }
+  });
+
+  useBridgeEvent('appUninstaller:monitorChanged', (raw: unknown) => {
+    if (raw && typeof raw === 'object') {
+      const st = (raw as { status?: string }).status;
+      if (typeof st === 'string') {
+        setMonitorStatus(st);
+      }
+    }
+  });
+
+  useBridgeEvent('downloader:taskCompleted', (raw: unknown) => {
+    if (!raw || typeof raw !== 'object') return;
+    const payload = raw as TaskCompletedEvent;
+    if (!payload.savePath || !isTrackableInstallerFile(payload.fileName || payload.savePath)) {
+      return;
+    }
+    if (!uninstallerEnabled || lastPromptedTaskIdRef.current === payload.id) {
+      return;
+    }
+    lastPromptedTaskIdRef.current = payload.id;
+    setCompletedInstallerPrompt(payload);
+    setJustCompletedTaskId(payload.id);
+  });
 
   useBridgeEvent('downloader:stateChanged', (raw: unknown) => {
     if (raw && typeof raw === 'object') {
@@ -633,6 +707,36 @@ export const DownloaderApp: FC = () => {
     setHandoff(null);
   };
 
+  const handleShowPathInFolder = useCallback(
+    async (filePath: string) => {
+      const res = await bridgeRequest<{
+        ok?: boolean;
+        error?: string;
+        fallbackToParent?: boolean;
+      }>('downloader.showInFolder', { path: filePath }, { silent: true });
+      if (res?.ok === false) {
+        setTrackNotice({
+          tone: 'err',
+          text:
+            res.error === 'file not found'
+              ? t('downloader.fileMissing', 'File no longer exists or has been moved')
+              : t('downloader.openFolderFailed', 'Failed to open folder'),
+        });
+        return;
+      }
+      if (res?.fallbackToParent) {
+        setTrackNotice({
+          tone: 'ok',
+          text: t(
+            'downloader.fileMissingOpenedFolder',
+            'File was moved or deleted; opened its save folder instead',
+          ),
+        });
+      }
+    },
+    [t],
+  );
+
   const handleTaskAction = async (
     task: DownloadTaskRecord,
     action: 'pause' | 'resume' | 'open' | 'folder' | 'remove',
@@ -642,9 +746,24 @@ export const DownloaderApp: FC = () => {
     } else if (action === 'resume') {
       await bridgeRequest('downloader.resume', { id: task.id }, { silent: true });
     } else if (action === 'open') {
-      await bridgeRequest('downloader.openFile', { path: task.savePath }, { silent: true });
+      const res = await bridgeRequest<{ ok?: boolean; error?: string }>(
+        'downloader.openFile',
+        { path: task.savePath },
+        { silent: true },
+      );
+      if (res?.ok === false) {
+        setTrackNotice({
+          tone: 'err',
+          text:
+            res.error === 'file not found'
+              ? t('downloader.fileMissing', 'File no longer exists or has been moved')
+              : t('downloader.openFileFailed', 'Failed to open file'),
+        });
+      }
+      return;
     } else if (action === 'folder') {
-      await bridgeRequest('downloader.showInFolder', { path: task.savePath }, { silent: true });
+      await handleShowPathInFolder(task.savePath);
+      return;
     } else if (action === 'remove') {
       setRemoveTarget(task);
       setRemoveDeleteFile(task.status !== 'completed');
@@ -653,26 +772,77 @@ export const DownloaderApp: FC = () => {
     void refreshState();
   };
 
-  const handleApplySpeedLimit = async (kbps: number) => {
-    const normalized = Math.max(0, Math.round(kbps) || 0);
-    setSpeedSaving(true);
-    try {
-      const res = await bridgeRequest<{ ok?: boolean; data?: DownloaderSettings }>(
-        'downloader.updateSettings',
-        { global_speed_limit_kbps: normalized },
-        { silent: true },
-      );
-      if (res?.data) {
-        setState((prev) => (prev ? { ...prev, settings: res.data as DownloaderSettings } : prev));
-      } else {
-        void refreshState();
+  const handleTrackAndInstall = useCallback(
+    async (target: {
+      id: number;
+      fileName: string;
+      savePath: string;
+      url: string;
+      finalUrl?: string;
+      pageUrl?: string;
+      sourceBrowser?: string;
+    }) => {
+      if (!uninstallerEnabled) {
+        setTrackNotice({
+          tone: 'err',
+          text: t('downloader.trackAndInstallDisabled', 'App Uninstaller module is disabled'),
+        });
+        return;
       }
-      setCustomSpeedKbps(String(normalized));
-      setShowSpeedPopover(false);
-    } finally {
-      setSpeedSaving(false);
-    }
-  };
+      if (isMonitorBusy) {
+        setTrackNotice({
+          tone: 'err',
+          text: t('downloader.trackAndInstallBusy', 'Another install trace session is already running'),
+        });
+        return;
+      }
+      setStartingTrack(true);
+      try {
+        const res = await bridgeRequest<{
+          started?: boolean;
+          error?: string;
+          state?: { status?: string };
+        }>(
+          'appUninstaller.pickInstallerAndMonitor',
+          {
+            installerPath: target.savePath,
+            source: {
+              sourceType: 'downloader',
+              sourceUrl: target.finalUrl || target.url,
+              sourcePageUrl: target.pageUrl || '',
+              sourceBrowser: target.sourceBrowser || '',
+              downloadTaskId: target.id,
+            },
+          },
+          { silent: true },
+        );
+        if (res?.state?.status) {
+          setMonitorStatus(res.state.status);
+        }
+        if (res?.started) {
+          setCompletedInstallerPrompt((prev) => (prev && prev.id === target.id ? null : prev));
+          setJustCompletedTaskId((prev) => (prev === target.id ? null : prev));
+          setTrackNotice({
+            tone: 'ok',
+            text: t('downloader.trackStarted', 'Install tracing started for {{name}}', {
+              name: target.fileName,
+            }),
+          });
+          await bridgeRequest('appUninstaller.openWindow', undefined, { silent: true });
+        } else {
+          setTrackNotice({
+            tone: 'err',
+            text: t('downloader.trackFailed', 'Failed to start install trace: {{error}}', {
+              error: res?.error || 'unknown error',
+            }),
+          });
+        }
+      } finally {
+        setStartingTrack(false);
+      }
+    },
+    [isMonitorBusy, t, uninstallerEnabled],
+  );
 
   const handlePauseAll = async () => {
     await Promise.all(
@@ -693,18 +863,15 @@ export const DownloaderApp: FC = () => {
   };
 
   useEffect(() => {
-    if (!showSpeedPopover && !showSortMenu) return;
+    if (!showSortMenu) return;
     const onPointerDown = (e: MouseEvent) => {
-      if (showSpeedPopover && speedWrapRef.current && !speedWrapRef.current.contains(e.target as Node)) {
-        setShowSpeedPopover(false);
-      }
-      if (showSortMenu && sortWrapRef.current && !sortWrapRef.current.contains(e.target as Node)) {
+      if (sortWrapRef.current && !sortWrapRef.current.contains(e.target as Node)) {
         setShowSortMenu(false);
       }
     };
     window.addEventListener('mousedown', onPointerDown);
     return () => window.removeEventListener('mousedown', onPointerDown);
-  }, [showSpeedPopover, showSortMenu]);
+  }, [showSortMenu]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -724,8 +891,6 @@ export const DownloaderApp: FC = () => {
       if (e.key !== 'Escape') return;
       if (showSortMenu) {
         setShowSortMenu(false);
-      } else if (showSpeedPopover) {
-        setShowSpeedPopover(false);
       } else if (detailTaskId !== null) {
         setDetailTaskId(null);
       } else if (refreshTarget) {
@@ -741,7 +906,7 @@ export const DownloaderApp: FC = () => {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showSortMenu, showSpeedPopover, detailTaskId, refreshTarget, removeTarget, showAddModal, handoff, searchQuery]);
+  }, [showSortMenu, detailTaskId, refreshTarget, removeTarget, showAddModal, handoff, searchQuery]);
 
   const sortOptions: { value: SortMode; label: string }[] = useMemo(
     () => [
@@ -787,11 +952,11 @@ export const DownloaderApp: FC = () => {
       <header
         className="dl-titlebar"
         onMouseDown={(e) => {
-          if ((e.target as HTMLElement).closest('button, input, .dl-speed-wrap')) return;
+          if ((e.target as HTMLElement).closest('button, input')) return;
           void bridgeRequest('downloader.dragMove', undefined, { silent: true });
         }}
         onDoubleClick={(e) => {
-          if ((e.target as HTMLElement).closest('button, input, .dl-speed-wrap')) return;
+          if ((e.target as HTMLElement).closest('button, input')) return;
           void bridgeRequest('downloader.toggleMaximizeWindow', undefined, { silent: true });
         }}
       >
@@ -800,80 +965,22 @@ export const DownloaderApp: FC = () => {
           <span className="dl-titlebar-name">
             {t('downloader.windowTitle', 'FuyuKit Download Manager')}
           </span>
-          <div className="dl-speed-wrap" ref={speedWrapRef}>
-            <button
-              type="button"
-              className={`dl-speed-pill ${(state?.totalSpeedBps ?? 0) > 0 ? 'is-active' : ''} ${globalLimitKbps > 0 ? 'is-limited' : ''}`}
-              title={t('downloader.speedLimitTitle', 'Global Speed Limit')}
-              onClick={() => {
-                setCustomSpeedKbps(String(globalLimitKbps));
-                setShowSpeedPopover((prev) => !prev);
-              }}
-            >
-              <Gauge size={13} />
-              <span>{formatSpeed(state?.totalSpeedBps ?? 0)}</span>
-              {globalLimitKbps > 0 && (
-                <>
-                  <span className="dl-meta-sep" aria-hidden="true">&middot;</span>
-                  <span className="dl-speed-cap">
-                    {t('downloader.speedLimitActive', 'Limit {{speed}}', {
-                      speed: formatSpeed(globalLimitKbps * 1024),
-                    })}
-                  </span>
-                </>
-              )}
-            </button>
-
-            {showSpeedPopover && (
-              <div className="dl-speed-popover" role="dialog" aria-label={t('downloader.speedLimitTitle', 'Global Speed Limit')}>
-                <div className="dl-speed-popover-title">
-                  <Gauge size={14} />
-                  <span>{t('downloader.speedLimitTitle', 'Global Speed Limit')}</span>
-                </div>
-                <div className="dl-speed-presets">
-                  {SPEED_LIMIT_PRESETS_KBPS.map((kbps) => {
-                    const isSelected = globalLimitKbps === kbps;
-                    return (
-                      <button
-                        key={kbps}
-                        type="button"
-                        disabled={speedSaving}
-                        className={`dl-preset-chip ${isSelected ? 'is-active' : ''}`}
-                        onClick={() => void handleApplySpeedLimit(kbps)}
-                      >
-                        {kbps === 0
-                          ? t('downloader.speedUnlimited', 'Unlimited')
-                          : formatSpeed(kbps * 1024)}
-                      </button>
-                    );
+          <span
+            className={`dl-speed-indicator ${(state?.totalSpeedBps ?? 0) > 0 ? 'is-active' : ''} ${globalLimitKbps > 0 ? 'is-limited' : ''}`}
+          >
+            <Gauge size={13} />
+            <span>{formatSpeed(state?.totalSpeedBps ?? 0)}</span>
+            {globalLimitKbps > 0 && (
+              <>
+                <span className="dl-meta-sep" aria-hidden="true">&middot;</span>
+                <span className="dl-speed-cap">
+                  {t('downloader.speedLimitActive', 'Limit {{speed}}', {
+                    speed: formatSpeed(globalLimitKbps * 1024),
                   })}
-                </div>
-                <div className="dl-speed-custom">
-                  <input
-                    type="number"
-                    min={0}
-                    step={128}
-                    value={customSpeedKbps}
-                    onChange={(e) => setCustomSpeedKbps(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        void handleApplySpeedLimit(Number(customSpeedKbps));
-                      }
-                    }}
-                  />
-                  <span className="dl-speed-unit">KB/s</span>
-                  <button
-                    type="button"
-                    className="dl-secondary-btn dl-speed-apply"
-                    disabled={speedSaving}
-                    onClick={() => void handleApplySpeedLimit(Number(customSpeedKbps))}
-                  >
-                    {t('downloader.speedLimitApply', 'Apply')}
-                  </button>
-                </div>
-              </div>
+                </span>
+              </>
             )}
-          </div>
+          </span>
         </div>
 
         <div className="dl-titlebar-actions">
@@ -905,36 +1012,54 @@ export const DownloaderApp: FC = () => {
             <Plus size={15} />
             <span>{t('downloader.newDownload', 'New Download')}</span>
           </button>
-          <button
-            type="button"
-            className="dl-win-btn"
-            aria-label={t('downloader.minimizeWindow', 'Minimize')}
-            onClick={() => void bridgeRequest('downloader.minimizeWindow', undefined, { silent: true })}
-          >
-            <Minus size={15} />
-          </button>
-          <button
-            type="button"
-            className="dl-win-btn"
-            aria-label={t('downloader.maximizeWindow', 'Maximize')}
-            onClick={() =>
-              void bridgeRequest('downloader.toggleMaximizeWindow', undefined, { silent: true })
-            }
-          >
-            {isMaximized ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
-          </button>
-          <button
-            type="button"
-            className="dl-win-btn dl-win-close"
-            aria-label={t('downloader.closeWindow', 'Close')}
-            onClick={() => void bridgeRequest('downloader.closeWindow', undefined, { silent: true })}
-          >
-            <X size={15} />
-          </button>
+          <span className="dl-titlebar-divider" aria-hidden="true" />
+          <div className="dl-win-controls">
+            <button
+              type="button"
+              className="dl-win-btn"
+              title={t('downloader.minimizeWindow', 'Minimize')}
+              aria-label={t('downloader.minimizeWindow', 'Minimize')}
+              onClick={() => void bridgeRequest('downloader.minimizeWindow', undefined, { silent: true })}
+            >
+              <Minus size={13} strokeWidth={1.8} />
+            </button>
+            <button
+              type="button"
+              className="dl-win-btn"
+              title={
+                isMaximized
+                  ? t('window.restore', 'Restore')
+                  : t('downloader.maximizeWindow', 'Maximize')
+              }
+              aria-label={
+                isMaximized
+                  ? t('window.restore', 'Restore')
+                  : t('downloader.maximizeWindow', 'Maximize')
+              }
+              onClick={() =>
+                void bridgeRequest('downloader.toggleMaximizeWindow', undefined, { silent: true })
+              }
+            >
+              {isMaximized ? (
+                <Copy size={11} strokeWidth={1.8} style={{ transform: 'rotate(90deg)' }} />
+              ) : (
+                <Square size={11} strokeWidth={1.8} />
+              )}
+            </button>
+            <button
+              type="button"
+              className="dl-win-btn dl-win-close"
+              title={t('downloader.closeWindow', 'Close')}
+              aria-label={t('downloader.closeWindow', 'Close')}
+              onClick={() => void bridgeRequest('downloader.closeWindow', undefined, { silent: true })}
+            >
+              <X size={13} strokeWidth={1.8} />
+            </button>
+          </div>
         </div>
       </header>
 
-      {/* 主体：左侧筛选 + 右侧任务列表 */}
+      {/* 主体：左侧状态导航 + 右侧搜索/分类筛选与任务列表 */}
       <div className="dl-body">
         <aside className="dl-sidebar">
           {(
@@ -960,50 +1085,12 @@ export const DownloaderApp: FC = () => {
             </button>
           ))}
 
-          <div className="dl-sidebar-divider" />
-          <div className="dl-sidebar-section-label">
-            {t('downloader.categoryLabel', 'Category')}
-          </div>
-
-          <button
-            type="button"
-            className={`dl-cat-item ${categoryFilter === 'all' ? 'is-active' : ''}`}
-            onClick={() => setCategoryFilter('all')}
-          >
-            <LayoutGrid size={14} />
-            <span className="dl-nav-label">{t('downloader.allTypes', 'All Types')}</span>
-            <span className={`dl-nav-count ${statusScopedTasks.length === 0 ? 'is-zero' : ''}`}>
-              {statusScopedTasks.length}
-            </span>
-          </button>
-
-          {categoryItems.map((item) => {
-            const label =
-              item.id === 'other'
-                ? t('downloader.categoryOther', 'Other')
-                : resolveCategoryLabel(item.id, item.id);
-            return (
-              <button
-                key={item.id}
-                type="button"
-                className={`dl-cat-item is-${item.id} ${categoryFilter === item.id ? 'is-active' : ''} ${item.count === 0 ? 'is-empty' : ''}`}
-                onClick={() => setCategoryFilter((prev) => (prev === item.id ? 'all' : item.id))}
-              >
-                {renderFileTypeIcon(item.id, 14)}
-                <span className="dl-nav-label">{label}</span>
-                <span className={`dl-nav-count ${item.count === 0 ? 'is-zero' : ''}`}>
-                  {item.count}
-                </span>
-              </button>
-            );
-          })}
-
           <div className="dl-sidebar-spacer" />
 
           {browserStatus && (
             <button
               type="button"
-              className="dl-browser-pill"
+              className="dl-browser-status"
               title={
                 browserStatus.seenBrowsers.length > 0
                   ? browserStatus.seenBrowsers.map((b) => b.name).join(', ')
@@ -1029,99 +1116,212 @@ export const DownloaderApp: FC = () => {
               </span>
             </button>
           )}
-
-          {(state?.completedCount ?? 0) > 0 && (
-            <button
-              type="button"
-              className="dl-sidebar-clear"
-              onClick={() => void handleClearCompleted()}
-            >
-              <Trash2 size={14} />
-              <span>{t('downloader.clearCompleted', 'Clear Completed')}</span>
-            </button>
-          )}
         </aside>
 
         <main className="dl-main">
           {(state?.tasks.length ?? 0) > 0 && (
-            <div className="dl-list-toolbar">
-              <div className="dl-search-box">
-                <Search size={14} className="dl-search-icon" />
-                <input
-                  ref={searchInputRef}
-                  type="text"
-                  className="dl-search-input"
-                  placeholder={t('downloader.searchPlaceholder', 'Search files or hosts...')}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-                {searchQuery && (
+            <>
+              <div className="dl-list-toolbar">
+                <div className="dl-search-box">
+                  <Search size={14} className="dl-search-icon" />
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    className="dl-search-input"
+                    placeholder={t('downloader.searchPlaceholder', 'Search files or hosts...')}
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      className="dl-search-clear"
+                      aria-label={t('downloader.clearSearch', 'Clear search')}
+                      onClick={() => {
+                        setSearchQuery('');
+                        searchInputRef.current?.focus();
+                      }}
+                    >
+                      <X size={13} />
+                    </button>
+                  )}
+                </div>
+
+                <div className="dl-sort-wrap" ref={sortWrapRef}>
                   <button
                     type="button"
-                    className="dl-search-clear"
-                    aria-label={t('downloader.clearSearch', 'Clear search')}
-                    onClick={() => {
-                      setSearchQuery('');
-                      searchInputRef.current?.focus();
-                    }}
+                    className={`dl-sort-trigger ${showSortMenu ? 'is-open' : ''}`}
+                    aria-haspopup="listbox"
+                    aria-expanded={showSortMenu}
+                    onClick={() => setShowSortMenu((prev) => !prev)}
                   >
-                    <X size={13} />
+                    <ArrowUpDown size={13} className="dl-sort-icon" />
+                    <span className="dl-sort-label">{currentSortLabel}</span>
+                    <ChevronDown size={14} className="dl-sort-chevron" />
+                  </button>
+                  {showSortMenu && (
+                    <div className="dl-sort-menu" role="listbox" aria-label={currentSortLabel}>
+                      {sortOptions.map((opt) => {
+                        const active = opt.value === sortMode;
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            role="option"
+                            aria-selected={active}
+                            className={`dl-sort-option ${active ? 'is-active' : ''}`}
+                            onClick={() => {
+                              setSortMode(opt.value);
+                              setShowSortMenu(false);
+                            }}
+                          >
+                            <span>{opt.label}</span>
+                            {active && <Check size={14} className="dl-sort-check" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div
+                className="dl-category-bar"
+                role="tablist"
+                aria-label={t('downloader.categoryLabel', 'Category')}
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={categoryFilter === 'all'}
+                  className={`dl-cat-pill ${categoryFilter === 'all' ? 'is-active' : ''}`}
+                  onClick={() => setCategoryFilter('all')}
+                >
+                  <LayoutGrid size={13} />
+                  <span>{t('downloader.allTypes', 'All Types')}</span>
+                  <span
+                    className={`dl-cat-pill-count ${statusScopedTasks.length === 0 ? 'is-zero' : ''}`}
+                  >
+                    {statusScopedTasks.length}
+                  </span>
+                </button>
+
+                {categoryItems.map((item) => {
+                  const label =
+                    item.id === 'other'
+                      ? t('downloader.categoryOther', 'Other')
+                      : resolveCategoryLabel(item.id, item.id);
+                  const active = categoryFilter === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      className={`dl-cat-pill is-${item.id} ${active ? 'is-active' : ''} ${item.count === 0 ? 'is-empty' : ''}`}
+                      onClick={() => setCategoryFilter((prev) => (prev === item.id ? 'all' : item.id))}
+                    >
+                      {renderFileTypeIcon(item.id, 13)}
+                      <span>{label}</span>
+                      <span className={`dl-cat-pill-count ${item.count === 0 ? 'is-zero' : ''}`}>
+                        {item.count}
+                      </span>
+                    </button>
+                  );
+                })}
+
+                {(state?.completedCount ?? 0) > 0 && (filter === 'all' || filter === 'completed') && (
+                  <button
+                    type="button"
+                    className="dl-clear-completed-btn"
+                    onClick={() => void handleClearCompleted()}
+                  >
+                    <Trash2 size={13} />
+                    <span>{t('downloader.clearCompleted', 'Clear Completed')}</span>
                   </button>
                 )}
               </div>
+            </>
+          )}
 
-              {categoryFilter !== 'all' && (
-                <button
-                  type="button"
-                  className="dl-filter-chip"
-                  title={t('downloader.resetFilters', 'Reset Filters')}
-                  onClick={() => setCategoryFilter('all')}
-                >
-                  <span>
-                    {t('downloader.activeCategoryChip', 'Category: {{category}}', {
-                      category: activeCategoryLabel,
+          {completedInstallerPrompt && uninstallerEnabled && (
+            <div className="dl-track-banner" role="status">
+              <div className="dl-track-banner-info">
+                <Radar size={16} className="dl-track-banner-icon" />
+                <div className="dl-track-banner-text">
+                  <div className="dl-track-banner-title">
+                    {t('downloader.trackPromptTitle', 'Installer ready: {{name}}', {
+                      name: completedInstallerPrompt.fileName,
                     })}
-                  </span>
-                  <X size={13} />
-                </button>
-              )}
-
-              <div className="dl-sort-wrap" ref={sortWrapRef}>
-                <button
-                  type="button"
-                  className={`dl-sort-trigger ${showSortMenu ? 'is-open' : ''}`}
-                  aria-haspopup="listbox"
-                  aria-expanded={showSortMenu}
-                  onClick={() => setShowSortMenu((prev) => !prev)}
-                >
-                  <ArrowUpDown size={13} className="dl-sort-icon" />
-                  <span className="dl-sort-label">{currentSortLabel}</span>
-                  <ChevronDown size={14} className="dl-sort-chevron" />
-                </button>
-                {showSortMenu && (
-                  <div className="dl-sort-menu" role="listbox" aria-label={currentSortLabel}>
-                    {sortOptions.map((opt) => {
-                      const active = opt.value === sortMode;
-                      return (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          role="option"
-                          aria-selected={active}
-                          className={`dl-sort-option ${active ? 'is-active' : ''}`}
-                          onClick={() => {
-                            setSortMode(opt.value);
-                            setShowSortMenu(false);
-                          }}
-                        >
-                          <span>{opt.label}</span>
-                          {active && <Check size={14} className="dl-sort-check" />}
-                        </button>
-                      );
-                    })}
+                    {extractSourceHost(completedInstallerPrompt.pageUrl || completedInstallerPrompt.finalUrl || completedInstallerPrompt.url) && (
+                      <span className="dl-track-banner-domain">
+                        {t('downloader.trackPromptFrom', 'From: {{domain}}', {
+                          domain: extractSourceHost(
+                            completedInstallerPrompt.pageUrl ||
+                              completedInstallerPrompt.finalUrl ||
+                              completedInstallerPrompt.url,
+                          ),
+                        })}
+                      </span>
+                    )}
                   </div>
-                )}
+                  <div className="dl-track-banner-desc">
+                    {t(
+                      'downloader.trackPromptDesc',
+                      'Trace installer changes with App Uninstaller for cleaner removal later',
+                    )}
+                  </div>
+                </div>
               </div>
+              <div className="dl-track-banner-actions">
+                <button
+                  type="button"
+                  className="dl-primary-btn"
+                  disabled={startingTrack || isMonitorBusy}
+                  title={
+                    isMonitorBusy
+                      ? t('downloader.trackAndInstallBusy', 'Another install trace session is already running')
+                      : undefined
+                  }
+                  onClick={() => void handleTrackAndInstall(completedInstallerPrompt)}
+                >
+                  <Radar size={14} />
+                  <span>{t('downloader.trackAndInstall', 'Track & Install')}</span>
+                </button>
+                <button
+                  type="button"
+                  className="dl-icon-btn"
+                  title={t('downloader.showInFolder', 'Show in Folder')}
+                  aria-label={t('downloader.showInFolder', 'Show in Folder')}
+                  onClick={() => void handleShowPathInFolder(completedInstallerPrompt.savePath)}
+                >
+                  <FolderOpen size={15} />
+                </button>
+                <button
+                  type="button"
+                  className="dl-icon-btn"
+                  title={t('common.close', 'Close')}
+                  aria-label={t('common.close', 'Close')}
+                  onClick={() => setCompletedInstallerPrompt(null)}
+                >
+                  <X size={15} />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {trackNotice && (
+            <div className={`dl-track-notice ${trackNotice.tone === 'err' ? 'is-err' : 'is-ok'}`} role="status">
+              {trackNotice.tone === 'err' ? <AlertTriangle size={14} /> : <CheckCircle2 size={14} />}
+              <span>{trackNotice.text}</span>
+              <button
+                type="button"
+                className="dl-track-notice-close"
+                aria-label={t('common.close', 'Close')}
+                onClick={() => setTrackNotice(null)}
+              >
+                <X size={13} />
+              </button>
             </div>
           )}
 
@@ -1188,10 +1388,6 @@ export const DownloaderApp: FC = () => {
                   (time) => t('downloader.timeToday', 'Today {{time}}', { time }),
                   (time) => t('downloader.timeYesterday', 'Yesterday {{time}}', { time }),
                 );
-                const sourceLabel = formatSourceBrowserLabel(task.sourceBrowser);
-                const categoryLabel = task.categoryId
-                  ? resolveCategoryLabel(task.categoryId, task.categoryName)
-                  : '';
 
                 return (
                   <div
@@ -1208,7 +1404,7 @@ export const DownloaderApp: FC = () => {
                         {renderFileTypeIcon(fileKind)}
                         {isCompleted && (
                           <span className="dl-file-done-dot" aria-hidden="true">
-                            <Check size={9} strokeWidth={3} />
+                            <Check size={9} strokeWidth={2.75} />
                           </span>
                         )}
                       </div>
@@ -1252,27 +1448,12 @@ export const DownloaderApp: FC = () => {
                               </span>
                             </>
                           )}
-                          {sourceLabel && (
-                            <>
-                              <span className="dl-meta-sep" aria-hidden="true">&middot;</span>
-                              <span className="dl-meta-inline">
-                                <Globe size={12} />
-                                {sourceLabel}
-                              </span>
-                            </>
-                          )}
                           {host && (
                             <>
                               <span className="dl-meta-sep" aria-hidden="true">&middot;</span>
                               <span className="dl-meta-host" title={task.finalUrl || task.url}>
                                 {host}
                               </span>
-                            </>
-                          )}
-                          {categoryLabel && (
-                            <>
-                              <span className="dl-meta-sep" aria-hidden="true">&middot;</span>
-                              <span className="dl-meta-inline">{categoryLabel}</span>
                             </>
                           )}
                           {task.status === 'paused' && (
@@ -1313,10 +1494,115 @@ export const DownloaderApp: FC = () => {
                       )}
 
                       <div className="dl-card-actions">
+                        <div className="dl-card-actions-secondary">
+                          <button
+                            type="button"
+                            className="dl-icon-btn dl-icon-btn--danger"
+                            title={t('downloader.remove', 'Remove from list')}
+                            aria-label={t('downloader.remove', 'Remove from list')}
+                            onClick={() => void handleTaskAction(task, 'remove')}
+                          >
+                            <Trash2 size={15} />
+                          </button>
+
+                          <span className="dl-action-divider" aria-hidden="true" />
+
+                          <button
+                            type="button"
+                            className="dl-icon-btn"
+                            title={t('downloader.taskDetails', 'Task Details & Checksum')}
+                            aria-label={t('downloader.taskDetails', 'Task Details & Checksum')}
+                            onClick={() => handleOpenDetails(task)}
+                          >
+                            <Info size={15} />
+                          </button>
+
+                          {(task.status === 'failed' || task.status === 'paused') && (
+                            <button
+                              type="button"
+                              className="dl-icon-btn"
+                              title={t('downloader.refreshUrl', 'Refresh Download URL')}
+                              aria-label={t('downloader.refreshUrl', 'Refresh Download URL')}
+                              onClick={() => {
+                                setRefreshTarget(task);
+                                setRefreshUrlInput(task.url);
+                                setRefreshError(null);
+                              }}
+                            >
+                              <Link2 size={15} />
+                            </button>
+                          )}
+
+                          {isCompleted ? (
+                            <>
+                              {isTrackableInstallerFile(task.fileName || task.savePath) &&
+                                !(uninstallerEnabled && justCompletedTaskId === task.id) && (
+                                  <button
+                                    type="button"
+                                    className="dl-track-pill"
+                                    disabled={startingTrack || !uninstallerEnabled || isMonitorBusy}
+                                    title={
+                                      !uninstallerEnabled
+                                        ? t('downloader.trackAndInstallDisabled', 'App Uninstaller module is disabled')
+                                        : isMonitorBusy
+                                          ? t('downloader.trackAndInstallBusy', 'Another install trace session is already running')
+                                          : t('downloader.trackAndInstall', 'Track & Install')
+                                    }
+                                    aria-label={t('downloader.trackAndInstall', 'Track & Install')}
+                                    onClick={() => void handleTrackAndInstall(task)}
+                                  >
+                                    <Radar size={13} />
+                                    <span>{t('downloader.trackInstallShort', 'Track Install')}</span>
+                                  </button>
+                                )}
+                              <button
+                                type="button"
+                                className="dl-icon-btn"
+                                title={t('downloader.openFile', 'Open File')}
+                                aria-label={t('downloader.openFile', 'Open File')}
+                                onClick={() => void handleTaskAction(task, 'open')}
+                              >
+                                <ExternalLink size={15} />
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              className="dl-icon-btn"
+                              title={t('downloader.showInFolder', 'Show in Folder')}
+                              aria-label={t('downloader.showInFolder', 'Show in Folder')}
+                              onClick={() => void handleTaskAction(task, 'folder')}
+                            >
+                              <FolderOpen size={15} />
+                            </button>
+                          )}
+                        </div>
+
+                        {isCompleted &&
+                          uninstallerEnabled &&
+                          justCompletedTaskId === task.id &&
+                          isTrackableInstallerFile(task.fileName || task.savePath) && (
+                            <button
+                              type="button"
+                              className="dl-track-pill is-recent"
+                              disabled={startingTrack || isMonitorBusy}
+                              title={
+                                isMonitorBusy
+                                  ? t('downloader.trackAndInstallBusy', 'Another install trace session is already running')
+                                  : t('downloader.trackAndInstall', 'Track & Install')
+                              }
+                              aria-label={t('downloader.trackAndInstall', 'Track & Install')}
+                              onClick={() => void handleTrackAndInstall(task)}
+                            >
+                              <Radar size={13} />
+                              <span>{t('downloader.trackInstallShort', 'Track Install')}</span>
+                            </button>
+                          )}
+
                         {isRunning ? (
                           <button
                             type="button"
-                            className="dl-icon-btn dl-icon-btn--primary"
+                            className="dl-icon-btn dl-icon-btn--always"
                             title={t('downloader.pause', 'Pause')}
                             aria-label={t('downloader.pause', 'Pause')}
                             onClick={() => void handleTaskAction(task, 'pause')}
@@ -1326,7 +1612,7 @@ export const DownloaderApp: FC = () => {
                         ) : !isCompleted ? (
                           <button
                             type="button"
-                            className="dl-icon-btn dl-icon-btn--primary"
+                            className="dl-icon-btn dl-icon-btn--always"
                             title={t('downloader.resume', 'Resume')}
                             aria-label={t('downloader.resume', 'Resume')}
                             onClick={() => void handleTaskAction(task, 'resume')}
@@ -1336,62 +1622,14 @@ export const DownloaderApp: FC = () => {
                         ) : (
                           <button
                             type="button"
-                            className="dl-icon-btn dl-icon-btn--primary"
-                            title={t('downloader.openFile', 'Open File')}
-                            aria-label={t('downloader.openFile', 'Open File')}
-                            onClick={() => void handleTaskAction(task, 'open')}
+                            className="dl-icon-btn dl-icon-btn--always"
+                            title={t('downloader.showInFolder', 'Show in Folder')}
+                            aria-label={t('downloader.showInFolder', 'Show in Folder')}
+                            onClick={() => void handleTaskAction(task, 'folder')}
                           >
-                            <FileOutput size={15} />
+                            <FolderOpen size={15} />
                           </button>
                         )}
-
-                        <button
-                          type="button"
-                          className="dl-icon-btn dl-icon-btn--primary"
-                          title={t('downloader.showInFolder', 'Show in Folder')}
-                          aria-label={t('downloader.showInFolder', 'Show in Folder')}
-                          onClick={() => void handleTaskAction(task, 'folder')}
-                        >
-                          <FolderOpen size={15} />
-                        </button>
-
-                        {(task.status === 'failed' || task.status === 'paused') && (
-                          <button
-                            type="button"
-                            className="dl-icon-btn dl-icon-btn--secondary"
-                            title={t('downloader.refreshUrl', 'Refresh Download URL')}
-                            aria-label={t('downloader.refreshUrl', 'Refresh Download URL')}
-                            onClick={() => {
-                              setRefreshTarget(task);
-                              setRefreshUrlInput(task.url);
-                              setRefreshError(null);
-                            }}
-                          >
-                            <Link2 size={15} />
-                          </button>
-                        )}
-
-                        <button
-                          type="button"
-                          className="dl-icon-btn dl-icon-btn--secondary"
-                          title={t('downloader.taskDetails', 'Task Details & Checksum')}
-                          aria-label={t('downloader.taskDetails', 'Task Details & Checksum')}
-                          onClick={() => handleOpenDetails(task)}
-                        >
-                          <Info size={15} />
-                        </button>
-
-                        <span className="dl-action-divider" aria-hidden="true" />
-
-                        <button
-                          type="button"
-                          className="dl-icon-btn dl-icon-btn--secondary dl-icon-btn--danger"
-                          title={t('downloader.remove', 'Remove from list')}
-                          aria-label={t('downloader.remove', 'Remove from list')}
-                          onClick={() => void handleTaskAction(task, 'remove')}
-                        >
-                          <Trash2 size={15} />
-                        </button>
                       </div>
                     </div>
 
@@ -1821,6 +2059,26 @@ export const DownloaderApp: FC = () => {
                       ? t('downloader.no', 'No')
                       : '--'}
                 </span>
+                {detailTask.sourceBrowser && (
+                  <>
+                    <span className="dl-detail-k">
+                      {t('downloader.sourceBrowserGeneric', 'Browser')}
+                    </span>
+                    <span className="dl-detail-v">
+                      {formatSourceBrowserLabel(detailTask.sourceBrowser)}
+                    </span>
+                  </>
+                )}
+                {detailTask.categoryId && (
+                  <>
+                    <span className="dl-detail-k">
+                      {t('downloader.categoryLabel', 'Category')}
+                    </span>
+                    <span className="dl-detail-v">
+                      {resolveCategoryLabel(detailTask.categoryId, detailTask.categoryName)}
+                    </span>
+                  </>
+                )}
               </div>
             </div>
 
@@ -1998,6 +2256,25 @@ export const DownloaderApp: FC = () => {
             )}
 
             <div className="dl-modal-footer">
+              {detailTask.status === 'completed' &&
+                isTrackableInstallerFile(detailTask.fileName || detailTask.savePath) && (
+                  <button
+                    type="button"
+                    className="dl-secondary-btn"
+                    disabled={startingTrack || !uninstallerEnabled || isMonitorBusy}
+                    title={
+                      !uninstallerEnabled
+                        ? t('downloader.trackAndInstallDisabled', 'App Uninstaller module is disabled')
+                        : isMonitorBusy
+                          ? t('downloader.trackAndInstallBusy', 'Another install trace session is already running')
+                          : undefined
+                    }
+                    onClick={() => void handleTrackAndInstall(detailTask)}
+                  >
+                    <Radar size={14} />
+                    <span>{t('downloader.trackAndInstall', 'Track & Install')}</span>
+                  </button>
+                )}
               <button
                 type="button"
                 className="dl-secondary-btn"

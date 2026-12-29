@@ -674,6 +674,7 @@ impl DownloadManager {
         let mut changed = false;
         let mut persist_needed = false;
         let mut finished_ids = Vec::new();
+        let mut newly_completed: Vec<serde_json::Value> = Vec::new();
         let now = Instant::now();
 
         {
@@ -747,7 +748,8 @@ impl DownloadManager {
                         EngineState::Stopping | EngineState::Cancelled => TaskStatus::Paused,
                     };
 
-                    if task.status != next_status {
+                    let prev_status = task.status;
+                    if prev_status != next_status {
                         persist_needed = true;
                     }
                     task.status = next_status;
@@ -761,6 +763,20 @@ impl DownloadManager {
                             task.error = None;
                             if task.completed_at_ms.is_none() {
                                 task.completed_at_ms = Some(now_ms());
+                            }
+                            if prev_status != TaskStatus::Completed {
+                                newly_completed.push(serde_json::json!({
+                                    "id": task.id,
+                                    "fileName": task.file_name,
+                                    "saveDir": task.save_dir,
+                                    "savePath": task.save_path,
+                                    "url": task.url,
+                                    "finalUrl": task.final_url,
+                                    "pageUrl": task.page_url,
+                                    "sourceBrowser": task.source_browser,
+                                    "size": task.size,
+                                    "completedAtMs": task.completed_at_ms,
+                                }));
                             }
                             finished_ids.push(id);
                             persist_needed = true;
@@ -825,6 +841,9 @@ impl DownloadManager {
         if changed {
             let snapshot = self.get_state();
             self.emit("downloader:stateChanged", &snapshot);
+        }
+        for payload in newly_completed {
+            self.emit("downloader:taskCompleted", &payload);
         }
 
         let guard = self.inner.lock().unwrap();

@@ -5257,6 +5257,10 @@
     "resume": "Resume",
     "openFile": "Open File",
     "showInFolder": "Show in Folder",
+    "fileMissing": "File tidak lagi ada atau telah dipindahkan",
+    "openFileFailed": "Gagal membuka file",
+    "openFolderFailed": "Gagal membuka folder",
+    "fileMissingOpenedFolder": "File telah dipindahkan atau dihapus; membuka folder penyimpanan sebagai gantinya",
     "remove": "Remove from list",
     "urlLabel": "Download URL",
     "urlRequired": "Please enter a valid HTTP/HTTPS/FTP URL",
@@ -5361,7 +5365,16 @@
     "browserReady": "Penangkapan siap",
     "browserOffline": "Penangkapan belum terdaftar",
     "activeCategoryChip": "Kategori: {{category}}",
-    "emptyCategoryTitle": "Tidak ada unduhan di {{category}}"
+    "emptyCategoryTitle": "Tidak ada unduhan di {{category}}",
+    "trackAndInstall": "Lacak & Pasang",
+    "trackAndInstallDisabled": "Modul Pencopot Aplikasi sedang dinonaktifkan",
+    "trackAndInstallBusy": "Sesi pelacakan instalasi lain sedang berjalan",
+    "trackPromptTitle": "Pemasang siap: {{name}}",
+    "trackPromptDesc": "Lacak perubahan pemasangan dengan Pencopot Aplikasi agar sisa file mudah dibersihkan nanti",
+    "trackPromptFrom": "Sumber: {{domain}}",
+    "trackStarted": "Pelacakan instalasi dimulai untuk {{name}}",
+    "trackFailed": "Gagal memulai pelacakan instalasi: {{error}}",
+    "trackInstallShort": "Lacak"
   },
   "taskbar": {
     "heroTitle": "Taskbar Beautifier",
@@ -5563,6 +5576,11 @@
     "regBackupDesc": "Mengekspor file UTF-16LE .reg sebelum menghapus kunci registri",
     "backupFolderLabel": "Cadangan & laporan",
     "backupFolderDesc": "Lihat cadangan .reg tersimpan dan laporan HTML/CSV",
-    "zeroResidentNotice": "Nol thread atau hook latar belakang: hanya aktif saat jendela terbuka dan tidak membangunkan layanan pencarian."
+    "zeroResidentNotice": "Nol thread atau hook latar belakang: hanya aktif saat jendela terbuka dan tidak membangunkan layanan pencarian.",
+    "traceSourceDownloader": "Pengelola Unduhan",
+    "traceSourceOpenBtn": "Buka sumber",
+    "traceSourceCopyBtn": "Salin URL sumber",
+    "traceSourceCopied": "URL sumber disalin",
+    "traceSourceOpenFailed": "Gagal membuka URL sumber"
   }
 }

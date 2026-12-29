@@ -5257,6 +5257,10 @@
     "resume": "Resume",
     "openFile": "Open File",
     "showInFolder": "Show in Folder",
+    "fileMissing": "Le fichier n'existe plus ou a été déplacé",
+    "openFileFailed": "Impossible d'ouvrir le fichier",
+    "openFolderFailed": "Impossible d'ouvrir le dossier",
+    "fileMissingOpenedFolder": "Le fichier a été déplacé ou supprimé ; le dossier de destination a été ouvert",
     "remove": "Remove from list",
     "urlLabel": "Download URL",
     "urlRequired": "Please enter a valid HTTP/HTTPS/FTP URL",
@@ -5361,7 +5365,16 @@
     "browserReady": "Capture prête",
     "browserOffline": "Capture non enregistrée",
     "activeCategoryChip": "Catégorie : {{category}}",
-    "emptyCategoryTitle": "Aucun téléchargement dans {{category}}"
+    "emptyCategoryTitle": "Aucun téléchargement dans {{category}}",
+    "trackAndInstall": "Suivre et installer",
+    "trackAndInstallDisabled": "Le module Désinstalleur d'applications est désactivé",
+    "trackAndInstallBusy": "Une autre session de suivi d'installation est déjà en cours",
+    "trackPromptTitle": "Installateur prêt : {{name}}",
+    "trackPromptDesc": "Suivez les modifications avec le désinstalleur pour un nettoyage plus complet plus tard",
+    "trackPromptFrom": "Source : {{domain}}",
+    "trackStarted": "Suivi d'installation démarré pour {{name}}",
+    "trackFailed": "Impossible de démarrer le suivi d'installation : {{error}}",
+    "trackInstallShort": "Suivre"
   },
   "taskbar": {
     "heroTitle": "Taskbar Beautifier",
@@ -5563,6 +5576,11 @@
     "regBackupDesc": "Exporte des fichiers .reg UTF-16LE avant de supprimer des clés",
     "backupFolderLabel": "Sauvegardes et rapports",
     "backupFolderDesc": "Afficher les sauvegardes .reg et rapports HTML/CSV",
-    "zeroResidentNotice": "Zéro thread ou hook en arrière-plan : ressources allouées uniquement fenêtre ouverte, sans réveiller la recherche."
+    "zeroResidentNotice": "Zéro thread ou hook en arrière-plan : ressources allouées uniquement fenêtre ouverte, sans réveiller la recherche.",
+    "traceSourceDownloader": "Gestionnaire de téléchargement",
+    "traceSourceOpenBtn": "Ouvrir la source",
+    "traceSourceCopyBtn": "Copier l'URL source",
+    "traceSourceCopied": "URL source copiée",
+    "traceSourceOpenFailed": "Impossible d'ouvrir l'URL source"
   }
 }

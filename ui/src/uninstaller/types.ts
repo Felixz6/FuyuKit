@@ -85,6 +85,12 @@ export interface InstallTraceSummary {
   durationMs: number;
   itemCount: number;
   overflowed: boolean;
+  sourceType?: string;
+  sourceUrl?: string;
+  sourcePageUrl?: string;
+  sourceDomain?: string;
+  sourceBrowser?: string;
+  downloadTaskId?: number;
 }
 
 export type InstallMonitorStatus =
