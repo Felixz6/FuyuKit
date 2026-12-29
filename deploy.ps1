@@ -886,12 +886,12 @@ if (Test-Path $ExePath) {
         $TargetPluginsDir = Join-Path $StagingDir "plugins"
         New-Item -ItemType Directory -Path $TargetPluginsDir -ErrorAction SilentlyContinue | Out-Null
         $PluginFiles = Get-ChildItem -Path $PluginsDir -File | Where-Object {
-            $_.Name -like "Plugin_*.dll" -or $_.Name -like "*.plugin.json"
+            $_.Name -like "Plugin_*.dll" -or $_.Name -eq "TaskbarTap.dll" -or $_.Name -like "*.plugin.json"
         }
         foreach ($pf in $PluginFiles) {
             Copy-Item $pf.FullName -Destination $TargetPluginsDir
         }
-        Write-Log "已复制纯净插件集合 (plugins/)，仅含 Plugin_*.dll 与 *.plugin.json"
+        Write-Log "已复制纯净插件集合 (plugins/)，含 Plugin_*.dll、TaskbarTap.dll 与 *.plugin.json"
     } else {
         Write-Log "未找到插件构建目录: $PluginsDir" "WARN"
     }
